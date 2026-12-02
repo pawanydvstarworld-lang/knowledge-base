@@ -5,6 +5,13 @@ import Class10MathsCh5AP from './worksheets/Class10MathsCh5AP.jsx';
 
 const WORKSHEETS = [
   {
+    id: 'class10-maths-ch5',
+    title: 'Class 10 Maths — Ch 5: Arithmetic Progressions',
+    subject: '20 MCQs • nth Term & Sum of n Terms (NCERT)',
+    type: 'Teacher-Controlled & Student-Paced',
+    path: '/class10-maths-ch5'
+  },
+  {
     id: 'sample-quiz',
     title: 'Sample Live Quiz (Demo)',
     subject: 'Maths & Science • Live Sync Test',
@@ -12,14 +19,6 @@ const WORKSHEETS = [
     path: '/sample-quiz'
   }
 ];
-
-  {
-    id: 'class10-maths-ch5',
-    title: 'Class 10 Maths — Ch 5: Arithmetic Progressions',
-    subject: '20 MCQs • nth Term & Sum of n Terms (NCERT)',
-    type: 'Teacher-Controlled & Student-Paced',
-    path: '/class10-maths-ch5'
-  },
 
 function HomePage() {
   return (
@@ -59,9 +58,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/sample-quiz" element={<SampleQuiz />} />
-
-          <Route path="/class10-maths-ch5" element={<Class10MathsCh5AP />} />
-    </Routes>
+        <Route path="/class10-maths-ch5" element={<Class10MathsCh5AP />} />
+      </Routes>
     </BrowserRouter>
   );
 }
