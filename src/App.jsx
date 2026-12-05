@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 
 // Automatically loads every .jsx file inside src/worksheets/
@@ -46,12 +46,39 @@ const WORKSHEETS = Object.entries(worksheetModules)
   .filter((ws) => ws.Component);
 
 function HomePage() {
+  const [installPrompt, setInstallPrompt] = useState(null);
+
+  useEffect(() => {
+    const handler = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === 'accepted') setInstallPrompt(null);
+  };
+
   return (
     <div className="container py-4" style={{ maxWidth: '850px' }}>
-      <div className="p-4 mb-4 text-white rounded-4 shadow-sm" style={{ background: 'linear-gradient(135deg, #0f766e, #115e59)' }}>
-        <span className="badge bg-warning text-dark mb-2">Knowledge Base Classes</span>
-        <h2 className="fw-bold mb-1">Interactive Learning Hub</h2>
-        <p className="mb-0 opacity-75">Live Classes, Interactive Worksheets &amp; Quizzes ({WORKSHEETS.length} Available)</p>
+      <div className="p-4 mb-4 text-white rounded-4 shadow-sm" style={{ background: 'linear-gradient(135deg, #4c1d95, #be185d)' }}>
+        <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
+          <div>
+            <span className="badge bg-warning text-dark mb-2">Knowledge Base Classes</span>
+            <h2 className="fw-bold mb-1">Interactive Learning Hub</h2>
+            <p className="mb-0 opacity-75">Live Classes, Interactive Worksheets &amp; Quizzes ({WORKSHEETS.length} Available)</p>
+          </div>
+          {installPrompt && (
+            <button onClick={handleInstallClick} className="btn btn-light btn-sm fw-bold shadow-sm">
+              📲 Install Android App
+            </button>
+          )}
+        </div>
       </div>
 
       <h5 className="fw-bold mb-3">Available Live Worksheets</h5>
