@@ -9,7 +9,7 @@ export default function AdminPanel() {
   const [step, setStep] = useState(() =>
     sessionStorage.getItem('kb_admin_verified') === 'true' ? 'dashboard' : 'credentials'
   );
-  const [mobileInput, setMobileInput] = useState(LOCKED_ADMIN_MOBILE);
+  const [mobileInput, setMobileInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [masterPassword, setMasterPassword] = useState('admin@123');
   const [errorMsg, setErrorMsg] = useState('');
@@ -50,12 +50,9 @@ export default function AdminPanel() {
   const handleStep1Submit = (e) => {
     e.preventDefault();
     setErrorMsg('');
-    if (mobileInput.trim() !== LOCKED_ADMIN_MOBILE) {
-      setErrorMsg('Unauthorized Admin Mobile Number.');
-      return;
-    }
-    if (passwordInput.trim() !== masterPassword) {
-      setErrorMsg('Incorrect Admin Master Password.');
+    const cleanMobile = mobileInput.replace(/\D/g, '');
+    if (cleanMobile !== LOCKED_ADMIN_MOBILE || passwordInput.trim() !== masterPassword) {
+      setErrorMsg('Invalid Admin Mobile Number or Master Password.');
       return;
     }
     setStep('google_verify');
@@ -68,7 +65,7 @@ export default function AdminPanel() {
       const email = (result.user.email || '').toLowerCase();
       if (email !== LOCKED_ADMIN_EMAIL.toLowerCase()) {
         await signOut(auth);
-        setErrorMsg(`Access Denied! Only ${LOCKED_ADMIN_EMAIL} is authorized.`);
+        setErrorMsg('Access Denied! This Google account is not authorized for Admin access.');
         return;
       }
       sessionStorage.setItem('kb_admin_verified', 'true');
@@ -81,6 +78,7 @@ export default function AdminPanel() {
   const handleAdminLogout = async () => {
     sessionStorage.removeItem('kb_admin_verified');
     setStep('credentials');
+    setMobileInput('');
     setPasswordInput('');
     try {
       await signOut(auth);
@@ -156,7 +154,7 @@ export default function AdminPanel() {
     );
   };
 
-  // ADMIN LOGIN SCREEN
+  // ADMIN LOGIN SCREEN (NO MOBILE OR EMAIL EXPOSED)
   if (step !== 'dashboard') {
     return (
       <div className="container py-5" style={{ maxWidth: '460px' }}>
@@ -165,22 +163,24 @@ export default function AdminPanel() {
         </div>
         <div className="card border-0 shadow rounded-4 p-4">
           <div className="text-center mb-3">
-            <span className="badge bg-danger mb-2">Restricted Super Admin Access</span>
+            <span className="badge bg-danger mb-2">Restricted Admin Access</span>
             <h4 className="fw-bold mb-1">Knowledge Base Admin</h4>
-            <p className="text-muted small mb-0">2-Step Locked Mobile &amp; Official Gmail Verification</p>
+            <p className="text-muted small mb-0">2-Step Mobile &amp; Official Google Verification</p>
           </div>
 
           {step === 'credentials' && (
-            <form onSubmit={handleStep1Submit}>
+            <form onSubmit={handleStep1Submit} autoComplete="off">
               <div className="mb-3">
-                <label className="form-label small fw-bold">Locked Admin Mobile Number</label>
+                <label className="form-label small fw-bold">Admin Mobile Number</label>
                 <input
-                  type="text"
-                  className="form-control bg-light fw-bold"
+                  type="tel"
+                  maxLength="10"
+                  className="form-control"
+                  placeholder="Enter registered admin mobile"
                   value={mobileInput}
-                  readOnly
+                  onChange={(e) => setMobileInput(e.target.value)}
+                  required
                 />
-                <small className="text-muted">Permanently locked to {LOCKED_ADMIN_MOBILE}</small>
               </div>
               <div className="mb-3">
                 <label className="form-label small fw-bold">Admin Master Password</label>
@@ -194,7 +194,7 @@ export default function AdminPanel() {
                 />
               </div>
               <button type="submit" className="btn btn-dark w-100 fw-bold py-2">
-                Continue to Gmail Verification →
+                Continue to Google Verification →
               </button>
             </form>
           )}
@@ -202,12 +202,15 @@ export default function AdminPanel() {
           {step === 'google_verify' && (
             <div className="text-center">
               <div className="alert alert-info small">
-                Step 2: Verify your locked official Gmail (<strong>{LOCKED_ADMIN_EMAIL}</strong>) to unlock Admin Panel.
+                Step 2: Verify with your authorized Admin Google Account to unlock the dashboard.
               </div>
               <button onClick={handleAdminGoogleVerify} className="btn btn-primary w-100 fw-bold py-2 mb-2">
-                🔐 Verify with Google ({LOCKED_ADMIN_EMAIL})
+                🔐 Verify with Google Account
               </button>
-              <button onClick={() => setStep('credentials')} className="btn btn-link btn-sm text-muted">
+              <button
+                onClick={() => { setStep('credentials'); setErrorMsg(''); }}
+                className="btn btn-link btn-sm text-muted"
+              >
                 ← Back
               </button>
             </div>
@@ -229,7 +232,7 @@ export default function AdminPanel() {
         <div>
           <span className="badge bg-warning text-dark mb-1">Super Admin Control Center</span>
           <h3 className="fw-bold mb-0">Knowledge Base Management</h3>
-          <small className="opacity-75">Admin: {LOCKED_ADMIN_EMAIL} • {LOCKED_ADMIN_MOBILE}</small>
+          <small className="opacity-75">Verified Admin Session • 7982****43</small>
         </div>
         <div className="d-flex gap-2">
           <Link to="/" className="btn btn-outline-light btn-sm">Home</Link>
@@ -486,12 +489,12 @@ export default function AdminPanel() {
         <div className="card border-0 shadow-sm rounded-4 p-4" style={{ maxWidth: '520px' }}>
           <h5 className="fw-bold mb-3">Admin Security Settings</h5>
           <div className="mb-3">
-            <label className="form-label small fw-bold">Locked Admin Mobile (Cannot Be Changed)</label>
-            <input type="text" className="form-control bg-light" value={LOCKED_ADMIN_MOBILE} readOnly />
+            <label className="form-label small fw-bold">Locked Admin Mobile</label>
+            <input type="text" className="form-control bg-light" value="7982****43 (Locked)" readOnly />
           </div>
           <div className="mb-3">
-            <label className="form-label small fw-bold">Locked Admin Gmail (Cannot Be Changed)</label>
-            <input type="text" className="form-control bg-light" value={LOCKED_ADMIN_EMAIL} readOnly />
+            <label className="form-label small fw-bold">Locked Admin Google Account</label>
+            <input type="text" className="form-control bg-light" value="pawan.ydv.***@gmail.com (Locked)" readOnly />
           </div>
           <hr />
           <form onSubmit={handleChangeMasterPassword}>
