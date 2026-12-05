@@ -46,7 +46,128 @@ const WORKSHEETS = Object.entries(worksheetModules)
   })
   .filter((ws) => ws.Component);
 
-// Compress uploaded profile photo from phone gallery to lightweight Data URL
+// Custom Brand Styles matching Knowledge Base Magenta-Purple Identity
+const BRAND_STYLES = `
+  .kb-gradient-bg {
+    background: linear-gradient(135deg, #3b0764 0%, #6b21a8 45%, #be185d 100%);
+  }
+  .kb-btn-primary {
+    background: linear-gradient(135deg, #581c87 0%, #be185d 100%);
+    border: none;
+    color: #fff;
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    box-shadow: 0 6px 18px rgba(190, 24, 93, 0.28);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  }
+  .kb-btn-primary:hover:not(:disabled) {
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 22px rgba(190, 24, 93, 0.36);
+  }
+  .kb-btn-primary:disabled {
+    opacity: 0.65;
+    color: #fff;
+  }
+  .kb-google-btn {
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
+    color: #1e293b;
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    transition: all 0.15s ease;
+  }
+  .kb-google-btn:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+  .kb-segmented {
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .kb-seg-btn {
+    border: none;
+    background: transparent;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #64748b;
+    transition: all 0.2s ease;
+  }
+  .kb-seg-btn.active {
+    background: #ffffff;
+    color: #6b21a8;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  }
+  .kb-input-group {
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #f8fafc;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  .kb-input-group:focus-within {
+    border-color: #9333ea;
+    background: #ffffff;
+    box-shadow: 0 0 0 3.5px rgba(147, 51, 234, 0.14);
+  }
+  .kb-input-group .form-control {
+    border: none;
+    background: transparent;
+    padding: 11px 12px;
+    font-size: 0.96rem;
+    box-shadow: none !important;
+  }
+  .kb-role-card {
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    background: #f8fafc;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+  .kb-role-card.selected {
+    border-color: #be185d;
+    background: #fdf2f8;
+    color: #831843;
+    box-shadow: 0 4px 12px rgba(190, 24, 93, 0.12);
+  }
+  .kb-ws-card {
+    border: 1px solid #f1f5f9;
+    border-radius: 18px;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .kb-ws-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 26px rgba(88, 28, 135, 0.1) !important;
+  }
+`;
+
+// Authentic Multi-Color Google 'G' SVG Icon
+function GoogleIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
+// Compress uploaded profile photo from phone gallery
 function compressImage(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -69,7 +190,7 @@ function compressImage(file) {
   });
 }
 
-// LOGIN & GMAIL-VERIFIED SIGN-UP CARD
+// PREMIUM LOGIN & GMAIL-VERIFIED SIGN-UP CARD
 function AuthCard({ onSuccess, onClose }) {
   const {
     pendingGoogleUser,
@@ -82,14 +203,16 @@ function AuthCard({ onSuccess, onClose }) {
   const [mode, setMode] = useState('login'); // login | signup
   const [mobile, setMobile] = useState('');
   const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
 
-  // Sign-Up Form Fields (unlocked after Gmail verification)
+  // Sign-Up Form Fields
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState('student');
   const [className, setClassName] = useState('');
   const [subject, setSubject] = useState('');
   const [regMobile, setRegMobile] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [showRegPass, setShowRegPass] = useState(false);
 
   const [errorMsg, setErrorMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -150,187 +273,292 @@ function AuthCard({ onSuccess, onClose }) {
   };
 
   return (
-    <div className="card border-0 shadow rounded-4 p-4 mx-auto" style={{ maxWidth: '460px' }}>
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h5 className="fw-bold mb-0">
-          {mode === 'login' ? 'Student & Teacher Login' : 'Verified Gmail Sign Up'}
-        </h5>
+    <div
+      className="card border-0 mx-auto overflow-hidden"
+      style={{
+        maxWidth: '450px',
+        borderRadius: '24px',
+        boxShadow: '0 20px 45px rgba(59, 7, 100, 0.14)'
+      }}
+    >
+      {/* Gradient Brand Header */}
+      <div className="kb-gradient-bg text-white p-4 position-relative text-center">
         {onClose && (
-          <button onClick={onClose} className="btn btn-sm btn-outline-secondary">✕</button>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="btn btn-sm position-absolute top-0 end-0 m-3 text-white"
+            style={{
+              background: 'rgba(255,255,255,0.18)',
+              borderRadius: '50%',
+              width: '32px',
+              height: '32px',
+              padding: 0
+            }}
+          >
+            ✕
+          </button>
         )}
+        <img
+          src="/assets/icon-192.png"
+          alt="Knowledge Base"
+          width="58"
+          height="58"
+          className="rounded-4 shadow-sm mb-2 border border-2 border-white"
+          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+        />
+        <h5 className="fw-bold mb-1">Knowledge Base Portal</h5>
+        <p className="small mb-0 opacity-75">
+          {mode === 'login' ? 'Sign in to join live classes & worksheets' : 'Create your verified student or teacher account'}
+        </p>
       </div>
 
-      {/* Mode Switch Tabs */}
-      <div className="btn-group w-100 mb-3">
-        <button
-          type="button"
-          className={`btn btn-sm fw-bold ${mode === 'login' ? 'btn-primary' : 'btn-outline-primary'}`}
-          onClick={() => { setMode('login'); setErrorMsg(''); }}
-        >
-          Login
-        </button>
-        <button
-          type="button"
-          className={`btn btn-sm fw-bold ${mode === 'signup' ? 'btn-primary' : 'btn-outline-primary'}`}
-          onClick={() => { setMode('signup'); setErrorMsg(''); }}
-        >
-          New Account Sign Up
-        </button>
-      </div>
-
-      {mode === 'login' && (
-        <>
+      {/* Form Body */}
+      <div className="p-4 bg-white">
+        {/* Segmented Pill Switcher */}
+        <div className="kb-segmented mb-4">
           <button
             type="button"
-            disabled={busy}
-            onClick={handleGoogleAction}
-            className="btn btn-outline-dark w-100 fw-bold py-2 mb-3 d-flex align-items-center justify-content-center gap-2"
+            className={`kb-seg-btn ${mode === 'login' ? 'active' : ''}`}
+            onClick={() => { setMode('login'); setErrorMsg(''); }}
           >
-            <span>🔵</span> Continue with Google (1-Tap Login)
+            Login
           </button>
+          <button
+            type="button"
+            className={`kb-seg-btn ${mode === 'signup' ? 'active' : ''}`}
+            onClick={() => { setMode('signup'); setErrorMsg(''); }}
+          >
+            New Account
+          </button>
+        </div>
 
-          <div className="text-center text-muted small mb-3">— OR Login with Mobile &amp; Password —</div>
-
-          <form onSubmit={handleMobileLogin}>
-            <div className="mb-2">
-              <label className="form-label small fw-bold">Mobile Number</label>
-              <input
-                type="tel"
-                maxLength="10"
-                className="form-control"
-                placeholder="Enter 10-digit mobile number"
-                value={mobile}
-                onChange={(e) => setMobile(e.target.value)}
-                required
-              />
-            </div>
-            <div className="mb-3">
-              <label className="form-label small fw-bold">Password</label>
-              <input
-                type="password"
-                className="form-control"
-                placeholder="Enter password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-            <button type="submit" disabled={busy} className="btn btn-primary w-100 fw-bold py-2">
-              {busy ? 'Please wait...' : 'Login to Knowledge Base'}
+        {mode === 'login' && (
+          <>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleGoogleAction}
+              className="btn kb-google-btn w-100 d-flex align-items-center justify-content-center gap-2 mb-3"
+            >
+              <GoogleIcon />
+              <span>Continue with Google</span>
             </button>
-          </form>
-        </>
-      )}
 
-      {mode === 'signup' && (
-        <>
-          {!pendingGoogleUser ? (
-            <div className="text-center py-3">
-              <p className="text-muted small mb-3">
-                To prevent fake accounts, all Students and Teachers must verify their Gmail first.
-              </p>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleGoogleAction}
-                className="btn btn-danger w-100 fw-bold py-2"
-              >
-                {busy ? 'Verifying...' : 'Step 1: Verify Gmail with Google'}
-              </button>
+            <div className="d-flex align-items-center gap-2 my-3">
+              <hr className="flex-grow-1 m-0 text-muted" />
+              <span className="text-muted fw-semibold" style={{ fontSize: '11px', letterSpacing: '0.6px' }}>
+                OR MOBILE &amp; PASSWORD
+              </span>
+              <hr className="flex-grow-1 m-0 text-muted" />
             </div>
-          ) : (
-            <form onSubmit={handleSignUpSubmit}>
-              <div className="alert alert-success py-2 small d-flex justify-content-between align-items-center">
-                <span>✅ Verified: <strong>{pendingGoogleUser.email}</strong></span>
-                <button
-                  type="button"
-                  className="btn btn-link btn-sm p-0 text-danger"
-                  onClick={() => setPendingGoogleUser(null)}
-                >
-                  Change
-                </button>
-              </div>
 
-              <div className="mb-2">
-                <label className="form-label small fw-bold">I am signing up as *</label>
-                <select className="form-select" value={role} onChange={(e) => setRole(e.target.value)}>
-                  <option value="student">Student</option>
-                  <option value="teacher">Teacher (Requires Admin Approval)</option>
-                </select>
-              </div>
-
-              <div className="mb-2">
-                <label className="form-label small fw-bold">Full Name *</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="Enter your full name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  required
-                />
-              </div>
-
-              {role === 'student' ? (
-                <div className="mb-2">
-                  <label className="form-label small fw-bold">Class *</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="e.g., Class 6, Class 9, Class 10"
-                    value={className}
-                    onChange={(e) => setClassName(e.target.value)}
-                    required
-                  />
-                </div>
-              ) : (
-                <div className="mb-2">
-                  <label className="form-label small fw-bold">Subject(s) You Teach *</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="e.g., Mathematics, Science, English"
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    required
-                  />
-                </div>
-              )}
-
-              <div className="mb-2">
-                <label className="form-label small fw-bold">10-Digit Mobile Number *</label>
-                <input
-                  type="tel"
-                  maxLength="10"
-                  className="form-control"
-                  placeholder="Enter 10-digit mobile number"
-                  value={regMobile}
-                  onChange={(e) => setRegMobile(e.target.value)}
-                  required
-                />
-              </div>
-
+            <form onSubmit={handleMobileLogin}>
               <div className="mb-3">
-                <label className="form-label small fw-bold">Create Password *</label>
-                <input
-                  type="password"
-                  className="form-control"
-                  placeholder="Create a strong password"
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  required
-                />
+                <label className="form-label small fw-bold text-secondary mb-1">Mobile Number</label>
+                <div className="input-group kb-input-group">
+                  <span className="input-group-text bg-transparent border-0 text-muted fw-bold pe-1">+91</span>
+                  <input
+                    type="tel"
+                    maxLength="10"
+                    className="form-control"
+                    placeholder="Enter 10-digit number"
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value)}
+                    required
+                  />
+                </div>
               </div>
 
-              <button type="submit" disabled={busy} className="btn btn-success w-100 fw-bold py-2">
-                {busy ? 'Creating Account...' : 'Complete Registration'}
+              <div className="mb-4">
+                <label className="form-label small fw-bold text-secondary mb-1">Password</label>
+                <div className="input-group kb-input-group">
+                  <input
+                    type={showPass ? 'text' : 'password'}
+                    className="form-control"
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="btn border-0 text-muted px-3"
+                    onClick={() => setShowPass(!showPass)}
+                    tabIndex="-1"
+                  >
+                    {showPass ? '🙈' : '👁️'}
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" disabled={busy} className="btn kb-btn-primary w-100">
+                {busy ? 'Signing in...' : 'Login to Knowledge Base →'}
               </button>
             </form>
-          )}
-        </>
-      )}
+          </>
+        )}
 
-      {errorMsg && <div className="alert alert-danger small py-2 mt-3 mb-0">{errorMsg}</div>}
+        {mode === 'signup' && (
+          <>
+            {!pendingGoogleUser ? (
+              <div className="text-center py-2">
+                <div
+                  className="p-3 rounded-4 mb-3 text-start"
+                  style={{ background: '#fdf2f8', border: '1px solid #fbcfe8' }}
+                >
+                  <div className="fw-bold small text-dark mb-1">🛡️ 1-Step Gmail Verification</div>
+                  <p className="text-muted mb-0" style={{ fontSize: '12.5px' }}>
+                    Verify your Google account first to prevent fake registrations and automatically import your profile photo.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleGoogleAction}
+                  className="btn kb-google-btn w-100 d-flex align-items-center justify-content-center gap-2 py-3"
+                >
+                  <GoogleIcon />
+                  <span>{busy ? 'Connecting...' : 'Verify Gmail with Google'}</span>
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSignUpSubmit}>
+                <div
+                  className="p-2 px-3 rounded-3 mb-3 d-flex justify-content-between align-items-center"
+                  style={{ background: '#ecfdf5', border: '1px solid #a7f3d0' }}
+                >
+                  <div className="small text-success fw-semibold text-truncate pe-2">
+                    ✅ {pendingGoogleUser.email}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm p-0 text-danger fw-bold text-decoration-none"
+                    onClick={() => setPendingGoogleUser(null)}
+                  >
+                    Change
+                  </button>
+                </div>
+
+                {/* Role Selector Cards */}
+                <label className="form-label small fw-bold text-secondary mb-1">Select Account Type *</label>
+                <div className="row g-2 mb-3">
+                  <div className="col-6">
+                    <div
+                      className={`kb-role-card ${role === 'student' ? 'selected' : ''}`}
+                      onClick={() => setRole('student')}
+                    >
+                      <div className="fs-5">🎓</div>
+                      <div className="fw-bold small">Student</div>
+                    </div>
+                  </div>
+                  <div className="col-6">
+                    <div
+                      className={`kb-role-card ${role === 'teacher' ? 'selected' : ''}`}
+                      onClick={() => setRole('teacher')}
+                    >
+                      <div className="fs-5">👨‍🏫</div>
+                      <div className="fw-bold small">Teacher</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mb-2">
+                  <label className="form-label small fw-bold text-secondary mb-1">Full Name *</label>
+                  <div className="input-group kb-input-group">
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder="Enter your full name"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {role === 'student' ? (
+                  <div className="mb-2">
+                    <label className="form-label small fw-bold text-secondary mb-1">Class *</label>
+                    <div className="input-group kb-input-group">
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="e.g., Class 6, Class 9, Class 10"
+                        value={className}
+                        onChange={(e) => setClassName(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mb-2">
+                    <label className="form-label small fw-bold text-secondary mb-1">Subject(s) You Teach *</label>
+                    <div className="input-group kb-input-group">
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="e.g., Mathematics, Science"
+                        value={subject}
+                        onChange={(e) => setSubject(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="mb-2">
+                  <label className="form-label small fw-bold text-secondary mb-1">10-Digit Mobile Number *</label>
+                  <div className="input-group kb-input-group">
+                    <span className="input-group-text bg-transparent border-0 text-muted fw-bold pe-1">+91</span>
+                    <input
+                      type="tel"
+                      maxLength="10"
+                      className="form-control"
+                      placeholder="Enter 10-digit mobile"
+                      value={regMobile}
+                      onChange={(e) => setRegMobile(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="mb-3">
+                  <label className="form-label small fw-bold text-secondary mb-1">Create Password *</label>
+                  <div className="input-group kb-input-group">
+                    <input
+                      type={showRegPass ? 'text' : 'password'}
+                      className="form-control"
+                      placeholder="Set a login password"
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="btn border-0 text-muted px-3"
+                      onClick={() => setShowRegPass(!showRegPass)}
+                      tabIndex="-1"
+                    >
+                      {showRegPass ? '🙈' : '👁️'}
+                    </button>
+                  </div>
+                </div>
+
+                <button type="submit" disabled={busy} className="btn kb-btn-primary w-100">
+                  {busy ? 'Creating Account...' : 'Complete Registration ✓'}
+                </button>
+              </form>
+            )}
+          </>
+        )}
+
+        {errorMsg && (
+          <div className="alert alert-danger small py-2 mt-3 mb-0 rounded-3">
+            ⚠️ {errorMsg}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -407,89 +635,89 @@ function ProfileModal({ onClose }) {
   const myFollowersCount = currentUser.followers ? Object.keys(currentUser.followers).length : 0;
 
   return (
-    <div className="card border-0 shadow rounded-4 p-4 mb-4">
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h5 className="fw-bold mb-0">My Profile &amp; Teachers</h5>
+    <div className="card border-0 shadow-lg rounded-4 p-4 mb-4">
+      <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <h5 className="fw-bold mb-0" style={{ color: '#4c1d95' }}>My Profile &amp; Teachers</h5>
         <div className="d-flex gap-2">
           <button
             onClick={() => { logoutUser(); onClose(); }}
-            className="btn btn-outline-danger btn-sm"
+            className="btn btn-outline-danger btn-sm rounded-3 fw-semibold"
           >
             Logout
           </button>
-          <button onClick={onClose} className="btn btn-outline-secondary btn-sm">✕ Close</button>
+          <button onClick={onClose} className="btn btn-light btn-sm rounded-3 border">✕ Close</button>
         </div>
       </div>
 
-      {statusMsg && <div className="alert alert-success py-2 small">{statusMsg}</div>}
-      {errMsg && <div className="alert alert-danger py-2 small">{errMsg}</div>}
+      {statusMsg && <div className="alert alert-success py-2 small rounded-3">✅ {statusMsg}</div>}
+      {errMsg && <div className="alert alert-danger py-2 small rounded-3">⚠️ {errMsg}</div>}
 
       <div className="row g-4">
-        {/* Left: Update Profile & Photo */}
         <div className="col-md-6">
           <form onSubmit={handleSaveProfile}>
-            <div className="d-flex align-items-center gap-3 mb-3">
+            <div className="d-flex align-items-center gap-3 mb-3 p-3 rounded-4" style={{ background: '#f8fafc' }}>
               <img
                 src={photoPreview || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
                 alt="Profile"
                 width="68"
                 height="68"
-                className="rounded-circle object-fit-cover border shadow-sm"
+                className="rounded-circle object-fit-cover border border-2 border-white shadow-sm"
               />
               <div>
-                <label className="btn btn-sm btn-outline-primary fw-bold mb-1">
-                  📷 Change Profile Picture
+                <label className="btn btn-sm btn-outline-dark fw-bold mb-1 rounded-3">
+                  📷 Change Photo
                   <input type="file" accept="image/*" hidden onChange={handlePhotoUpload} />
                 </label>
-                <div className="small text-muted">{currentUser.email}</div>
+                <div className="small text-muted text-truncate" style={{ maxWidth: '190px' }}>{currentUser.email}</div>
                 {currentUser.role === 'teacher' && (
-                  <span className="badge bg-info text-dark">👥 {myFollowersCount} Followers</span>
+                  <span className="badge mt-1" style={{ background: '#fdf2f8', color: '#be185d', border: '1px solid #fbcfe8' }}>
+                    👥 {myFollowersCount} Followers
+                  </span>
                 )}
               </div>
             </div>
 
             <div className="mb-2">
-              <label className="form-label small fw-bold">Full Name</label>
+              <label className="form-label small fw-bold text-secondary">Full Name</label>
               <input
                 type="text"
-                className="form-control form-control-sm"
+                className="form-control rounded-3"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
               />
             </div>
             <div className="mb-2">
-              <label className="form-label small fw-bold">
+              <label className="form-label small fw-bold text-secondary">
                 {currentUser.role === 'teacher' ? 'Subject(s)' : 'Class'}
               </label>
               <input
                 type="text"
-                className="form-control form-control-sm"
+                className="form-control rounded-3"
                 value={editClassOrSub}
                 onChange={(e) => setEditClassOrSub(e.target.value)}
               />
             </div>
             <div className="mb-3">
-              <label className="form-label small fw-bold">Mobile Number</label>
+              <label className="form-label small fw-bold text-secondary">Mobile Number</label>
               <input
                 type="tel"
                 maxLength="10"
-                className="form-control form-control-sm"
+                className="form-control rounded-3"
                 value={editMobile}
                 onChange={(e) => setEditMobile(e.target.value)}
               />
             </div>
-            <button type="submit" className="btn btn-primary btn-sm fw-bold w-100">
+            <button type="submit" className="btn kb-btn-primary btn-sm w-100 py-2">
               Save Profile Changes
             </button>
           </form>
 
-          {/* Change Password Section */}
-          <hr />
+          <hr className="my-3" />
           <form onSubmit={handlePasswordChange}>
-            <h6 className="fw-bold small mb-2">Change Account Password</h6>
+            <h6 className="fw-bold small text-secondary mb-2">Change Account Password</h6>
             <input
               type="password"
-              className="form-control form-control-sm mb-2"
+              className="form-control form-control-sm rounded-3 mb-2"
               placeholder="Current Password"
               value={oldPass}
               onChange={(e) => setOldPass(e.target.value)}
@@ -497,21 +725,20 @@ function ProfileModal({ onClose }) {
             />
             <input
               type="password"
-              className="form-control form-control-sm mb-2"
+              className="form-control form-control-sm rounded-3 mb-2"
               placeholder="New Password"
               value={newPass}
               onChange={(e) => setNewPass(e.target.value)}
               required
             />
-            <button type="submit" className="btn btn-dark btn-sm w-100 fw-bold">
+            <button type="submit" className="btn btn-dark btn-sm w-100 fw-bold rounded-3 py-2">
               Update Password
             </button>
           </form>
         </div>
 
-        {/* Right: Follow / Unfollow Teachers */}
         <div className="col-md-6">
-          <h6 className="fw-bold mb-2">Your Teachers (Follow / Unfollow)</h6>
+          <h6 className="fw-bold mb-2" style={{ color: '#4c1d95' }}>Your Teachers (Follow / Unfollow)</h6>
           {approvedTeachers.length === 0 ? (
             <p className="text-muted small">No approved teachers listed yet.</p>
           ) : (
@@ -522,14 +749,14 @@ function ProfileModal({ onClose }) {
                 return (
                   <div
                     key={t.id}
-                    className="p-2 border rounded-3 d-flex justify-content-between align-items-center bg-light"
+                    className="p-2 px-3 border rounded-4 d-flex justify-content-between align-items-center bg-light"
                   >
                     <div className="d-flex align-items-center gap-2">
                       <img
                         src={t.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
                         alt={t.fullName}
-                        width="42"
-                        height="42"
+                        width="44"
+                        height="44"
                         className="rounded-circle object-fit-cover border"
                       />
                       <div>
@@ -543,8 +770,8 @@ function ProfileModal({ onClose }) {
                       <button
                         type="button"
                         onClick={() => toggleFollowTeacher(t.id)}
-                        className={`btn btn-sm fw-bold ${
-                          isFollowing ? 'btn-outline-secondary' : 'btn-primary'
+                        className={`btn btn-sm fw-bold rounded-pill px-3 ${
+                          isFollowing ? 'btn-outline-secondary' : 'kb-btn-primary py-1'
                         }`}
                       >
                         {isFollowing ? 'Following ✓' : '+ Follow'}
@@ -561,14 +788,14 @@ function ProfileModal({ onClose }) {
   );
 }
 
-// PROTECTED WORKSHEET WRAPPER (Requires Login & Blocks Unauthorized/Blocked Accounts)
+// PROTECTED WORKSHEET WRAPPER
 function ProtectedWorksheet({ Component }) {
   const { loading, currentUser, logoutUser } = useAuth();
 
   if (loading) {
     return (
       <div className="container py-5 text-center">
-        <div className="spinner-border text-primary" role="status"></div>
+        <div className="spinner-border" style={{ color: '#be185d' }} role="status"></div>
       </div>
     );
   }
@@ -577,10 +804,9 @@ function ProtectedWorksheet({ Component }) {
     return (
       <div className="container py-4" style={{ maxWidth: '850px' }}>
         <div className="mb-3">
-          <Link to="/" className="btn btn-outline-secondary btn-sm">← Back to Worksheets</Link>
-        </div>
-        <div className="alert alert-info text-center small mb-3">
-          Please Login or Sign Up with your verified Gmail to open this live worksheet.
+          <Link to="/" className="btn btn-light border btn-sm rounded-pill px-3 fw-semibold">
+            ← Back to Worksheets
+          </Link>
         </div>
         <AuthCard />
       </div>
@@ -589,13 +815,13 @@ function ProtectedWorksheet({ Component }) {
 
   if (currentUser.blocked) {
     return (
-      <div className="container py-5 text-center" style={{ maxWidth: '500px' }}>
+      <div className="container py-5 text-center" style={{ maxWidth: '480px' }}>
         <div className="card border-0 shadow rounded-4 p-4">
           <h4 className="fw-bold text-danger">Account Blocked</h4>
           <p className="text-muted">
             Your account has been blocked by the Knowledge Base Admin. Contact your teacher for assistance.
           </p>
-          <button onClick={logoutUser} className="btn btn-outline-dark btn-sm">Logout</button>
+          <button onClick={logoutUser} className="btn btn-outline-dark btn-sm rounded-pill">Logout</button>
         </div>
       </div>
     );
@@ -603,16 +829,16 @@ function ProtectedWorksheet({ Component }) {
 
   if (currentUser.role === 'teacher' && !currentUser.approved) {
     return (
-      <div className="container py-5 text-center" style={{ maxWidth: '520px' }}>
+      <div className="container py-5 text-center" style={{ maxWidth: '500px' }}>
         <div className="card border-0 shadow rounded-4 p-4">
-          <span className="badge bg-warning text-dark mx-auto mb-2">Pending Approval</span>
+          <span className="badge bg-warning text-dark mx-auto mb-2 px-3 py-2 rounded-pill">Pending Approval</span>
           <h4 className="fw-bold">Teacher Verification Pending</h4>
           <p className="text-muted">
             Hello <strong>{currentUser.fullName}</strong>, your teacher account is waiting for Admin approval before you can conduct live worksheets.
           </p>
           <div className="d-flex justify-content-center gap-2">
-            <Link to="/" className="btn btn-primary btn-sm">← Back to Home</Link>
-            <button onClick={logoutUser} className="btn btn-outline-danger btn-sm">Logout</button>
+            <Link to="/" className="btn kb-btn-primary btn-sm px-3">← Back to Home</Link>
+            <button onClick={logoutUser} className="btn btn-outline-danger btn-sm rounded-3">Logout</button>
           </div>
         </div>
       </div>
@@ -621,23 +847,25 @@ function ProtectedWorksheet({ Component }) {
 
   return (
     <div>
-      {/* Logged-In Identity Strip */}
       <div className="bg-white border-bottom py-2 px-3 shadow-sm">
         <div className="container d-flex justify-content-between align-items-center" style={{ maxWidth: '900px' }}>
           <div className="d-flex align-items-center gap-2">
             <img
               src={currentUser.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
               alt={currentUser.fullName}
-              width="30"
-              height="30"
+              width="32"
+              height="32"
               className="rounded-circle object-fit-cover border"
             />
             <span className="small fw-bold">{currentUser.fullName}</span>
-            <span className="badge bg-light text-dark border">
+            <span
+              className="badge rounded-pill"
+              style={{ background: '#f3e8ff', color: '#6b21a8' }}
+            >
               {currentUser.role === 'teacher' ? `Teacher (${currentUser.subject})` : currentUser.className}
             </span>
           </div>
-          <Link to="/" className="btn btn-outline-secondary btn-sm py-0">Home</Link>
+          <Link to="/" className="btn btn-light border btn-sm rounded-pill px-3 py-0 fw-semibold">Home</Link>
         </div>
       </div>
       <Component currentUser={currentUser} />
@@ -669,44 +897,51 @@ function HomePage() {
 
   return (
     <div className="container py-4" style={{ maxWidth: '880px' }}>
-      {/* Header Banner */}
-      <div
-        className="p-4 mb-4 text-white rounded-4 shadow-sm"
-        style={{ background: 'linear-gradient(135deg, #4c1d95, #be185d)' }}
-      >
-        <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
-          <div>
-            <span className="badge bg-warning text-dark mb-2">Knowledge Base Classes</span>
-            <h2 className="fw-bold mb-1">Interactive Learning Hub</h2>
-            <p className="mb-0 opacity-75">
-              Live Classes, Interactive Worksheets &amp; Quizzes ({WORKSHEETS.length} Available)
-            </p>
+      {/* Hero Banner */}
+      <div className="p-4 mb-4 text-white rounded-4 shadow kb-gradient-bg">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div className="d-flex align-items-center gap-3">
+            <img
+              src="/assets/icon-192.png"
+              alt="Knowledge Base"
+              width="54"
+              height="54"
+              className="rounded-4 shadow-sm border border-2 border-white"
+              onError={(e) => { e.currentTarget.style.display = 'none'; }}
+            />
+            <div>
+              <span className="badge bg-warning text-dark mb-1 rounded-pill px-3">Knowledge Base Classes</span>
+              <h3 className="fw-bold mb-0">Interactive Learning Hub</h3>
+              <p className="mb-0 small opacity-75">
+                Live Classes &amp; Smart Worksheets ({WORKSHEETS.length} Available)
+              </p>
+            </div>
           </div>
 
           <div className="d-flex flex-wrap align-items-center gap-2">
             {installPrompt && (
-              <button onClick={handleInstallClick} className="btn btn-light btn-sm fw-bold shadow-sm">
-                📲 Install Android App
+              <button onClick={handleInstallClick} className="btn btn-light btn-sm fw-bold rounded-pill px-3 shadow-sm">
+                📲 Install App
               </button>
             )}
 
             {!currentUser ? (
               <button
                 onClick={() => setShowAuthModal(!showAuthModal)}
-                className="btn btn-warning btn-sm fw-bold shadow-sm"
+                className="btn btn-warning btn-sm fw-bold rounded-pill px-3 shadow-sm"
               >
-                🔐 Student / Teacher Login
+                🔐 Login / Sign Up
               </button>
             ) : (
               <button
                 onClick={() => setShowProfile(!showProfile)}
-                className="btn btn-light btn-sm fw-bold d-flex align-items-center gap-2 shadow-sm"
+                className="btn btn-light btn-sm fw-bold d-flex align-items-center gap-2 rounded-pill pe-3 shadow-sm"
               >
                 <img
                   src={currentUser.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
                   alt={currentUser.fullName}
-                  width="24"
-                  height="24"
+                  width="26"
+                  height="26"
                   className="rounded-circle object-fit-cover"
                 />
                 <span>{currentUser.fullName}</span>
@@ -732,18 +967,23 @@ function HomePage() {
       )}
 
       {/* Available Live Worksheets */}
-      <h5 className="fw-bold mb-3">Available Live Worksheets</h5>
+      <h5 className="fw-bold mb-3" style={{ color: '#1e1b4b' }}>Available Live Worksheets</h5>
       <div className="row g-3 mb-4">
         {WORKSHEETS.map((ws) => (
           <div className="col-md-6" key={ws.id}>
-            <div className="card border-0 shadow-sm rounded-4 h-100 p-3">
+            <div className="card kb-ws-card shadow-sm h-100 p-3 bg-white">
               <div className="card-body d-flex flex-column justify-content-between">
                 <div>
-                  <span className="badge bg-light text-dark border mb-2">{ws.type}</span>
-                  <h5 className="fw-bold">{ws.title}</h5>
+                  <span
+                    className="badge rounded-pill mb-2 px-3 py-1"
+                    style={{ background: '#f3e8ff', color: '#6b21a8' }}
+                  >
+                    {ws.type}
+                  </span>
+                  <h5 className="fw-bold text-dark">{ws.title}</h5>
                   <p className="text-muted small">{ws.subject}</p>
                 </div>
-                <Link to={ws.path} className="btn btn-success fw-bold w-100 mt-2">
+                <Link to={ws.path} className="btn kb-btn-primary w-100 mt-2 py-2">
                   Open Worksheet →
                 </Link>
               </div>
@@ -752,23 +992,23 @@ function HomePage() {
         ))}
       </div>
 
-      {/* Approved Teachers Directory (Follow / Unfollow) */}
+      {/* Approved Teachers Directory */}
       {approvedTeachers.length > 0 && (
-        <div className="card border-0 shadow-sm rounded-4 p-4 mb-4">
-          <h6 className="fw-bold mb-3">Our Faculty &amp; Teachers</h6>
+        <div className="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+          <h6 className="fw-bold mb-3" style={{ color: '#1e1b4b' }}>Our Faculty &amp; Teachers</h6>
           <div className="row g-2">
             {approvedTeachers.map((t) => {
               const isFollowing = Boolean(currentUser?.following && currentUser.following[t.id]);
               const fCount = t.followers ? Object.keys(t.followers).length : 0;
               return (
                 <div className="col-md-6" key={t.id}>
-                  <div className="p-2 border rounded-3 d-flex justify-content-between align-items-center">
+                  <div className="p-2 px-3 border rounded-4 d-flex justify-content-between align-items-center bg-light">
                     <div className="d-flex align-items-center gap-2">
                       <img
                         src={t.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
                         alt={t.fullName}
-                        width="42"
-                        height="42"
+                        width="44"
+                        height="44"
                         className="rounded-circle object-fit-cover border"
                       />
                       <div>
@@ -782,8 +1022,8 @@ function HomePage() {
                       currentUser.id !== t.id && (
                         <button
                           onClick={() => toggleFollowTeacher(t.id)}
-                          className={`btn btn-sm fw-bold ${
-                            isFollowing ? 'btn-outline-secondary' : 'btn-primary'
+                          className={`btn btn-sm fw-bold rounded-pill px-3 ${
+                            isFollowing ? 'btn-outline-secondary' : 'kb-btn-primary py-1'
                           }`}
                         >
                           {isFollowing ? 'Following ✓' : '+ Follow'}
@@ -792,7 +1032,7 @@ function HomePage() {
                     ) : (
                       <button
                         onClick={() => setShowAuthModal(true)}
-                        className="btn btn-outline-primary btn-sm"
+                        className="btn btn-outline-dark btn-sm rounded-pill px-3"
                       >
                         Login to Follow
                       </button>
@@ -818,6 +1058,7 @@ function HomePage() {
 export default function App() {
   return (
     <AuthProvider>
+      <style>{BRAND_STYLES}</style>
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomePage />} />
