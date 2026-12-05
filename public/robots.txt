@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+
+Sitemap: https://knowledge-base-eta-pink.vercel.app/sitemap.xml
