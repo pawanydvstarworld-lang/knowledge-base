@@ -3,23 +3,52 @@ import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './AuthContext';
 import AdminPanel from './AdminPanel';
 
+const SITE_URL = 'https://knowledge-base-eta-pink.vercel.app';
 const worksheetModules = import.meta.glob('./worksheets/*.jsx', { eager: true });
 
 const KNOWN_DETAILS = {
   Class6ScienceWs10: {
-    title: 'Class 6 Science — Ws 10: Living Creatures',
-    subject: 'MCQs, Assertion-Reason, Diagrams & Case Study',
-    type: 'Student-Paced & Teacher-Controlled'
+    title: 'Class 6 Science — Ws 10: Living Creatures & Their Characteristics',
+    subject: 'Class 6 Science • NCERT Chapter 10 Worksheet',
+    type: 'Student-Paced & Teacher-Controlled',
+    grade: 'Class 6',
+    topic: 'Living Creatures: Exploring their Characteristics',
+    description:
+      'Interactive Class 6 Science Worksheet 10 on Living Creatures (NCERT). Practice MCQs, Assertion-Reason, Diagram-based questions, and Case Study with instant feedback.',
+    highlights: [
+      'Characteristics of living beings: growth, movement, respiration, excretion, reproduction & response to stimuli',
+      'Seed germination conditions (air, water, warmth) & plant responses (phototropism, touch-me-not)',
+      'Life cycles of plants, mosquitoes, and frogs (tadpole to adult)',
+      'Includes MCQs, Assertion-Reason, Diagram labeling & Case-Based questions'
+    ]
   },
   Class10MathsCh5AP: {
-    title: 'Class 10 Maths — Ch 5: Arithmetic Progressions',
-    subject: '20 MCQs • nth Term & Sum of n Terms (NCERT)',
-    type: 'Teacher-Controlled & Student-Paced'
+    title: 'Class 10 Maths — Ch 5: Arithmetic Progressions (AP) Worksheet',
+    subject: 'Class 10 Mathematics • 20 NCERT MCQs (nth Term & Sum)',
+    type: 'Teacher-Controlled & Student-Paced',
+    grade: 'Class 10',
+    topic: 'Arithmetic Progressions (Chapter 5)',
+    description:
+      'Free Class 10 Maths Chapter 5 Arithmetic Progressions (AP) interactive worksheet with 20 board-level MCQs covering nth term (an), common difference (d), and sum of n terms (Sn).',
+    highlights: [
+      'Identifying an Arithmetic Progression (AP) and finding the common difference (d)',
+      'Finding the nth term from the beginning and from the end: a_n = a + (n - 1)d',
+      'Sum of first n terms formulas: S_n = n/2 [2a + (n - 1)d] and S_n = n/2 (a + l)',
+      'CBSE & NCERT Board exam pattern 20 interactive multiple-choice questions'
+    ]
   },
   SampleQuiz: {
-    title: 'Sample Live Quiz (Demo)',
-    subject: 'Maths & Science • Live Sync Test',
-    type: 'Live Sync Demo'
+    title: 'Sample Live Quiz — Maths & Science Interactive Demo',
+    subject: 'Maths & Science • Real-Time Live Sync Practice',
+    type: 'Live Sync Demo',
+    grade: 'All Classes',
+    topic: 'General Maths & Science Live Quiz',
+    description:
+      'Try a live interactive Maths & Science demo quiz on Knowledge Base with real-time classroom sync and instant score tracking.',
+    highlights: [
+      'Real-time teacher-controlled and student-paced quiz modes',
+      'Instant answer verification and live leaderboard tracking'
+    ]
   }
 };
 
@@ -35,16 +64,75 @@ const WORKSHEETS = Object.entries(worksheetModules)
   .map(([filePath, mod]) => {
     const slug = filePath.replace('./worksheets/', '').replace('.jsx', '');
     const meta = mod.META || KNOWN_DETAILS[slug] || {};
+    const fallback = KNOWN_DETAILS[slug] || {};
+    const title = meta.title || fallback.title || formatFileName(slug);
+    const subject = meta.subject || fallback.subject || 'Interactive Live Worksheet & Quiz';
     return {
       id: slug,
-      title: meta.title || formatFileName(slug),
-      subject: meta.subject || 'Interactive Live Worksheet & Quiz',
-      type: meta.type || 'Student-Paced & Teacher-Controlled',
+      title,
+      subject,
+      type: meta.type || fallback.type || 'Student-Paced & Teacher-Controlled',
+      grade: meta.grade || fallback.grade || 'School Level',
+      topic: meta.topic || fallback.topic || title,
+      description:
+        meta.description ||
+        fallback.description ||
+        `${title} — Free interactive worksheet, practice questions, and live quiz on Knowledge Base.`,
+      highlights: meta.highlights || fallback.highlights || [],
+      questions: mod.QUESTIONS || mod.PREVIEW_QUESTIONS || [],
+      hidden: Boolean(meta.hidden),
       path: `/${slug.toLowerCase()}`,
       Component: mod.default
     };
   })
   .filter((ws) => ws.Component);
+
+// Dynamic SEO Head Manager (Updates Title, Meta Description, Canonical, OG & JSON-LD Schema per route)
+function SeoHead({ title, description, path = '/', schema = null }) {
+  useEffect(() => {
+    const fullUrl = `${SITE_URL}${path}`;
+    document.title = title;
+
+    const setMeta = (attr, key, value) => {
+      let el = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', value);
+    };
+
+    setMeta('name', 'description', description);
+    setMeta('name', 'robots', 'index, follow, max-snippet:-1, max-image-preview:large');
+    setMeta('property', 'og:title', title);
+    setMeta('property', 'og:description', description);
+    setMeta('property', 'og:url', fullUrl);
+    setMeta('name', 'twitter:title', title);
+    setMeta('name', 'twitter:description', description);
+
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', fullUrl);
+
+    const existingScript = document.getElementById('kb-json-ld');
+    if (existingScript) existingScript.remove();
+
+    if (schema) {
+      const script = document.createElement('script');
+      script.id = 'kb-json-ld';
+      script.type = 'application/ld+json';
+      script.text = JSON.stringify(schema);
+      document.head.appendChild(script);
+    }
+  }, [title, description, path, schema]);
+
+  return null;
+}
 
 // Custom Brand Styles matching Knowledge Base Magenta-Purple Identity
 const BRAND_STYLES = `
@@ -155,7 +243,6 @@ const BRAND_STYLES = `
   }
 `;
 
-// Authentic Multi-Color Google 'G' SVG Icon
 function GoogleIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
@@ -167,7 +254,6 @@ function GoogleIcon() {
   );
 }
 
-// Compress uploaded profile photo from phone gallery
 function compressImage(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -190,7 +276,17 @@ function compressImage(file) {
   });
 }
 
-// PREMIUM LOGIN & GMAIL-VERIFIED SIGN-UP CARD
+function shareLink(title, path) {
+  const url = `${SITE_URL}${path}`;
+  if (navigator.share) {
+    navigator.share({ title, text: `Practice "${title}" on Knowledge Base:`, url }).catch(() => {});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(url);
+    alert('Worksheet link copied! Share it on WhatsApp or anywhere.');
+  }
+}
+
+// LOGIN & GMAIL-VERIFIED SIGN-UP CARD
 function AuthCard({ onSuccess, onClose }) {
   const {
     pendingGoogleUser,
@@ -200,12 +296,11 @@ function AuthCard({ onSuccess, onClose }) {
     loginWithMobilePassword
   } = useAuth();
 
-  const [mode, setMode] = useState('login'); // login | signup
+  const [mode, setMode] = useState('login');
   const [mobile, setMobile] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
 
-  // Sign-Up Form Fields
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState('student');
   const [className, setClassName] = useState('');
@@ -281,7 +376,6 @@ function AuthCard({ onSuccess, onClose }) {
         boxShadow: '0 20px 45px rgba(59, 7, 100, 0.14)'
       }}
     >
-      {/* Gradient Brand Header */}
       <div className="kb-gradient-bg text-white p-4 position-relative text-center">
         {onClose && (
           <button
@@ -309,13 +403,11 @@ function AuthCard({ onSuccess, onClose }) {
         />
         <h5 className="fw-bold mb-1">Knowledge Base Portal</h5>
         <p className="small mb-0 opacity-75">
-          {mode === 'login' ? 'Sign in to join live classes & worksheets' : 'Create your verified student or teacher account'}
+          {mode === 'login' ? 'Sign in to join live classes & attempt worksheets' : 'Create your verified student or teacher account'}
         </p>
       </div>
 
-      {/* Form Body */}
       <div className="p-4 bg-white">
-        {/* Segmented Pill Switcher */}
         <div className="kb-segmented mb-4">
           <button
             type="button"
@@ -409,7 +501,7 @@ function AuthCard({ onSuccess, onClose }) {
                 >
                   <div className="fw-bold small text-dark mb-1">🛡️ 1-Step Gmail Verification</div>
                   <p className="text-muted mb-0" style={{ fontSize: '12.5px' }}>
-                    Verify your Google account first to prevent fake registrations and automatically import your profile photo.
+                    Verify your Google account first to prevent fake registrations and save your progress across devices.
                   </p>
                 </div>
                 <button
@@ -440,7 +532,6 @@ function AuthCard({ onSuccess, onClose }) {
                   </button>
                 </div>
 
-                {/* Role Selector Cards */}
                 <label className="form-label small fw-bold text-secondary mb-1">Select Account Type *</label>
                 <div className="row g-2 mb-3">
                   <div className="col-6">
@@ -788,88 +879,202 @@ function ProfileModal({ onClose }) {
   );
 }
 
-// PROTECTED WORKSHEET WRAPPER
-function ProtectedWorksheet({ Component }) {
+// PUBLIC SEO WORKSHEET VIEW + LOGGED-IN INTERACTIVE MODE
+function WorksheetPage({ ws }) {
   const { loading, currentUser, logoutUser } = useAuth();
+  const [showLoginBox, setShowLoginBox] = useState(false);
 
-  if (loading) {
-    return (
-      <div className="container py-5 text-center">
-        <div className="spinner-border" style={{ color: '#be185d' }} role="status"></div>
-      </div>
-    );
-  }
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'Quiz',
+    name: ws.title,
+    description: ws.description,
+    educationalLevel: ws.grade,
+    about: ws.topic,
+    url: `${SITE_URL}${ws.path}`,
+    isAccessibleForFree: true,
+    provider: {
+      '@type': 'EducationalOrganization',
+      name: 'Knowledge Base',
+      url: SITE_URL
+    }
+  };
 
-  if (!currentUser) {
-    return (
-      <div className="container py-4" style={{ maxWidth: '850px' }}>
-        <div className="mb-3">
-          <Link to="/" className="btn btn-light border btn-sm rounded-pill px-3 fw-semibold">
-            ← Back to Worksheets
-          </Link>
-        </div>
-        <AuthCard />
-      </div>
-    );
-  }
-
-  if (currentUser.blocked) {
-    return (
-      <div className="container py-5 text-center" style={{ maxWidth: '480px' }}>
-        <div className="card border-0 shadow rounded-4 p-4">
-          <h4 className="fw-bold text-danger">Account Blocked</h4>
-          <p className="text-muted">
-            Your account has been blocked by the Knowledge Base Admin. Contact your teacher for assistance.
-          </p>
-          <button onClick={logoutUser} className="btn btn-outline-dark btn-sm rounded-pill">Logout</button>
-        </div>
-      </div>
-    );
-  }
-
-  if (currentUser.role === 'teacher' && !currentUser.approved) {
-    return (
-      <div className="container py-5 text-center" style={{ maxWidth: '500px' }}>
-        <div className="card border-0 shadow rounded-4 p-4">
-          <span className="badge bg-warning text-dark mx-auto mb-2 px-3 py-2 rounded-pill">Pending Approval</span>
-          <h4 className="fw-bold">Teacher Verification Pending</h4>
-          <p className="text-muted">
-            Hello <strong>{currentUser.fullName}</strong>, your teacher account is waiting for Admin approval before you can conduct live worksheets.
-          </p>
-          <div className="d-flex justify-content-center gap-2">
-            <Link to="/" className="btn kb-btn-primary btn-sm px-3">← Back to Home</Link>
-            <button onClick={logoutUser} className="btn btn-outline-danger btn-sm rounded-3">Logout</button>
+  // Logged-in User View (Full Real-Time Interactive Mode)
+  if (!loading && currentUser) {
+    if (currentUser.blocked) {
+      return (
+        <div className="container py-5 text-center" style={{ maxWidth: '480px' }}>
+          <SeoHead title={`${ws.title} — Knowledge Base`} description={ws.description} path={ws.path} schema={schema} />
+          <div className="card border-0 shadow rounded-4 p-4">
+            <h4 className="fw-bold text-danger">Account Blocked</h4>
+            <p className="text-muted">
+              Your account has been blocked by the Knowledge Base Admin. Contact your teacher for assistance.
+            </p>
+            <button onClick={logoutUser} className="btn btn-outline-dark btn-sm rounded-pill">Logout</button>
           </div>
         </div>
+      );
+    }
+
+    if (currentUser.role === 'teacher' && !currentUser.approved) {
+      return (
+        <div className="container py-5 text-center" style={{ maxWidth: '500px' }}>
+          <SeoHead title={`${ws.title} — Knowledge Base`} description={ws.description} path={ws.path} schema={schema} />
+          <div className="card border-0 shadow rounded-4 p-4">
+            <span className="badge bg-warning text-dark mx-auto mb-2 px-3 py-2 rounded-pill">Pending Approval</span>
+            <h4 className="fw-bold">Teacher Verification Pending</h4>
+            <p className="text-muted">
+              Hello <strong>{currentUser.fullName}</strong>, your teacher account is waiting for Admin approval before you can conduct live worksheets.
+            </p>
+            <div className="d-flex justify-content-center gap-2">
+              <Link to="/" className="btn kb-btn-primary btn-sm px-3">← Back to Home</Link>
+              <button onClick={logoutUser} className="btn btn-outline-danger btn-sm rounded-3">Logout</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const WorksheetComponent = ws.Component;
+    return (
+      <div>
+        <SeoHead title={`${ws.title} — Knowledge Base`} description={ws.description} path={ws.path} schema={schema} />
+        <div className="bg-white border-bottom py-2 px-3 shadow-sm">
+          <div className="container d-flex justify-content-between align-items-center" style={{ maxWidth: '900px' }}>
+            <div className="d-flex align-items-center gap-2">
+              <img
+                src={currentUser.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
+                alt={currentUser.fullName}
+                width="32"
+                height="32"
+                className="rounded-circle object-fit-cover border"
+              />
+              <span className="small fw-bold">{currentUser.fullName}</span>
+              <span
+                className="badge rounded-pill"
+                style={{ background: '#f3e8ff', color: '#6b21a8' }}
+              >
+                {currentUser.role === 'teacher' ? `Teacher (${currentUser.subject})` : currentUser.className}
+              </span>
+            </div>
+            <div className="d-flex gap-2">
+              <button
+                type="button"
+                onClick={() => shareLink(ws.title, ws.path)}
+                className="btn btn-outline-primary btn-sm rounded-pill px-3 py-0 fw-semibold"
+              >
+                🔗 Share
+              </button>
+              <Link to="/" className="btn btn-light border btn-sm rounded-pill px-3 py-0 fw-semibold">Home</Link>
+            </div>
+          </div>
+        </div>
+        <WorksheetComponent currentUser={currentUser} />
       </div>
     );
   }
 
+  // Public SEO-Indexed Preview for Google Search Bots & Non-Logged-In Visitors
   return (
-    <div>
-      <div className="bg-white border-bottom py-2 px-3 shadow-sm">
-        <div className="container d-flex justify-content-between align-items-center" style={{ maxWidth: '900px' }}>
-          <div className="d-flex align-items-center gap-2">
-            <img
-              src={currentUser.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
-              alt={currentUser.fullName}
-              width="32"
-              height="32"
-              className="rounded-circle object-fit-cover border"
-            />
-            <span className="small fw-bold">{currentUser.fullName}</span>
-            <span
-              className="badge rounded-pill"
-              style={{ background: '#f3e8ff', color: '#6b21a8' }}
-            >
-              {currentUser.role === 'teacher' ? `Teacher (${currentUser.subject})` : currentUser.className}
-            </span>
+    <main className="container py-4" style={{ maxWidth: '880px' }}>
+      <SeoHead title={`${ws.title} — Knowledge Base`} description={ws.description} path={ws.path} schema={schema} />
+
+      <nav aria-label="breadcrumb" className="d-flex justify-content-between align-items-center mb-3">
+        <Link to="/" className="btn btn-light border btn-sm rounded-pill px-3 fw-semibold">
+          ← All Worksheets
+        </Link>
+        <button
+          type="button"
+          onClick={() => shareLink(ws.title, ws.path)}
+          className="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold"
+        >
+          🔗 Share Worksheet
+        </button>
+      </nav>
+
+      {/* Public SEO Header & Overview Card */}
+      <article className="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white">
+        <div className="kb-gradient-bg text-white p-4">
+          <div className="d-flex flex-wrap gap-2 mb-2">
+            <span className="badge bg-warning text-dark rounded-pill px-3">{ws.grade}</span>
+            <span className="badge bg-light text-dark rounded-pill px-3">{ws.type}</span>
           </div>
-          <Link to="/" className="btn btn-light border btn-sm rounded-pill px-3 py-0 fw-semibold">Home</Link>
+          <h1 className="h3 fw-bold mb-1">{ws.title}</h1>
+          <p className="mb-0 small opacity-75">{ws.subject}</p>
         </div>
-      </div>
-      <Component currentUser={currentUser} />
-    </div>
+
+        <div className="p-4">
+          <p className="text-secondary mb-3">{ws.description}</p>
+
+          {ws.highlights.length > 0 && (
+            <div className="p-3 rounded-4 mb-4" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+              <h2 className="h6 fw-bold mb-2" style={{ color: '#4c1d95' }}>
+                📚 Key Concepts &amp; Topics Covered
+              </h2>
+              <ul className="mb-0 small text-secondary ps-3">
+                {ws.highlights.map((item, idx) => (
+                  <li key={idx} className="mb-1">{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Call-To-Action Box to Start Interactive Session */}
+          <div
+            className="p-4 rounded-4 text-center mb-3"
+            style={{ background: '#fdf2f8', border: '1.5px solid #fbcfe8' }}
+          >
+            <h2 className="h5 fw-bold mb-1" style={{ color: '#831843' }}>
+              Attempt Interactive Worksheet &amp; Check Live Score
+            </h2>
+            <p className="small text-muted mb-3">
+              Sign in with 1-Tap Google or Mobile Number to solve questions interactively, get instant results, and join live classes.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowLoginBox(!showLoginBox)}
+              className="btn kb-btn-primary px-4"
+            >
+              {showLoginBox ? 'Hide Login Box ▲' : '🚀 Start Interactive Worksheet (Free Login) →'}
+            </button>
+          </div>
+
+          {showLoginBox && (
+            <div className="mt-3">
+              <AuthCard onClose={() => setShowLoginBox(false)} />
+            </div>
+          )}
+
+          {/* Public Preview of Questions (If exported by worksheet module) */}
+          {ws.questions.length > 0 && (
+            <section className="mt-4 pt-3 border-top">
+              <h2 className="h5 fw-bold mb-3" style={{ color: '#1e1b4b' }}>
+                Worksheet Questions Preview ({ws.questions.length} Questions)
+              </h2>
+              <div className="d-flex flex-column gap-3">
+                {ws.questions.map((item, idx) => (
+                  <div key={idx} className="p-3 border rounded-4 bg-light">
+                    <div className="fw-bold small mb-2">
+                      Q{idx + 1}. {item.q || item.question}
+                    </div>
+                    {Array.isArray(item.options) && (
+                      <div className="row g-2 small text-muted">
+                        {item.options.map((opt, oIdx) => (
+                          <div className="col-sm-6" key={oIdx}>
+                            ({String.fromCharCode(65 + oIdx)}) {opt}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </article>
+    </main>
   );
 }
 
@@ -878,6 +1083,18 @@ function HomePage() {
   const [installPrompt, setInstallPrompt] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+
+  const visibleWorksheets = WORKSHEETS.filter((ws) => !ws.hidden);
+
+  const homeSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'EducationalOrganization',
+    name: 'Knowledge Base',
+    url: SITE_URL,
+    logo: `${SITE_URL}/assets/icon-512.png`,
+    description:
+      'Interactive learning hub offering free NCERT & CBSE live worksheets, quizzes, and real-time classroom sessions for students worldwide.'
+  };
 
   useEffect(() => {
     const handler = (e) => {
@@ -896,9 +1113,16 @@ function HomePage() {
   };
 
   return (
-    <div className="container py-4" style={{ maxWidth: '880px' }}>
+    <main className="container py-4" style={{ maxWidth: '880px' }}>
+      <SeoHead
+        title="Knowledge Base — Interactive Live Worksheets, NCERT Quizzes & Classes"
+        description="Practice free interactive Maths & Science worksheets, Class 6 to Class 10 NCERT MCQs, and live classroom quizzes on Knowledge Base."
+        path="/"
+        schema={homeSchema}
+      />
+
       {/* Hero Banner */}
-      <div className="p-4 mb-4 text-white rounded-4 shadow kb-gradient-bg">
+      <header className="p-4 mb-4 text-white rounded-4 shadow kb-gradient-bg">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
           <div className="d-flex align-items-center gap-3">
             <img
@@ -911,9 +1135,9 @@ function HomePage() {
             />
             <div>
               <span className="badge bg-warning text-dark mb-1 rounded-pill px-3">Knowledge Base Classes</span>
-              <h3 className="fw-bold mb-0">Interactive Learning Hub</h3>
+              <h1 className="h3 fw-bold mb-0">Interactive Learning Hub</h1>
               <p className="mb-0 small opacity-75">
-                Live Classes &amp; Smart Worksheets ({WORKSHEETS.length} Available)
+                Live Classes &amp; Smart NCERT Worksheets ({visibleWorksheets.length} Available)
               </p>
             </div>
           </div>
@@ -949,7 +1173,7 @@ function HomePage() {
             )}
           </div>
         </div>
-      </div>
+      </header>
 
       {/* Inline Login / Sign-Up Card */}
       {!currentUser && showAuthModal && (
@@ -967,35 +1191,50 @@ function HomePage() {
       )}
 
       {/* Available Live Worksheets */}
-      <h5 className="fw-bold mb-3" style={{ color: '#1e1b4b' }}>Available Live Worksheets</h5>
-      <div className="row g-3 mb-4">
-        {WORKSHEETS.map((ws) => (
-          <div className="col-md-6" key={ws.id}>
-            <div className="card kb-ws-card shadow-sm h-100 p-3 bg-white">
-              <div className="card-body d-flex flex-column justify-content-between">
-                <div>
-                  <span
-                    className="badge rounded-pill mb-2 px-3 py-1"
-                    style={{ background: '#f3e8ff', color: '#6b21a8' }}
-                  >
-                    {ws.type}
-                  </span>
-                  <h5 className="fw-bold text-dark">{ws.title}</h5>
-                  <p className="text-muted small">{ws.subject}</p>
+      <section aria-labelledby="ws-heading">
+        <h2 id="ws-heading" className="h5 fw-bold mb-3" style={{ color: '#1e1b4b' }}>
+          Available Interactive Worksheets
+        </h2>
+        <div className="row g-3 mb-4">
+          {visibleWorksheets.map((ws) => (
+            <div className="col-md-6" key={ws.id}>
+              <article className="card kb-ws-card shadow-sm h-100 p-3 bg-white">
+                <div className="card-body d-flex flex-column justify-content-between">
+                  <div>
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                      <span
+                        className="badge rounded-pill px-3 py-1"
+                        style={{ background: '#f3e8ff', color: '#6b21a8' }}
+                      >
+                        {ws.type}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => shareLink(ws.title, ws.path)}
+                        className="btn btn-link btn-sm text-muted p-0 text-decoration-none"
+                        title="Share Worksheet Link"
+                      >
+                        🔗 Share
+                      </button>
+                    </div>
+                    <h3 className="h5 fw-bold text-dark">{ws.title}</h3>
+                    <p className="text-muted small mb-2">{ws.subject}</p>
+                    <p className="text-secondary small mb-0">{ws.description}</p>
+                  </div>
+                  <Link to={ws.path} className="btn kb-btn-primary w-100 mt-3 py-2">
+                    Open Worksheet →
+                  </Link>
                 </div>
-                <Link to={ws.path} className="btn kb-btn-primary w-100 mt-2 py-2">
-                  Open Worksheet →
-                </Link>
-              </div>
+              </article>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </section>
 
       {/* Approved Teachers Directory */}
       {approvedTeachers.length > 0 && (
-        <div className="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-          <h6 className="fw-bold mb-3" style={{ color: '#1e1b4b' }}>Our Faculty &amp; Teachers</h6>
+        <section className="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+          <h2 className="h6 fw-bold mb-3" style={{ color: '#1e1b4b' }}>Our Faculty &amp; Teachers</h2>
           <div className="row g-2">
             {approvedTeachers.map((t) => {
               const isFollowing = Boolean(currentUser?.following && currentUser.following[t.id]);
@@ -1042,16 +1281,16 @@ function HomePage() {
               );
             })}
           </div>
-        </div>
+        </section>
       )}
 
       {/* Subtle Footer Link to Admin Panel */}
-      <div className="text-center mt-4">
+      <footer className="text-center mt-4">
         <Link to="/admin" className="text-muted small text-decoration-none">
           Admin Control Panel
         </Link>
-      </div>
-    </div>
+      </footer>
+    </main>
   );
 }
 
@@ -1067,7 +1306,7 @@ export default function App() {
             <Route
               key={ws.id}
               path={ws.path}
-              element={<ProtectedWorksheet Component={ws.Component} />}
+              element={<WorksheetPage ws={ws} />}
             />
           ))}
         </Routes>
