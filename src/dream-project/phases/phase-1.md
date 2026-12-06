@@ -121,16 +121,37 @@ In later versions, the platform can recommend relevant practice and revision con
 ---
 
 ## 11. Conceptual Architecture Diagram
-```text
-                   DREAM PROJECT
-             (Open Learning Community)
-                         │
-        ┌────────────────┴────────────────┐
-        ▼                                 ▼
-   STUDY SPACE                  MENTOR / CREATOR SPACE
- (Learn • Practice •            (Create • Share • Guide •
-  Assess • Track)                Run Live Assessments)
-        │                                 │
-        └────────────────┬────────────────┘
-                         ▼
-             OPEN CONTENT & LIVE ECOSYSTEM
+- **DREAM PROJECT — Open Learning Community**
+  - ├── **STUDY SPACE (Primary for Students):** Learn • Practice • Assess • Track Progress
+  - ├── **MENTOR / CREATOR SPACE (Primary for Teachers):** Create • Share • Guide • Run Live Rooms
+  - └── **OPEN CONTENT & LIVE ECOSYSTEM:** Public Library • Restricted Sharing • Live Assessments
+- **Two-Way Community Loop:** `Student / Teacher ↔ Educational Content ↔ Open Community`
+
+---
+
+## 12. Principles Locked for Future Phases (Provisional Freeze)
+1. Platform remains strictly **Student-first** in every feature evaluation.
+2. Core purpose is **Self-Learning + Open Content + Practice + Assessment**.
+3. Supports Structured, Free Exploration, Hybrid, and future Personalized learning.
+4. Canonical taxonomy follows `Class / Level → Subject → Chapter → Topic → Content/Activity`.
+5. Independent learning requires zero mandatory teacher connection.
+6. Teacher/Mentor connection is flexible (`Connection ≠ Complete Control`).
+7. Teacher and Mentor remain a single unified concept rather than separate platform roles.
+8. Both Students and Teachers get a basic Creator Space, with a moderation/approval gate for student-published public library items.
+9. Creators choose between `Public`, `Private`, and `Restricted` access levels.
+
+---
+
+## 13. Deferred to Subsequent Phases
+- Detailed workspace switching and multi-role rules (Phase 2)
+- Account authentication, verification, and session mechanics (Phase 3)
+- Content library schema, upload formats, and download rules (Phases 4–6)
+- Interactive worksheet, quiz, and Live Room engines (Phases 7–9)
+- Moderation, copyright, minor safety, and Admin controls (Phases 14–15)
+- Technical stack, database schema, and API architecture (Phases 17–18)
+
+---
+
+## 14. Phase Status
+- **Phase 1:** ✅ COMPLETED — PROVISIONAL FREEZE
+- **Next Phase:** Phase 2 — User & Workspace Model
