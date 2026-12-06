@@ -4,8 +4,7 @@ import { AuthProvider, useAuth } from './AuthContext';
 import AdminPanel from './AdminPanel';
 import DreamProject from './dream-project/DreamProject';
 
-
-const SITE_URL = 'https://knowledge-base-eta-pink.vercel.app';
+const SITE_URL = '[https://knowledge-base-eta-pink.vercel.app](https://knowledge-base-eta-pink.vercel.app)';
 const worksheetModules = import.meta.glob('./worksheets/*.jsx', { eager: true });
 
 const KNOWN_DETAILS = {
@@ -89,7 +88,6 @@ const WORKSHEETS = Object.entries(worksheetModules)
   })
   .filter((ws) => ws.Component);
 
-// Dynamic SEO Head Manager (Updates Title, Meta Description, Canonical, OG & JSON-LD Schema per route)
 function SeoHead({ title, description, path = '/', schema = null }) {
   useEffect(() => {
     const fullUrl = `${SITE_URL}${path}`;
@@ -136,7 +134,6 @@ function SeoHead({ title, description, path = '/', schema = null }) {
   return null;
 }
 
-// Custom Brand Styles matching Knowledge Base Magenta-Purple Identity
 const BRAND_STYLES = `
   .kb-gradient-bg {
     background: linear-gradient(135deg, #3b0764 0%, #6b21a8 45%, #be185d 100%);
@@ -288,7 +285,6 @@ function shareLink(title, path) {
   }
 }
 
-// LOGIN & GMAIL-VERIFIED SIGN-UP CARD
 function AuthCard({ onSuccess, onClose }) {
   const {
     pendingGoogleUser,
@@ -435,7 +431,7 @@ function AuthCard({ onSuccess, onClose }) {
               onClick={handleGoogleAction}
               className="btn kb-google-btn w-100 d-flex align-items-center justify-content-center gap-2 mb-3"
             >
-              <GoogleIcon />
+              <GoogleIcon/>
               <span>Continue with Google</span>
             </button>
 
@@ -512,7 +508,7 @@ function AuthCard({ onSuccess, onClose }) {
                   onClick={handleGoogleAction}
                   className="btn kb-google-btn w-100 d-flex align-items-center justify-content-center gap-2 py-3"
                 >
-                  <GoogleIcon />
+                  <GoogleIcon/>
                   <span>{busy ? 'Connecting...' : 'Verify Gmail with Google'}</span>
                 </button>
               </div>
@@ -656,7 +652,6 @@ function AuthCard({ onSuccess, onClose }) {
   );
 }
 
-// USER PROFILE, PHOTO UPDATE, PASSWORD CHANGE & FOLLOW TEACHERS MODAL
 function ProfileModal({ onClose }) {
   const {
     currentUser,
@@ -750,7 +745,7 @@ function ProfileModal({ onClose }) {
           <form onSubmit={handleSaveProfile}>
             <div className="d-flex align-items-center gap-3 mb-3 p-3 rounded-4" style={{ background: '#f8fafc' }}>
               <img
-                src={photoPreview || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
+                src={photoPreview || '[https://cdn-icons-png.flaticon.com/512/149/149071.png](https://cdn-icons-png.flaticon.com/512/149/149071.png)'}
                 alt="Profile"
                 width="68"
                 height="68"
@@ -846,7 +841,7 @@ function ProfileModal({ onClose }) {
                   >
                     <div className="d-flex align-items-center gap-2">
                       <img
-                        src={t.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
+                        src={t.photoURL || '[https://cdn-icons-png.flaticon.com/512/149/149071.png](https://cdn-icons-png.flaticon.com/512/149/149071.png)'}
                         alt={t.fullName}
                         width="44"
                         height="44"
@@ -881,13 +876,12 @@ function ProfileModal({ onClose }) {
   );
 }
 
-// PUBLIC SEO WORKSHEET VIEW + LOGGED-IN INTERACTIVE MODE
 function WorksheetPage({ ws }) {
   const { loading, currentUser, logoutUser } = useAuth();
   const [showLoginBox, setShowLoginBox] = useState(false);
 
   const schema = {
-    '@context': 'https://schema.org',
+    '@context': '[https://schema.org](https://schema.org)',
     '@type': 'Quiz',
     name: ws.title,
     description: ws.description,
@@ -902,12 +896,11 @@ function WorksheetPage({ ws }) {
     }
   };
 
-  // Logged-in User View (Full Real-Time Interactive Mode)
   if (!loading && currentUser) {
     if (currentUser.blocked) {
       return (
         <div className="container py-5 text-center" style={{ maxWidth: '480px' }}>
-          <SeoHead title={`${ws.title} — Knowledge Base`} description={ws.description} path={ws.path} schema={schema} />
+          <SeoHead Base`} Knowledge description="{ws.description}" path="{ws.path}" schema="{schema}" title="{`${ws.title}" —/>
           <div className="card border-0 shadow rounded-4 p-4">
             <h4 className="fw-bold text-danger">Account Blocked</h4>
             <p className="text-muted">
@@ -922,7 +915,7 @@ function WorksheetPage({ ws }) {
     if (currentUser.role === 'teacher' && !currentUser.approved) {
       return (
         <div className="container py-5 text-center" style={{ maxWidth: '500px' }}>
-          <SeoHead title={`${ws.title} — Knowledge Base`} description={ws.description} path={ws.path} schema={schema} />
+          <SeoHead Base`} Knowledge description="{ws.description}" path="{ws.path}" schema="{schema}" title="{`${ws.title}" —/>
           <div className="card border-0 shadow rounded-4 p-4">
             <span className="badge bg-warning text-dark mx-auto mb-2 px-3 py-2 rounded-pill">Pending Approval</span>
             <h4 className="fw-bold">Teacher Verification Pending</h4>
@@ -930,7 +923,7 @@ function WorksheetPage({ ws }) {
               Hello <strong>{currentUser.fullName}</strong>, your teacher account is waiting for Admin approval before you can conduct live worksheets.
             </p>
             <div className="d-flex justify-content-center gap-2">
-              <Link to="/" className="btn kb-btn-primary btn-sm px-3">← Back to Home</Link>
+              <Link className="btn kb-btn-primary btn-sm px-3" to="/">← Back to Home</Link>
               <button onClick={logoutUser} className="btn btn-outline-danger btn-sm rounded-3">Logout</button>
             </div>
           </div>
@@ -941,12 +934,12 @@ function WorksheetPage({ ws }) {
     const WorksheetComponent = ws.Component;
     return (
       <div>
-        <SeoHead title={`${ws.title} — Knowledge Base`} description={ws.description} path={ws.path} schema={schema} />
+        <SeoHead Base`} Knowledge description="{ws.description}" path="{ws.path}" schema="{schema}" title="{`${ws.title}" —/>
         <div className="bg-white border-bottom py-2 px-3 shadow-sm">
           <div className="container d-flex justify-content-between align-items-center" style={{ maxWidth: '900px' }}>
             <div className="d-flex align-items-center gap-2">
               <img
-                src={currentUser.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
+                src={currentUser.photoURL || '[https://cdn-icons-png.flaticon.com/512/149/149071.png](https://cdn-icons-png.flaticon.com/512/149/149071.png)'}
                 alt={currentUser.fullName}
                 width="32"
                 height="32"
@@ -968,22 +961,21 @@ function WorksheetPage({ ws }) {
               >
                 🔗 Share
               </button>
-              <Link to="/" className="btn btn-light border btn-sm rounded-pill px-3 py-0 fw-semibold">Home</Link>
+              <Link className="btn btn-light border btn-sm rounded-pill px-3 py-0 fw-semibold" to="/">Home</Link>
             </div>
           </div>
         </div>
-        <WorksheetComponent currentUser={currentUser} />
+        <WorksheetComponent currentUser="{currentUser}"/>
       </div>
     );
   }
 
-  // Public SEO-Indexed Preview for Google Search Bots & Non-Logged-In Visitors
   return (
     <main className="container py-4" style={{ maxWidth: '880px' }}>
-      <SeoHead title={`${ws.title} — Knowledge Base`} description={ws.description} path={ws.path} schema={schema} />
+      <SeoHead Base`} Knowledge description="{ws.description}" path="{ws.path}" schema="{schema}" title="{`${ws.title}" —/>
 
       <nav aria-label="breadcrumb" className="d-flex justify-content-between align-items-center mb-3">
-        <Link to="/" className="btn btn-light border btn-sm rounded-pill px-3 fw-semibold">
+        <Link className="btn btn-light border btn-sm rounded-pill px-3 fw-semibold" to="/">
           ← All Worksheets
         </Link>
         <button
@@ -995,7 +987,6 @@ function WorksheetPage({ ws }) {
         </button>
       </nav>
 
-      {/* Public SEO Header & Overview Card */}
       <article className="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white">
         <div className="kb-gradient-bg text-white p-4">
           <div className="d-flex flex-wrap gap-2 mb-2">
@@ -1022,7 +1013,6 @@ function WorksheetPage({ ws }) {
             </div>
           )}
 
-          {/* Call-To-Action Box to Start Interactive Session */}
           <div
             className="p-4 rounded-4 text-center mb-3"
             style={{ background: '#fdf2f8', border: '1.5px solid #fbcfe8' }}
@@ -1044,11 +1034,10 @@ function WorksheetPage({ ws }) {
 
           {showLoginBox && (
             <div className="mt-3">
-              <AuthCard onClose={() => setShowLoginBox(false)} />
+              <AuthCard onClose="{()"> setShowLoginBox(false)} />
             </div>
           )}
 
-          {/* Public Preview of Questions (If exported by worksheet module) */}
           {ws.questions.length > 0 && (
             <section className="mt-4 pt-3 border-top">
               <h2 className="h5 fw-bold mb-3" style={{ color: '#1e1b4b' }}>
@@ -1089,7 +1078,7 @@ function HomePage() {
   const visibleWorksheets = WORKSHEETS.filter((ws) => !ws.hidden);
 
   const homeSchema = {
-    '@context': 'https://schema.org',
+    '@context': '[https://schema.org](https://schema.org)',
     '@type': 'EducationalOrganization',
     name: 'Knowledge Base',
     url: SITE_URL,
@@ -1116,14 +1105,8 @@ function HomePage() {
 
   return (
     <main className="container py-4" style={{ maxWidth: '880px' }}>
-      <SeoHead
-        title="Knowledge Base — Interactive Live Worksheets, NCERT Quizzes & Classes"
-        description="Practice free interactive Maths & Science worksheets, Class 6 to Class 10 NCERT MCQs, and live classroom quizzes on Knowledge Base."
-        path="/"
-        schema={homeSchema}
-      />
+      <SeoHead description="Practice free interactive Maths & Science worksheets, Class 6 to Class 10 NCERT MCQs, and live classroom quizzes on Knowledge Base." path="/" schema="{homeSchema}" title="Knowledge Base — Interactive Live Worksheets, NCERT Quizzes & Classes"/>
 
-      {/* Hero Banner */}
       <header className="p-4 mb-4 text-white rounded-4 shadow kb-gradient-bg">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
           <div className="d-flex align-items-center gap-3">
@@ -1145,6 +1128,10 @@ function HomePage() {
           </div>
 
           <div className="d-flex flex-wrap align-items-center gap-2">
+            <Link '#6b21a8' className="btn btn-light btn-sm fw-bold rounded-pill px-3 shadow-sm" color: style="{{" to="/dream-project" }}>
+              🚀 Dream Project
+            </Link>
+
             {installPrompt && (
               <button onClick={handleInstallClick} className="btn btn-light btn-sm fw-bold rounded-pill px-3 shadow-sm">
                 📲 Install App
@@ -1164,7 +1151,7 @@ function HomePage() {
                 className="btn btn-light btn-sm fw-bold d-flex align-items-center gap-2 rounded-pill pe-3 shadow-sm"
               >
                 <img
-                  src={currentUser.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
+                  src={currentUser.photoURL || '[https://cdn-icons-png.flaticon.com/512/149/149071.png](https://cdn-icons-png.flaticon.com/512/149/149071.png)'}
                   alt={currentUser.fullName}
                   width="26"
                   height="26"
@@ -1177,22 +1164,18 @@ function HomePage() {
         </div>
       </header>
 
-      {/* Inline Login / Sign-Up Card */}
       {!currentUser && showAuthModal && (
         <div className="mb-4">
-          <AuthCard
-            onSuccess={() => setShowAuthModal(false)}
+          <AuthCard onSuccess="{()"> setShowAuthModal(false)}
             onClose={() => setShowAuthModal(false)}
           />
         </div>
       )}
 
-      {/* User Profile & Follow Teachers Panel */}
       {currentUser && showProfile && (
-        <ProfileModal onClose={() => setShowProfile(false)} />
+        <ProfileModal onClose="{()"> setShowProfile(false)} />
       )}
 
-      {/* Available Live Worksheets */}
       <section aria-labelledby="ws-heading">
         <h2 id="ws-heading" className="h5 fw-bold mb-3" style={{ color: '#1e1b4b' }}>
           Available Interactive Worksheets
@@ -1223,7 +1206,7 @@ function HomePage() {
                     <p className="text-muted small mb-2">{ws.subject}</p>
                     <p className="text-secondary small mb-0">{ws.description}</p>
                   </div>
-                  <Link to={ws.path} className="btn kb-btn-primary w-100 mt-3 py-2">
+                  <Link className="btn kb-btn-primary w-100 mt-3 py-2" to="{ws.path}">
                     Open Worksheet →
                   </Link>
                 </div>
@@ -1233,7 +1216,6 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Approved Teachers Directory */}
       {approvedTeachers.length > 0 && (
         <section className="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
           <h2 className="h6 fw-bold mb-3" style={{ color: '#1e1b4b' }}>Our Faculty &amp; Teachers</h2>
@@ -1246,7 +1228,7 @@ function HomePage() {
                   <div className="p-2 px-3 border rounded-4 d-flex justify-content-between align-items-center bg-light">
                     <div className="d-flex align-items-center gap-2">
                       <img
-                        src={t.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
+                        src={t.photoURL || '[https://cdn-icons-png.flaticon.com/512/149/149071.png](https://cdn-icons-png.flaticon.com/512/149/149071.png)'}
                         alt={t.fullName}
                         width="44"
                         height="44"
@@ -1286,9 +1268,8 @@ function HomePage() {
         </section>
       )}
 
-      {/* Subtle Footer Link to Admin Panel */}
       <footer className="text-center mt-4">
-        <Link to="/admin" className="text-muted small text-decoration-none">
+        <Link className="text-muted small text-decoration-none" to="/admin">
           Admin Control Panel
         </Link>
       </footer>
@@ -1302,14 +1283,14 @@ export default function App() {
       <style>{BRAND_STYLES}</style>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/admin" element={<AdminPanel />} />
-          <Route path="/dream-project/*" element={<DreamProject />} />
+          <Route path="/" element={<HomePage/>} />
+          <Route path="/admin" element={<AdminPanel/>} />
+          <Route path="/dream-project/*" element={<DreamProject/>} />
           {WORKSHEETS.map((ws) => (
             <Route
               key={ws.id}
               path={ws.path}
-              element={<WorksheetPage ws={ws} />}
+              element={<WorksheetPage ws="{ws}"/>}
             />
           ))}
         </Routes>
