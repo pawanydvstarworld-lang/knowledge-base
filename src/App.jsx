@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './AuthContext';
 import AdminPanel from './AdminPanel';
+import DreamProject from './dream-project/DreamProject';
+
 
 const SITE_URL = 'https://knowledge-base-eta-pink.vercel.app';
 const worksheetModules = import.meta.glob('./worksheets/*.jsx', { eager: true });
@@ -1302,6 +1304,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/admin" element={<AdminPanel />} />
+          <Route path="/dream-project/*" element={<DreamProject />} />
           {WORKSHEETS.map((ws) => (
             <Route
               key={ws.id}
