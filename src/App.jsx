@@ -380,6 +380,7 @@ function AuthCard({ onSuccess, onClose }) {
       <div className="kb-gradient-bg text-white p-4 position-relative text-center">
         {onClose && (
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close"
             className="btn btn-sm position-absolute top-0 end-0 m-3 text-white"
@@ -525,4 +526,493 @@ function AuthCard({ onSuccess, onClose }) {
                     ✅ {pendingGoogleUser.email}
                   </div>
                   <button
-                    type="
+                    type="button"
+                    className="btn btn-sm btn-link text-danger p-0 text-decoration-none small"
+                    onClick={() => setPendingGoogleUser(null)}
+                  >
+                    Change
+                  </button>
+                </div>
+
+                <div className="mb-3">
+                  <label className="form-label small fw-bold text-secondary mb-1">I am a</label>
+                  <div className="d-grid gap-2" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                    <div
+                      className={`kb-role-card ${role === 'student' ? 'selected' : ''}`}
+                      onClick={() => setRole('student')}
+                    >
+                      <div className="fs-5">🎓</div>
+                      <div className="small fw-bold">Student</div>
+                    </div>
+                    <div
+                      className={`kb-role-card ${role === 'teacher' ? 'selected' : ''}`}
+                      onClick={() => setRole('teacher')}
+                    >
+                      <div className="fs-5">👩‍🏫</div>
+                      <div className="small fw-bold">Teacher</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mb-3">
+                  <label className="form-label small fw-bold text-secondary mb-1">Full Name</label>
+                  <div className="input-group kb-input-group">
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder="Enter your full name"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {role === 'student' ? (
+                  <div className="mb-3">
+                    <label className="form-label small fw-bold text-secondary mb-1">Class / Grade</label>
+                    <div className="input-group kb-input-group">
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="e.g., Class 10 or Class 6"
+                        value={className}
+                        onChange={(e) => setClassName(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mb-3">
+                    <label className="form-label small fw-bold text-secondary mb-1">Subject</label>
+                    <div className="input-group kb-input-group">
+                      <input
+                        type="text"
+                        className="form-control"
+                        placeholder="e.g., Mathematics / Science"
+                        value={subject}
+                        onChange={(e) => setSubject(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="mb-3">
+                  <label className="form-label small fw-bold text-secondary mb-1">Mobile Number</label>
+                  <div className="input-group kb-input-group">
+                    <span className="input-group-text bg-transparent border-0 text-muted fw-bold pe-1">+91</span>
+                    <input
+                      type="tel"
+                      maxLength="10"
+                      className="form-control"
+                      placeholder="10-digit mobile number"
+                      value={regMobile}
+                      onChange={(e) => setRegMobile(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="mb-4">
+                  <label className="form-label small fw-bold text-secondary mb-1">Create Password</label>
+                  <div className="input-group kb-input-group">
+                    <input
+                      type={showRegPass ? 'text' : 'password'}
+                      className="form-control"
+                      placeholder="Min 4 characters"
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="btn border-0 text-muted px-3"
+                      onClick={() => setShowRegPass(!showRegPass)}
+                      tabIndex="-1"
+                    >
+                      {showRegPass ? '🙈' : '👁️'}
+                    </button>
+                  </div>
+                </div>
+
+                <button type="submit" disabled={busy} className="btn kb-btn-primary w-100">
+                  {busy ? 'Creating Account...' : 'Complete Registration →'}
+                </button>
+              </form>
+            )}
+          </>
+        )}
+
+        {errorMsg && (
+          <div className="alert alert-danger py-2 px-3 small mt-3 mb-0 rounded-3">
+            ⚠️ {errorMsg}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// PROFILE MODAL
+function ProfileModal({ onClose }) {
+  const { userProfile, updateProfileDetails, logout } = useAuth();
+  const [name, setName] = useState(userProfile?.fullName || '');
+  const [className, setClassName] = useState(userProfile?.className || '');
+  const [subject, setSubject] = useState(userProfile?.subject || '');
+  const [photo, setPhoto] = useState(userProfile?.photoData || '');
+  const [saving, setSaving] = useState(false);
+
+  if (!userProfile) return null;
+
+  const handlePhotoChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImage(file);
+      setPhoto(compressed);
+    } catch {
+      alert('Could not process image.');
+    }
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await updateProfileDetails({
+        fullName: name,
+        className: userProfile.role === 'student' ? className : '',
+        subject: userProfile.role === 'teacher' ? subject : '',
+        photoData: photo
+      });
+      onClose();
+    } catch (err) {
+      alert(err.message || 'Failed to update profile');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
+      style={{ background: 'rgba(15, 23, 42, 0.55)', zIndex: 1050 }}
+    >
+      <div className="card border-0 rounded-4 shadow-lg w-100" style={{ maxWidth: '420px' }}>
+        <div className="kb-gradient-bg text-white p-3 px-4 rounded-top-4 d-flex justify-content-between align-items-center">
+          <h6 className="fw-bold mb-0">👤 My Profile</h6>
+          <button type="button" onClick={onClose} className="btn btn-sm text-white">✕</button>
+        </div>
+        <form onSubmit={handleSave} className="p-4 bg-white rounded-bottom-4">
+          <div className="text-center mb-3">
+            <img
+              src={photo || '/assets/icon-192.png'}
+              alt={name}
+              width="76"
+              height="76"
+              className="rounded-circle border border-3 border-light shadow-sm object-fit-cover mb-2"
+            />
+            <div>
+              <label className="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                📷 Change Photo
+                <input type="file" accept="image/*" hidden onChange={handlePhotoChange} />
+              </label>
+            </div>
+          </div>
+
+          <div className="mb-3">
+            <label className="form-label small fw-bold text-secondary mb-1">Full Name</label>
+            <input
+              type="text"
+              className="form-control rounded-3"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          </div>
+
+          {userProfile.role === 'student' && (
+            <div className="mb-3">
+              <label className="form-label small fw-bold text-secondary mb-1">Class</label>
+              <input
+                type="text"
+                className="form-control rounded-3"
+                value={className}
+                onChange={(e) => setClassName(e.target.value)}
+              />
+            </div>
+          )}
+
+          {userProfile.role === 'teacher' && (
+            <div className="mb-3">
+              <label className="form-label small fw-bold text-secondary mb-1">Subject</label>
+              <input
+                type="text"
+                className="form-control rounded-3"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+              />
+            </div>
+          )}
+
+          <div className="small text-muted mb-3">
+            <div>📧 {userProfile.email}</div>
+            <div>📱 +91 {userProfile.mobile}</div>
+          </div>
+
+          <div className="d-flex gap-2">
+            <button type="submit" disabled={saving} className="btn kb-btn-primary flex-grow-1">
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+            <button
+              type="button"
+              onClick={() => { logout(); onClose(); }}
+              className="btn btn-outline-danger rounded-3 fw-semibold"
+            >
+              Logout
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// TOP NAVBAR
+function Navbar({ onOpenAuth, onOpenProfile }) {
+  const { userProfile, isAdmin } = useAuth();
+
+  return (
+    <nav className="navbar navbar-expand-lg navbar-dark kb-gradient-bg shadow-sm sticky-top">
+      <div className="container">
+        <Link className="navbar-brand fw-bold d-flex align-items-center gap-2" to="/">
+          <img
+            src="/assets/icon-192.png"
+            alt="KB"
+            width="34"
+            height="34"
+            className="rounded-3 border border-white"
+            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+          />
+          <span>Knowledge Base</span>
+        </Link>
+
+        <div className="d-flex align-items-center gap-2 flex-wrap">
+          <Link to="/dream-project" className="btn btn-sm btn-warning fw-bold rounded-pill px-3">
+            🚀 Dream Project
+          </Link>
+
+          {isAdmin && (
+            <Link to="/admin" className="btn btn-sm btn-light fw-bold rounded-pill px-3 text-dark">
+              🛡️ Admin
+            </Link>
+          )}
+
+          {userProfile ? (
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              className="btn btn-sm text-white fw-semibold d-flex align-items-center gap-2 rounded-pill px-3"
+              style={{ background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.28)' }}
+            >
+              <span>👤 {userProfile.fullName?.split(' ')[0] || 'Profile'}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="btn btn-sm btn-light fw-bold rounded-pill px-3 text-dark"
+            >
+              Login / Sign Up
+            </button>
+          )}
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+// HOME PAGE
+function HomePage({ onOpenAuth }) {
+  const { userProfile, isAdmin } = useAuth();
+  const visibleWorksheets = WORKSHEETS.filter((ws) => !ws.hidden);
+
+  return (
+    <>
+      <SeoHead
+        title="Knowledge Base — Interactive Live Worksheets & NCERT Quizzes"
+        description="Free interactive Maths & Science worksheets and real-time live classroom quizzes for Class 6 to Class 10 students and teachers."
+        path="/"
+      />
+
+      <header className="kb-gradient-bg text-white py-5">
+        <div className="container text-center">
+          <span className="badge bg-white text-dark rounded-pill px-3 py-2 mb-3 fw-bold">
+            ✨ Live Interactive Learning Platform
+          </span>
+          <h1 className="display-6 fw-bold mb-2">Knowledge Base Classes &amp; Live Worksheets</h1>
+          <p className="lead opacity-75 mx-auto mb-4" style={{ maxWidth: '640px' }}>
+            Practice NCERT Maths &amp; Science worksheets with instant feedback or join your teacher&apos;s live synchronized session.
+          </p>
+          <div className="d-flex justify-content-center gap-2 flex-wrap">
+            <Link to="/dream-project" className="btn btn-warning btn-lg fw-bold rounded-pill px-4 shadow-sm">
+              🚀 Open Dream Project
+            </Link>
+            {isAdmin && (
+              <Link to="/admin" className="btn btn-light btn-lg fw-bold rounded-pill px-4 text-dark shadow-sm">
+                🛡️ Open Admin Panel
+              </Link>
+            )}
+            {!userProfile && (
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="btn btn-outline-light btn-lg fw-bold rounded-pill px-4"
+              >
+                Student / Teacher Login
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="container py-5">
+        <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+          <div>
+            <h2 className="h4 fw-bold mb-1">📚 Available Interactive Worksheets</h2>
+            <p className="text-muted small mb-0">Select any worksheet below to start practicing immediately</p>
+          </div>
+          <span className="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">
+            {visibleWorksheets.length} Live {visibleWorksheets.length === 1 ? 'Worksheet' : 'Worksheets'}
+          </span>
+        </div>
+
+        <div className="row g-4">
+          {visibleWorksheets.map((ws) => (
+            <div className="col-md-6 col-lg-4" key={ws.id}>
+              <div className="card h-100 kb-ws-card shadow-sm bg-white">
+                <div className="card-body d-flex flex-column p-4">
+                  <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <span className="badge rounded-pill" style={{ background: '#f3e8ff', color: '#6b21a8' }}>
+                      {ws.grade}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => shareLink(ws.title, ws.path)}
+                      className="btn btn-sm btn-light rounded-pill px-2 py-1 small"
+                      title="Share Worksheet"
+                    >
+                      🔗 Share
+                    </button>
+                  </div>
+
+                  <h3 className="h5 fw-bold text-dark mb-1">{ws.title}</h3>
+                  <p className="small text-muted fw-semibold mb-2">{ws.subject}</p>
+                  <p className="small text-secondary flex-grow-1 mb-3">{ws.description}</p>
+
+                  <div className="d-flex gap-2 mt-auto">
+                    <Link to={ws.path} className="btn kb-btn-primary w-100 text-center">
+                      Start Worksheet →
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </main>
+    </>
+  );
+}
+
+// WORKSHEET WRAPPER PAGE
+function WorksheetRoute({ ws }) {
+  const Component = ws.Component;
+  return (
+    <>
+      <SeoHead
+        title={`${ws.title} | Knowledge Base`}
+        description={ws.description}
+        path={ws.path}
+      />
+      <Component />
+    </>
+  );
+}
+
+// MAIN APP SHELL
+function AppContent() {
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
+
+  return (
+    <div className="min-vh-100 d-flex flex-column bg-light">
+      <style>{BRAND_STYLES}</style>
+      <Navbar
+        onOpenAuth={() => setShowAuthModal(true)}
+        onOpenProfile={() => setShowProfileModal(true)}
+      />
+
+      <div className="flex-grow-1">
+        <Routes>
+          <Route path="/" element={<HomePage onOpenAuth={() => setShowAuthModal(true)} />} />
+          <Route path="/admin" element={<AdminPanel />} />
+          <Route path="/dream-project/*" element={<DreamProject />} />
+          {WORKSHEETS.map((ws) => (
+            <Route key={ws.id} path={ws.path} element={<WorksheetRoute ws={ws} />} />
+          ))}
+          <Route
+            path="*"
+            element={
+              <div className="container py-5 text-center">
+                <h2 className="fw-bold mb-2">404 — Page Not Found</h2>
+                <p className="text-muted mb-4">The page you are looking for does not exist.</p>
+                <Link to="/" className="btn kb-btn-primary px-4">← Back to Home</Link>
+              </div>
+            }
+          />
+        </Routes>
+      </div>
+
+      <footer className="bg-white border-top py-3 mt-5">
+        <div className="container d-flex justify-content-between align-items-center flex-wrap gap-2 small text-muted">
+          <span>© {new Date().getFullYear()} Knowledge Base Coaching Centre</span>
+          <div className="d-flex gap-3">
+            <Link to="/" className="text-decoration-none text-muted">Home</Link>
+            <Link to="/dream-project" className="text-decoration-none text-muted">Dream Project</Link>
+            <Link to="/admin" className="text-decoration-none text-muted">Admin</Link>
+          </div>
+        </div>
+      </footer>
+
+      {showAuthModal && (
+        <div
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3 overflow-auto"
+          style={{ background: 'rgba(15, 23, 42, 0.6)', zIndex: 1055 }}
+        >
+          <div className="w-100" style={{ maxWidth: '460px' }}>
+            <AuthCard
+              onSuccess={() => setShowAuthModal(false)}
+              onClose={() => setShowAuthModal(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {showProfileModal && (
+        <ProfileModal onClose={() => setShowProfileModal(false)} />
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <AppContent />
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
