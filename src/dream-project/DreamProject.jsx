@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-// Automatically loads all .md files placed inside src/dream-project/phases/
 const phaseFiles = import.meta.glob('./phases/*.md', {
   query: '?raw',
   import: 'default',
