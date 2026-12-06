@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { signInWithPopup, signOut } from 'firebase/auth';
+import { ref, onValue } from 'firebase/database';
+import { auth, db, googleProvider } from '../firebase';
+import { LOCKED_ADMIN_MOBILE, LOCKED_ADMIN_EMAIL } from '../AuthContext';
 
+// Automatically loads all .md files placed inside src/dream-project/phases/
 const phaseFiles = import.meta.glob('./phases/*.md', {
   query: '?raw',
   import: 'default',
@@ -116,6 +121,16 @@ function renderSimpleMarkdown(mdText) {
 }
 
 export default function DreamProject() {
+  const [isUnlocked, setIsUnlocked] = useState(
+    () => sessionStorage.getItem('kb_admin_verified') === 'true'
+  );
+  const [authStep, setAuthStep] = useState('credentials'); // credentials | google_verify
+  const [mobileInput, setMobileInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [masterPassword, setMasterPassword] = useState('admin@123');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+
   const phases = Object.entries(phaseFiles)
     .map(([path, raw]) => parseMarkdownFile(path, raw))
     .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
@@ -123,6 +138,151 @@ export default function DreamProject() {
   const [selectedId, setSelectedId] = useState(phases[0]?.id || null);
   const activePhase = phases.find((p) => p.id === selectedId) || phases[0];
 
+  useEffect(() => {
+    const passRef = ref(db, 'kb_auth/admin/masterPassword');
+    const unsub = onValue(passRef, (snap) => {
+      if (snap.val()) setMasterPassword(snap.val());
+    });
+    return () => unsub();
+  }, []);
+
+  const handleStep1Submit = (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+    const cleanMobile = mobileInput.replace(/\D/g, '');
+    if (cleanMobile !== LOCKED_ADMIN_MOBILE || passwordInput.trim() !== masterPassword) {
+      setErrorMsg('Invalid Admin Mobile Number or Master Password.');
+      return;
+    }
+    setAuthStep('google_verify');
+  };
+
+  const handleGoogleVerify = async () => {
+    setErrorMsg('');
+    setBusy(true);
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const email = (result.user.email || '').toLowerCase();
+      if (email !== LOCKED_ADMIN_EMAIL.toLowerCase()) {
+        await signOut(auth);
+        setErrorMsg('Access Denied! Only the authorized Admin account can unlock Dream Project.');
+        return;
+      }
+      sessionStorage.setItem('kb_admin_verified', 'true');
+      setIsUnlocked(true);
+    } catch (err) {
+      setErrorMsg(err.message || 'Google verification failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLockWorkspace = async () => {
+    sessionStorage.removeItem('kb_admin_verified');
+    setIsUnlocked(false);
+    setAuthStep('credentials');
+    setMobileInput('');
+    setPasswordInput('');
+    setErrorMsg('');
+    try {
+      await signOut(auth);
+    } catch (_) {}
+  };
+
+  // LOCKED GATE SCREEN (Blocks all public/student access)
+  if (!isUnlocked) {
+    return (
+      <div className="container py-5" style={{ maxWidth: '460px' }}>
+        <div className="mb-3">
+          <Link className="btn btn-outline-secondary btn-sm rounded-pill px-3" to="/">
+            ← Back to Home
+          </Link>
+        </div>
+        <div className="card border-0 shadow-lg rounded-4 overflow-hidden">
+          <div
+            className="p-4 text-white text-center"
+            style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #4c1d95 60%, #9d174d 100%)' }}
+          >
+            <span className="badge bg-warning text-dark rounded-pill px-3 mb-2">
+              🔒 Private Testing Mode
+            </span>
+            <h4 className="fw-bold mb-1">Dream Project Locked</h4>
+            <p className="small mb-0 opacity-75">
+              Admin-only preview area. Public access is currently disabled.
+            </p>
+          </div>
+
+          <div className="p-4 bg-white">
+            {authStep === 'credentials' && (
+              <form onSubmit={handleStep1Submit} autoComplete="off">
+                <div className="mb-3">
+                  <label className="form-label small fw-bold text-secondary">
+                    Admin Mobile Number
+                  </label>
+                  <input
+                    type="tel"
+                    maxLength="10"
+                    className="form-control rounded-3"
+                    placeholder="Enter registered admin mobile"
+                    value={mobileInput}
+                    onChange={(e) => setMobileInput(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label small fw-bold text-secondary">
+                    Admin Master Password
+                  </label>
+                  <input
+                    type="password"
+                    className="form-control rounded-3"
+                    placeholder="Enter Master Password"
+                    value={passwordInput}
+                    onChange={(e) => setPasswordInput(e.target.value)}
+                    required
+                  />
+                </div>
+                <button type="submit" className="btn btn-dark w-100 fw-bold py-2 rounded-3">
+                  Continue to Google Verification →
+                </button>
+              </form>
+            )}
+
+            {authStep === 'google_verify' && (
+              <div className="text-center">
+                <div className="alert alert-info small rounded-3">
+                  Step 2: Verify with your authorized Admin Google Account to unlock Dream Project.
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleGoogleVerify}
+                  className="btn btn-primary w-100 fw-bold py-2 rounded-3 mb-2"
+                >
+                  {busy ? 'Verifying...' : '🔐 Verify with Authorized Google Account'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAuthStep('credentials'); setErrorMsg(''); }}
+                  className="btn btn-link btn-sm text-muted text-decoration-none"
+                >
+                  ← Back
+                </button>
+              </div>
+            )}
+
+            {errorMsg && (
+              <div className="alert alert-danger small py-2 mt-3 mb-0 rounded-3">
+                ⚠️ {errorMsg}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // UNLOCKED ADMIN-ONLY DREAM PROJECT WORKSPACE
   return (
     <div className="container py-4" style={{ maxWidth: '900px' }}>
       <div
@@ -132,25 +292,34 @@ export default function DreamProject() {
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
             <span className="badge bg-warning text-dark rounded-pill px-3 mb-2">
-              Dream Project Workspace
+              Admin Testing Workspace • Unlocked
             </span>
-            <h3 className="fw-bold mb-1">Knowledge Base — Next-Gen App</h3>
+            <h3 className="fw-bold mb-1">Knowledge Base — Dream Project</h3>
             <p className="small mb-0 opacity-75">
-              Parallel build mode: Current Live Worksheets remain active while we build Phase by Phase.
+              Private build mode: Only visible to Admin while Live Worksheets remain active for students.
             </p>
           </div>
-          <Link className="btn btn-light btn-sm fw-bold rounded-pill px-3" to="/">
-            ← Live Worksheets Home
-          </Link>
+          <div className="d-flex gap-2">
+            <Link className="btn btn-light btn-sm fw-bold rounded-pill px-3" to="/">
+              ← Home
+            </Link>
+            <button
+              type="button"
+              onClick={handleLockWorkspace}
+              className="btn btn-danger btn-sm fw-bold rounded-pill px-3"
+            >
+              🔒 Lock
+            </button>
+          </div>
         </div>
       </div>
 
       {phases.length === 0 ? (
         <div className="card border-0 shadow-sm rounded-4 p-4 text-center bg-white">
-          <div className="fs-2 mb-2">🚀</div>
-          <h5 className="fw-bold">Dream Project Route Ready!</h5>
+          <div className="fs-2 mb-2">🛡️</div>
+          <h5 className="fw-bold">Admin-Locked Dream Project Ready!</h5>
           <p className="text-muted small mb-0">
-            <code>/dream-project</code> successfully active ho gaya hai. Ab Phase 0 aur frontend files add karke hum yahan real features build karna shuru karenge.
+            <code>/dream-project</code> ab sirf Admin verification ke baad hi khulega. Ab hum Phase 0 se audit aur <code>.md</code> files save karna shuru kar sakte hain.
           </p>
         </div>
       ) : (
