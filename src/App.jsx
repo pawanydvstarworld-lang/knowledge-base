@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from './AuthContext';
 import AdminPanel from './AdminPanel';
 import DreamProject from './dream-project/DreamProject';
 
-const SITE_URL = '[https://knowledge-base-eta-pink.vercel.app](https://knowledge-base-eta-pink.vercel.app)';
+const SITE_URL = 'https://knowledge-base-eta-pink.vercel.app';
 const worksheetModules = import.meta.glob('./worksheets/*.jsx', { eager: true });
 
 const KNOWN_DETAILS = {
@@ -431,7 +431,7 @@ function AuthCard({ onSuccess, onClose }) {
               onClick={handleGoogleAction}
               className="btn kb-google-btn w-100 d-flex align-items-center justify-content-center gap-2 mb-3"
             >
-              <GoogleIcon/>
+              <GoogleIcon />
               <span>Continue with Google</span>
             </button>
 
@@ -508,7 +508,7 @@ function AuthCard({ onSuccess, onClose }) {
                   onClick={handleGoogleAction}
                   className="btn kb-google-btn w-100 d-flex align-items-center justify-content-center gap-2 py-3"
                 >
-                  <GoogleIcon/>
+                  <GoogleIcon />
                   <span>{busy ? 'Connecting...' : 'Verify Gmail with Google'}</span>
                 </button>
               </div>
@@ -745,7 +745,7 @@ function ProfileModal({ onClose }) {
           <form onSubmit={handleSaveProfile}>
             <div className="d-flex align-items-center gap-3 mb-3 p-3 rounded-4" style={{ background: '#f8fafc' }}>
               <img
-                src={photoPreview || '[https://cdn-icons-png.flaticon.com/512/149/149071.png](https://cdn-icons-png.flaticon.com/512/149/149071.png)'}
+                src={photoPreview || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
                 alt="Profile"
                 width="68"
                 height="68"
@@ -841,7 +841,7 @@ function ProfileModal({ onClose }) {
                   >
                     <div className="d-flex align-items-center gap-2">
                       <img
-                        src={t.photoURL || '[https://cdn-icons-png.flaticon.com/512/149/149071.png](https://cdn-icons-png.flaticon.com/512/149/149071.png)'}
+                        src={t.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
                         alt={t.fullName}
                         width="44"
                         height="44"
@@ -881,7 +881,7 @@ function WorksheetPage({ ws }) {
   const [showLoginBox, setShowLoginBox] = useState(false);
 
   const schema = {
-    '@context': '[https://schema.org](https://schema.org)',
+    '@context': 'https://schema.org',
     '@type': 'Quiz',
     name: ws.title,
     description: ws.description,
@@ -900,7 +900,7 @@ function WorksheetPage({ ws }) {
     if (currentUser.blocked) {
       return (
         <div className="container py-5 text-center" style={{ maxWidth: '480px' }}>
-          <SeoHead Base`} Knowledge description="{ws.description}" path="{ws.path}" schema="{schema}" title="{`${ws.title}" —/>
+          <SeoHead title={`${ws.title} — Knowledge Base`} description={ws.description} path={ws.path} schema={schema} />
           <div className="card border-0 shadow rounded-4 p-4">
             <h4 className="fw-bold text-danger">Account Blocked</h4>
             <p className="text-muted">
@@ -915,7 +915,7 @@ function WorksheetPage({ ws }) {
     if (currentUser.role === 'teacher' && !currentUser.approved) {
       return (
         <div className="container py-5 text-center" style={{ maxWidth: '500px' }}>
-          <SeoHead Base`} Knowledge description="{ws.description}" path="{ws.path}" schema="{schema}" title="{`${ws.title}" —/>
+          <SeoHead title={`${ws.title} — Knowledge Base`} description={ws.description} path={ws.path} schema={schema} />
           <div className="card border-0 shadow rounded-4 p-4">
             <span className="badge bg-warning text-dark mx-auto mb-2 px-3 py-2 rounded-pill">Pending Approval</span>
             <h4 className="fw-bold">Teacher Verification Pending</h4>
@@ -923,7 +923,7 @@ function WorksheetPage({ ws }) {
               Hello <strong>{currentUser.fullName}</strong>, your teacher account is waiting for Admin approval before you can conduct live worksheets.
             </p>
             <div className="d-flex justify-content-center gap-2">
-              <Link className="btn kb-btn-primary btn-sm px-3" to="/">← Back to Home</Link>
+              <Link to="/" className="btn kb-btn-primary btn-sm px-3">← Back to Home</Link>
               <button onClick={logoutUser} className="btn btn-outline-danger btn-sm rounded-3">Logout</button>
             </div>
           </div>
@@ -934,12 +934,12 @@ function WorksheetPage({ ws }) {
     const WorksheetComponent = ws.Component;
     return (
       <div>
-        <SeoHead Base`} Knowledge description="{ws.description}" path="{ws.path}" schema="{schema}" title="{`${ws.title}" —/>
+        <SeoHead title={`${ws.title} — Knowledge Base`} description={ws.description} path={ws.path} schema={schema} />
         <div className="bg-white border-bottom py-2 px-3 shadow-sm">
           <div className="container d-flex justify-content-between align-items-center" style={{ maxWidth: '900px' }}>
             <div className="d-flex align-items-center gap-2">
               <img
-                src={currentUser.photoURL || '[https://cdn-icons-png.flaticon.com/512/149/149071.png](https://cdn-icons-png.flaticon.com/512/149/149071.png)'}
+                src={currentUser.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
                 alt={currentUser.fullName}
                 width="32"
                 height="32"
@@ -961,21 +961,21 @@ function WorksheetPage({ ws }) {
               >
                 🔗 Share
               </button>
-              <Link className="btn btn-light border btn-sm rounded-pill px-3 py-0 fw-semibold" to="/">Home</Link>
+              <Link to="/" className="btn btn-light border btn-sm rounded-pill px-3 py-0 fw-semibold">Home</Link>
             </div>
           </div>
         </div>
-        <WorksheetComponent currentUser="{currentUser}"/>
+        <WorksheetComponent currentUser={currentUser} />
       </div>
     );
   }
 
   return (
     <main className="container py-4" style={{ maxWidth: '880px' }}>
-      <SeoHead Base`} Knowledge description="{ws.description}" path="{ws.path}" schema="{schema}" title="{`${ws.title}" —/>
+      <SeoHead title={`${ws.title} — Knowledge Base`} description={ws.description} path={ws.path} schema={schema} />
 
       <nav aria-label="breadcrumb" className="d-flex justify-content-between align-items-center mb-3">
-        <Link className="btn btn-light border btn-sm rounded-pill px-3 fw-semibold" to="/">
+        <Link to="/" className="btn btn-light border btn-sm rounded-pill px-3 fw-semibold">
           ← All Worksheets
         </Link>
         <button
@@ -1034,7 +1034,7 @@ function WorksheetPage({ ws }) {
 
           {showLoginBox && (
             <div className="mt-3">
-              <AuthCard onClose="{()"> setShowLoginBox(false)} />
+              <AuthCard onClose={() => setShowLoginBox(false)} />
             </div>
           )}
 
@@ -1078,7 +1078,7 @@ function HomePage() {
   const visibleWorksheets = WORKSHEETS.filter((ws) => !ws.hidden);
 
   const homeSchema = {
-    '@context': '[https://schema.org](https://schema.org)',
+    '@context': 'https://schema.org',
     '@type': 'EducationalOrganization',
     name: 'Knowledge Base',
     url: SITE_URL,
@@ -1105,7 +1105,12 @@ function HomePage() {
 
   return (
     <main className="container py-4" style={{ maxWidth: '880px' }}>
-      <SeoHead description="Practice free interactive Maths & Science worksheets, Class 6 to Class 10 NCERT MCQs, and live classroom quizzes on Knowledge Base." path="/" schema="{homeSchema}" title="Knowledge Base — Interactive Live Worksheets, NCERT Quizzes & Classes"/>
+      <SeoHead
+        title="Knowledge Base — Interactive Live Worksheets, NCERT Quizzes & Classes"
+        description="Practice free interactive Maths & Science worksheets, Class 6 to Class 10 NCERT MCQs, and live classroom quizzes on Knowledge Base."
+        path="/"
+        schema={homeSchema}
+      />
 
       <header className="p-4 mb-4 text-white rounded-4 shadow kb-gradient-bg">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -1128,7 +1133,11 @@ function HomePage() {
           </div>
 
           <div className="d-flex flex-wrap align-items-center gap-2">
-            <Link '#6b21a8' className="btn btn-light btn-sm fw-bold rounded-pill px-3 shadow-sm" color: style="{{" to="/dream-project" }}>
+            <Link
+              to="/dream-project"
+              className="btn btn-light btn-sm fw-bold rounded-pill px-3 shadow-sm"
+              style={{ color: '#6b21a8' }}
+            >
               🚀 Dream Project
             </Link>
 
@@ -1151,7 +1160,7 @@ function HomePage() {
                 className="btn btn-light btn-sm fw-bold d-flex align-items-center gap-2 rounded-pill pe-3 shadow-sm"
               >
                 <img
-                  src={currentUser.photoURL || '[https://cdn-icons-png.flaticon.com/512/149/149071.png](https://cdn-icons-png.flaticon.com/512/149/149071.png)'}
+                  src={currentUser.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
                   alt={currentUser.fullName}
                   width="26"
                   height="26"
@@ -1166,14 +1175,15 @@ function HomePage() {
 
       {!currentUser && showAuthModal && (
         <div className="mb-4">
-          <AuthCard onSuccess="{()"> setShowAuthModal(false)}
+          <AuthCard
+            onSuccess={() => setShowAuthModal(false)}
             onClose={() => setShowAuthModal(false)}
           />
         </div>
       )}
 
       {currentUser && showProfile && (
-        <ProfileModal onClose="{()"> setShowProfile(false)} />
+        <ProfileModal onClose={() => setShowProfile(false)} />
       )}
 
       <section aria-labelledby="ws-heading">
@@ -1206,7 +1216,7 @@ function HomePage() {
                     <p className="text-muted small mb-2">{ws.subject}</p>
                     <p className="text-secondary small mb-0">{ws.description}</p>
                   </div>
-                  <Link className="btn kb-btn-primary w-100 mt-3 py-2" to="{ws.path}">
+                  <Link to={ws.path} className="btn kb-btn-primary w-100 mt-3 py-2">
                     Open Worksheet →
                   </Link>
                 </div>
@@ -1228,7 +1238,7 @@ function HomePage() {
                   <div className="p-2 px-3 border rounded-4 d-flex justify-content-between align-items-center bg-light">
                     <div className="d-flex align-items-center gap-2">
                       <img
-                        src={t.photoURL || '[https://cdn-icons-png.flaticon.com/512/149/149071.png](https://cdn-icons-png.flaticon.com/512/149/149071.png)'}
+                        src={t.photoURL || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}
                         alt={t.fullName}
                         width="44"
                         height="44"
@@ -1269,7 +1279,7 @@ function HomePage() {
       )}
 
       <footer className="text-center mt-4">
-        <Link className="text-muted small text-decoration-none" to="/admin">
+        <Link to="/admin" className="text-muted small text-decoration-none">
           Admin Control Panel
         </Link>
       </footer>
@@ -1283,14 +1293,14 @@ export default function App() {
       <style>{BRAND_STYLES}</style>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<HomePage/>} />
-          <Route path="/admin" element={<AdminPanel/>} />
-          <Route path="/dream-project/*" element={<DreamProject/>} />
+          <Route path="/" element={<HomePage />} />
+          <Route path="/admin" element={<AdminPanel />} />
+          <Route path="/dream-project/*" element={<DreamProject />} />
           {WORKSHEETS.map((ws) => (
             <Route
               key={ws.id}
               path={ws.path}
-              element={<WorksheetPage ws="{ws}"/>}
+              element={<WorksheetPage ws={ws} />}
             />
           ))}
         </Routes>
