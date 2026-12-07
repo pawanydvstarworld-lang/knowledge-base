@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { signInWithPopup, signOut } from 'firebase/auth';
 import { ref, onValue } from 'firebase/database';
 import { auth, db, googleProvider } from '../firebase';
 import { LOCKED_ADMIN_MOBILE, LOCKED_ADMIN_EMAIL } from '../AuthContext';
+import { subscribeDreamAuth, syncDreamUser } from './services/dreamBackend';
+import LiveRoom from './modules/LiveRoom';
 
 // Automatically loads all .md files placed inside src/dream-project/phases/
 const phaseFiles = import.meta.glob('./phases/*.md', {
   query: '?raw',
   import: 'default',
-  eager: true,
+  eager: true
 });
 
 function parseMarkdownFile(filePath, rawContent) {
@@ -18,7 +20,7 @@ function parseMarkdownFile(filePath, rawContent) {
     phase: fileName,
     title: fileName.replace(/[-_]/g, ' ').toUpperCase(),
     status: 'Planned',
-    summary: '',
+    summary: ''
   };
   let body = rawContent || '';
 
@@ -80,13 +82,13 @@ function renderSimpleMarkdown(mdText) {
       );
     } else if (trimmed.startsWith('## ')) {
       elements.push(
-        <h5 key={`h2-${idx}`} className="fw-bold mt-4 mb-2" style={{ color: '#4c1d95' }}>
+        <h5 key={`h2-${idx}`} className="fw-bold mt-4 mb-2" style={{ color: '#1e3a8a' }}>
           {trimmed.replace('## ', '')}
         </h5>
       );
     } else if (trimmed.startsWith('# ')) {
       elements.push(
-        <h4 key={`h1-${idx}`} className="fw-bold mt-3 mb-2" style={{ color: '#3b0764' }}>
+        <h4 key={`h1-${idx}`} className="fw-bold mt-3 mb-2" style={{ color: '#0f172a' }}>
           {trimmed.replace('# ', '')}
         </h4>
       );
@@ -121,6 +123,9 @@ function renderSimpleMarkdown(mdText) {
 }
 
 export default function DreamProject() {
+  const [searchParams] = useSearchParams();
+  const invitedRoomId = searchParams.get('room') || '';
+
   const [isUnlocked, setIsUnlocked] = useState(
     () => sessionStorage.getItem('kb_admin_verified') === 'true'
   );
@@ -130,6 +135,9 @@ export default function DreamProject() {
   const [masterPassword, setMasterPassword] = useState('admin@123');
   const [errorMsg, setErrorMsg] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const [dreamUser, setDreamUser] = useState(null);
+  const [activeTab, setActiveTab] = useState('live'); // 'live' | 'phases'
 
   const phases = Object.entries(phaseFiles)
     .map(([path, raw]) => parseMarkdownFile(path, raw))
@@ -145,6 +153,40 @@ export default function DreamProject() {
     });
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    const unsub = subscribeDreamAuth(({ user, profile }) => {
+      if (user) {
+        setDreamUser(
+          profile || {
+            uid: user.uid,
+            name: user.displayName || 'Participant',
+            email: user.email || ''
+          }
+        );
+      } else {
+        setDreamUser(null);
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  // Agar Student direct Live Room Invite Link (?room=...) se aaya hai toh seedha Live Room dikhayein
+  if (invitedRoomId && !isUnlocked) {
+    return (
+      <div className="container py-3" style={{ maxWidth: '1050px' }}>
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <Link className="btn btn-outline-secondary btn-sm rounded-pill px-3" to="/">
+            ← Home
+          </Link>
+          <span className="badge bg-primary-subtle text-primary rounded-pill px-3">
+            Dream Project • Student Live Session
+          </span>
+        </div>
+        <LiveRoom currentUser="{dreamUser}" initialRoomId="{invitedRoomId}"/>
+      </div>
+    );
+  }
 
   const handleStep1Submit = (e) => {
     e.preventDefault();
@@ -168,6 +210,7 @@ export default function DreamProject() {
         setErrorMsg('Access Denied! Only the authorized Admin account can unlock Dream Project.');
         return;
       }
+      await syncDreamUser(result.user);
       sessionStorage.setItem('kb_admin_verified', 'true');
       setIsUnlocked(true);
     } catch (err) {
@@ -189,6 +232,7 @@ export default function DreamProject() {
     } catch (_) {}
   };
 
+  // LOCKED GATE SCREEN
   if (!isUnlocked) {
     return (
       <div className="container py-5" style={{ maxWidth: '460px' }}>
@@ -200,7 +244,7 @@ export default function DreamProject() {
         <div className="card border-0 shadow-lg rounded-4 overflow-hidden">
           <div
             className="p-4 text-white text-center"
-            style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #4c1d95 60%, #9d174d 100%)' }}
+            style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0d9488 100%)' }}
           >
             <span className="badge bg-warning text-dark rounded-pill px-3 mb-2">
               🔒 Private Testing Mode
@@ -262,7 +306,10 @@ export default function DreamProject() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setAuthStep('credentials'); setErrorMsg(''); }}
+                  onClick={() => {
+                    setAuthStep('credentials');
+                    setErrorMsg('');
+                  }}
                   className="btn btn-link btn-sm text-muted text-decoration-none"
                 >
                   ← Back
@@ -281,20 +328,26 @@ export default function DreamProject() {
     );
   }
 
+  // UNLOCKED DREAM PROJECT WORKSPACE
   return (
-    <div className="container py-4" style={{ maxWidth: '900px' }}>
+    <div className="container py-3" style={{ maxWidth: '1080px' }}>
       <div
-        className="p-4 mb-4 text-white rounded-4 shadow-sm"
-        style={{ background: 'linear-gradient(135deg, #3b0764 0%, #6b21a8 50%, #be185d 100%)' }}
+        className="p-4 mb-3 text-white rounded-4 shadow-sm"
+        style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0d9488 100%)' }}
       >
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
-            <span className="badge bg-warning text-dark rounded-pill px-3 mb-2">
-              Admin Testing Workspace • Unlocked
-            </span>
+            <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <span className="badge bg-warning text-dark rounded-pill px-3">
+                Admin Testing Workspace • Unlocked
+              </span>
+              <span className="badge bg-success rounded-pill px-3">
+                {dreamUser ? `🟢 Backend Connected (@${dreamUser.username || 'admin'})` : '🟡 Syncing User...'}
+              </span>
+            </div>
             <h3 className="fw-bold mb-1">Knowledge Base — Dream Project</h3>
             <p className="small mb-0 opacity-75">
-              Private build mode: Only visible to Admin while Live Worksheets remain active for students.
+              Isolated sandbox: Existing Live Worksheets remain completely safe for students.
             </p>
           </div>
           <div className="d-flex gap-2">
@@ -310,23 +363,37 @@ export default function DreamProject() {
             </button>
           </div>
         </div>
+
+        {/* Workspace Navigation Pills */}
+        <div className="d-flex flex-wrap gap-2 mt-3 pt-2 border-top border-white border-opacity-25">
+          <button
+            type="button"
+            onClick={() => setActiveTab('live')}
+            className={`btn btn-sm rounded-pill px-3 fw-bold ${
+              activeTab === 'live' ? 'btn-warning text-dark' : 'btn-outline-light'
+            }`}
+          >
+            🔴 Flagship Live Room (Test)
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('phases')}
+            className={`btn btn-sm rounded-pill px-3 fw-bold ${
+              activeTab === 'phases' ? 'btn-warning text-dark' : 'btn-outline-light'
+            }`}
+          >
+            📚 Phase Blueprints ({phases.length})
+          </button>
+        </div>
       </div>
 
-      {phases.length === 0 ? (
-        <div className="card border-0 shadow-sm rounded-4 p-4 text-center bg-white">
-          <div className="fs-2 mb-2">🛡️</div>
-          <h5 className="fw-bold">Admin-Locked Dream Project Ready!</h5>
-          <p className="text-muted small mb-0">
-            <code>/dream-project</code> ab sirf Admin verification ke baad hi khulega. Ab Phase 0 aur Phase 1 ki <code>.md</code> files save karein.
-          </p>
-        </div>
+      {activeTab === 'live' ? (
+        <LiveRoom currentUser="{dreamUser}" initialRoomId="{invitedRoomId}"/>
       ) : (
         <div className="row g-3">
           <div className="col-md-4">
             <div className="card border-0 shadow-sm rounded-4 p-3 bg-white">
-              <h6 className="fw-bold mb-3" style={{ color: '#4c1d95' }}>
-                Project Phases ({phases.length})
-              </h6>
+              <h6 className="fw-bold mb-3 text-primary">Project Phases ({phases.length})</h6>
               <div className="d-flex flex-column gap-2">
                 {phases.map((p) => (
                   <button
