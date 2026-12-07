@@ -227,12 +227,38 @@ export async function trackDistributorReach(studentUid, contentId, distributorUi
 
 export async function saveToMyLearning(uid, contentId, folderName = 'General') {
   if (!uid) throw new Error('Login required to save');
-  await set(ref(db, `${ROOT}/userProgress/${uid}/myLearning/saved/${contentId}`), {
+  const savedRef = ref(db, `${ROOT}/userProgress/${uid}/myLearning/saved/${contentId}`);
+  const snap = await get(savedRef);
+  if (snap.exists()) return { saved: true };
+
+  await set(savedRef, {
     contentId,
     folderName,
     savedAt: Date.now()
   });
   await runTransaction(ref(db, `${ROOT}/content/${contentId}/stats/saves`), (c) => (c || 0) + 1);
+  return { saved: true };
+}
+
+export async function toggleMyLearningSave(uid, contentId, folderName = 'General') {
+  if (!uid) throw new Error('Login required to save');
+  const savedRef = ref(db, `${ROOT}/userProgress/${uid}/myLearning/saved/${contentId}`);
+  const statsSavesRef = ref(db, `${ROOT}/content/${contentId}/stats/saves`);
+  const snap = await get(savedRef);
+
+  if (snap.exists()) {
+    await set(savedRef, null);
+    await runTransaction(statsSavesRef, (c) => Math.max(0, (c || 0) - 1));
+    return { saved: false };
+  }
+
+  await set(savedRef, {
+    contentId,
+    folderName,
+    savedAt: Date.now()
+  });
+  await runTransaction(statsSavesRef, (c) => (c || 0) + 1);
+  return { saved: true };
 }
 
 // ==========================================
