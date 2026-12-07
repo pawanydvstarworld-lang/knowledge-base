@@ -137,7 +137,7 @@ export default function DreamProject() {
   const [busy, setBusy] = useState(false);
 
   const [dreamUser, setDreamUser] = useState(null);
-  const [activeTab, setActiveTab] = useState('live'); // 'live' | 'phases'
+  const [activeTab, setActiveTab] = useState('live');
 
   const phases = Object.entries(phaseFiles)
     .map(([path, raw]) => parseMarkdownFile(path, raw))
@@ -171,7 +171,6 @@ export default function DreamProject() {
     return () => unsub();
   }, []);
 
-  // Agar Student direct Live Room Invite Link (?room=...) se aaya hai toh seedha Live Room dikhayein
   if (invitedRoomId && !isUnlocked) {
     return (
       <div className="container py-3" style={{ maxWidth: '1050px' }}>
@@ -232,7 +231,6 @@ export default function DreamProject() {
     } catch (_) {}
   };
 
-  // LOCKED GATE SCREEN
   if (!isUnlocked) {
     return (
       <div className="container py-5" style={{ maxWidth: '460px' }}>
@@ -328,7 +326,6 @@ export default function DreamProject() {
     );
   }
 
-  // UNLOCKED DREAM PROJECT WORKSPACE
   return (
     <div className="container py-3" style={{ maxWidth: '1080px' }}>
       <div
@@ -364,7 +361,6 @@ export default function DreamProject() {
           </div>
         </div>
 
-        {/* Workspace Navigation Pills */}
         <div className="d-flex flex-wrap gap-2 mt-3 pt-2 border-top border-white border-opacity-25">
           <button
             type="button"
