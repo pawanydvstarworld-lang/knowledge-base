@@ -1,3 +1,4 @@
+// DreamProject.jsx — Admin Testing Workspace
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { signInWithPopup, signOut } from 'firebase/auth';
@@ -181,6 +182,11 @@ export default function DreamProject() {
         }
       : null);
 
+  const liveRoomProps = {
+    currentUser: effectiveUser,
+    initialRoomId: invitedRoomId
+  };
+
   if (invitedRoomId && !isUnlocked) {
     return (
       <div className="container py-3" style={{ maxWidth: '1050px' }}>
@@ -192,7 +198,7 @@ export default function DreamProject() {
             Dream Project • Student Live Session
           </span>
         </div>
-        <LiveRoom currentUser="{effectiveUser}" initialRoomId="{invitedRoomId}"/>
+        {React.createElement(LiveRoom, liveRoomProps)}
       </div>
     );
   }
@@ -397,7 +403,7 @@ export default function DreamProject() {
       </div>
 
       {activeTab === 'live' ? (
-        <LiveRoom currentUser="{effectiveUser}" initialRoomId="{invitedRoomId}"/>
+        React.createElement(LiveRoom, liveRoomProps)
       ) : (
         <div className="row g-3">
           <div className="col-md-4">
