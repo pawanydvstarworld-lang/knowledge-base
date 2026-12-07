@@ -171,6 +171,17 @@ export default function DreamProject() {
     return () => unsub();
   }, []);
 
+  // Immediate fallback to Firebase auth.currentUser if profile snapshot is still loading
+  const effectiveUser =
+    dreamUser ||
+    (auth.currentUser
+      ? {
+          uid: auth.currentUser.uid,
+          name: auth.currentUser.displayName || 'Educator',
+          email: auth.currentUser.email || ''
+        }
+      : null);
+
   if (invitedRoomId && !isUnlocked) {
     return (
       <div className="container py-3" style={{ maxWidth: '1050px' }}>
@@ -182,7 +193,7 @@ export default function DreamProject() {
             Dream Project • Student Live Session
           </span>
         </div>
-        <LiveRoom currentUser="{dreamUser}" initialRoomId="{invitedRoomId}"/>
+        <LiveRoom currentUser="{effectiveUser}" initialRoomId="{invitedRoomId}"/>
       </div>
     );
   }
@@ -209,7 +220,8 @@ export default function DreamProject() {
         setErrorMsg('Access Denied! Only the authorized Admin account can unlock Dream Project.');
         return;
       }
-      await syncDreamUser(result.user);
+      const synced = await syncDreamUser(result.user);
+      if (synced) setDreamUser(synced);
       sessionStorage.setItem('kb_admin_verified', 'true');
       setIsUnlocked(true);
     } catch (err) {
@@ -339,7 +351,9 @@ export default function DreamProject() {
                 Admin Testing Workspace • Unlocked
               </span>
               <span className="badge bg-success rounded-pill px-3">
-                {dreamUser ? `🟢 Backend Connected (@${dreamUser.username || 'admin'})` : '🟡 Syncing User...'}
+                {effectiveUser
+                  ? `🟢 Backend Connected (@${effectiveUser.username || 'admin'})`
+                  : '🟡 Syncing User...'}
               </span>
             </div>
             <h3 className="fw-bold mb-1">Knowledge Base — Dream Project</h3>
@@ -384,7 +398,7 @@ export default function DreamProject() {
       </div>
 
       {activeTab === 'live' ? (
-        <LiveRoom currentUser="{dreamUser}" initialRoomId="{invitedRoomId}"/>
+        <LiveRoom currentUser="{effectiveUser}" initialRoomId="{invitedRoomId}"/>
       ) : (
         <div className="row g-3">
           <div className="col-md-4">
