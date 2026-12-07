@@ -1,4 +1,4 @@
-// DreamProject.jsx — Admin Testing Workspace
+// DreamProject.jsx — Admin Testing Workspace (Live Room + Open Library + Safe Creator)
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { signInWithPopup, signOut } from 'firebase/auth';
@@ -7,6 +7,8 @@ import { auth, db, googleProvider } from '../firebase';
 import { LOCKED_ADMIN_MOBILE, LOCKED_ADMIN_EMAIL } from '../AuthContext';
 import { subscribeDreamAuth, syncDreamUser } from './services/dreamBackend';
 import LiveRoom from './modules/LiveRoom';
+import SafeCreator from './modules/SafeCreator';
+import OpenLibrary from './modules/OpenLibrary';
 
 // Automatically loads all .md files placed inside src/dream-project/phases/
 const phaseFiles = import.meta.glob('./phases/*.md', {
@@ -138,7 +140,8 @@ export default function DreamProject() {
   const [busy, setBusy] = useState(false);
 
   const [dreamUser, setDreamUser] = useState(null);
-  const [activeTab, setActiveTab] = useState('live');
+  const [activeTab, setActiveTab] = useState(invitedRoomId ? 'live' : 'library');
+  const [launchedRoomId, setLaunchedRoomId] = useState('');
 
   const phases = Object.entries(phaseFiles)
     .map(([path, raw]) => parseMarkdownFile(path, raw))
@@ -182,9 +185,28 @@ export default function DreamProject() {
         }
       : null);
 
+  const activeRoomId = launchedRoomId || invitedRoomId;
+
+  const handleLaunchLiveRoom = (newRoomId) => {
+    setLaunchedRoomId(newRoomId);
+    setActiveTab('live');
+  };
+
   const liveRoomProps = {
+    key: `live-${activeRoomId || 'lobby'}`,
     currentUser: effectiveUser,
-    initialRoomId: invitedRoomId
+    initialRoomId: activeRoomId
+  };
+
+  const creatorProps = {
+    currentUser: effectiveUser,
+    onLaunchLiveRoom: handleLaunchLiveRoom
+  };
+
+  const libraryProps = {
+    currentUser: effectiveUser,
+    onLaunchLiveRoom: handleLaunchLiveRoom,
+    onOpenCreator: () => setActiveTab('creator')
   };
 
   if (invitedRoomId && !isUnlocked) {
@@ -383,12 +405,30 @@ export default function DreamProject() {
         <div className="d-flex flex-wrap gap-2 mt-3 pt-2 border-top border-white border-opacity-25">
           <button
             type="button"
+            onClick={() => setActiveTab('library')}
+            className={`btn btn-sm rounded-pill px-3 fw-bold ${
+              activeTab === 'library' ? 'btn-warning text-dark' : 'btn-outline-light'
+            }`}
+          >
+            📚 Open Library
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('creator')}
+            className={`btn btn-sm rounded-pill px-3 fw-bold ${
+              activeTab === 'creator' ? 'btn-warning text-dark' : 'btn-outline-light'
+            }`}
+          >
+            ✍️ Safe Creator
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab('live')}
             className={`btn btn-sm rounded-pill px-3 fw-bold ${
               activeTab === 'live' ? 'btn-warning text-dark' : 'btn-outline-light'
             }`}
           >
-            🔴 Flagship Live Room (Test)
+            🔴 Flagship Live Room
           </button>
           <button
             type="button"
@@ -397,14 +437,15 @@ export default function DreamProject() {
               activeTab === 'phases' ? 'btn-warning text-dark' : 'btn-outline-light'
             }`}
           >
-            📚 Phase Blueprints ({phases.length})
+            📄 Blueprints ({phases.length})
           </button>
         </div>
       </div>
 
-      {activeTab === 'live' ? (
-        React.createElement(LiveRoom, liveRoomProps)
-      ) : (
+      {activeTab === 'library' && React.createElement(OpenLibrary, libraryProps)}
+      {activeTab === 'creator' && React.createElement(SafeCreator, creatorProps)}
+      {activeTab === 'live' && React.createElement(LiveRoom, liveRoomProps)}
+      {activeTab === 'phases' && (
         <div className="row g-3">
           <div className="col-md-4">
             <div className="card border-0 shadow-sm rounded-4 p-3 bg-white">
