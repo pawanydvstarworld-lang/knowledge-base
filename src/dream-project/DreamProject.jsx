@@ -171,7 +171,6 @@ export default function DreamProject() {
     return () => unsub();
   }, []);
 
-  // Immediate fallback to Firebase auth.currentUser if profile snapshot is still loading
   const effectiveUser =
     dreamUser ||
     (auth.currentUser
