@@ -1,6 +1,6 @@
-// DreamProject.jsx — Compact Mobile-First Workspace with Dropdown Navigation
+// DreamProject.jsx — Compact Mobile-First Workspace with Clean Dropdown Navigation
 import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { signInWithPopup, signOut } from 'firebase/auth';
 import { ref, onValue } from 'firebase/database';
 import { auth, db, googleProvider } from '../firebase';
@@ -44,7 +44,7 @@ function parseMarkdownFile(filePath, rawContent) {
 }
 
 function renderSimpleMarkdown(mdText) {
-  const lines = mdText.split('\n');
+  const lines = String(mdText || '').split('\n');
   const elements = [];
   let inCodeBlock = false;
   let codeLines = [];
@@ -125,6 +125,7 @@ function renderSimpleMarkdown(mdText) {
 }
 
 export default function DreamProject() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const invitedRoomId = searchParams.get('room') || '';
 
@@ -140,7 +141,7 @@ export default function DreamProject() {
 
   const [dreamUser, setDreamUser] = useState(null);
   const [activeTab, setActiveTab] = useState(invitedRoomId ? 'live' : 'library');
-  const [activeRoomId, setActiveRoomId] = useState(invitedRoomId);
+  const [launchedRoomId, setLaunchedRoomId] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
 
   const phases = Object.entries(phaseFiles)
@@ -185,9 +186,18 @@ export default function DreamProject() {
         }
       : null);
 
-  const handleLaunchLiveRoom = (newRoomId) => {
-    setActiveRoomId(newRoomId || '');
-    setActiveTab('live');
+  const activeRoomId = launchedRoomId || invitedRoomId;
+
+  const handleGoHome = () => {
+    setMenuOpen(false);
+    navigate('/');
+  };
+
+  const handleToggleMenu = () => {
+    setMenuOpen((prev) => !prev);
+  };
+
+  const handleCloseMenu = () => {
     setMenuOpen(false);
   };
 
@@ -196,19 +206,33 @@ export default function DreamProject() {
     setMenuOpen(false);
   };
 
+  const handleLaunchLiveRoom = (newRoomId) => {
+    setLaunchedRoomId(newRoomId || '');
+    setActiveTab('live');
+    setMenuOpen(false);
+  };
+
+  const handleOpenCreator = () => {
+    handleSelectTab('creator');
+  };
+
   // Direct Student Invite Link View (Bypasses Admin Lock for Students)
   if (invitedRoomId && !isUnlocked) {
     const studentLiveProps = {
-      key: invitedRoomId,
+      key: `student-${invitedRoomId}`,
       currentUser: effectiveUser,
       initialRoomId: invitedRoomId
     };
     return (
       <div className="container py-2" style={{ maxWidth: '1050px' }}>
         <div className="d-flex justify-content-between align-items-center mb-2">
-          <Link className="btn btn-outline-secondary btn-sm rounded-pill px-3" to="/">
+          <button
+            type="button"
+            onClick={handleGoHome}
+            className="btn btn-outline-secondary btn-sm rounded-pill px-3"
+          >
             ← Home
-          </Link>
+          </button>
           <span className="badge bg-primary-subtle text-primary rounded-pill px-3">
             Dream Project • Student Live Session
           </span>
@@ -269,9 +293,13 @@ export default function DreamProject() {
     return (
       <div className="container py-4" style={{ maxWidth: '460px' }}>
         <div className="mb-3">
-          <Link className="btn btn-outline-secondary btn-sm rounded-pill px-3" to="/">
+          <button
+            type="button"
+            onClick={handleGoHome}
+            className="btn btn-outline-secondary btn-sm rounded-pill px-3"
+          >
             ← Back to Home
-          </Link>
+          </button>
         </div>
         <div className="card border-0 shadow-lg rounded-4 overflow-hidden">
           <div
@@ -290,11 +318,12 @@ export default function DreamProject() {
           </div>
           <div className="card-body p-4 bg-white">
             {authStep === 'credentials' ? (
-              <form onSubmit={handleStep1Submit}>
+              <form onSubmit={handleStep1Submit} autoComplete="off">
                 <div className="mb-3">
                   <label className="form-label small fw-bold">Admin Mobile Number</label>
                   <input
                     type="tel"
+                    maxLength="10"
                     className="form-control rounded-3"
                     placeholder="10-digit Admin Mobile"
                     value={mobileInput}
@@ -372,7 +401,7 @@ export default function DreamProject() {
   const libraryProps = {
     currentUser: effectiveUser,
     onLaunchLiveRoom: handleLaunchLiveRoom,
-    onOpenCreator: () => handleSelectTab('creator')
+    onOpenCreator: handleOpenCreator
   };
 
   const creatorProps = {
@@ -382,7 +411,7 @@ export default function DreamProject() {
   };
 
   const liveRoomProps = {
-    key: activeRoomId || 'lobby',
+    key: `live-${activeRoomId || 'lobby'}`,
     currentUser: effectiveUser,
     initialRoomId: activeRoomId
   };
@@ -399,30 +428,21 @@ export default function DreamProject() {
         >
           {/* Compact Left Title + Live Status */}
           <div className="d-flex flex-column" style={{ minWidth: 0 }}>
-            <div className="d-flex align-items-center gap-2">
-              <span className="fw-bold" style={{ fontSize: '0.98rem', lineHeight: 1.2 }}>
-                🚀 Dream Project
-              </span>
-              <span
-                className="badge rounded-pill text-bg-success d-none d-sm-inline-block"
-                style={{ fontSize: '10px' }}
-              >
-                ● {effectiveUser?.username ? `@${effectiveUser.username}` : 'Connected'}
-              </span>
+            <div className="fw-bold" style={{ fontSize: '0.96rem', lineHeight: 1.2 }}>
+              🚀 Dream Project
             </div>
             <div
               className="opacity-75 text-truncate"
               style={{ fontSize: '11px', lineHeight: 1.2 }}
             >
-              🟢 {effectiveUser?.username ? `@${effectiveUser.username}` : 'Sandbox Connected'} •
-              Admin Mode
+              🟢 {effectiveUser?.username ? `@${effectiveUser.username}` : 'Connected'} • Admin Lab
             </div>
           </div>
 
           {/* Compact Right Dropdown Trigger */}
           <button
             type="button"
-            onClick={() => setMenuOpen(!menuOpen)}
+            onClick={handleToggleMenu}
             aria-expanded={menuOpen}
             className="btn btn-warning btn-sm fw-bold rounded-pill px-3 py-1 d-flex align-items-center gap-1 shadow-sm flex-shrink-0"
             style={{ fontSize: '0.82rem' }}
@@ -436,12 +456,12 @@ export default function DreamProject() {
         {/* Click-Outside Backdrop */}
         {menuOpen && (
           <div
-            onClick={() => setMenuOpen(false)}
+            onClick={handleCloseMenu}
             style={{
               position: 'fixed',
               inset: 0,
               zIndex: 1040,
-              background: 'rgba(15, 23, 42, 0.15)'
+              background: 'rgba(15, 23, 42, 0.18)'
             }}
           />
         )}
@@ -472,9 +492,7 @@ export default function DreamProject() {
                     type="button"
                     onClick={() => handleSelectTab(item.id)}
                     className={`btn btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center justify-content-between ${
-                      isActive
-                        ? 'btn-primary text-white fw-bold'
-                        : 'btn-light text-dark border-0'
+                      isActive ? 'btn-primary text-white fw-bold' : 'btn-light text-dark border-0'
                     }`}
                   >
                     <div className="d-flex align-items-center gap-2">
@@ -498,12 +516,14 @@ export default function DreamProject() {
             <hr className="my-2" />
 
             <div className="d-flex gap-2 px-1 pb-1">
-              <Link onClick="{()" to="/"> setMenuOpen(false)}
+              <button
+                type="button"
+                onClick={handleGoHome}
                 className="btn btn-outline-secondary btn-sm fw-semibold rounded-pill flex-fill"
                 style={{ fontSize: '0.78rem' }}
               >
                 ← Home
-              </Link>
+              </button>
               <button
                 type="button"
                 onClick={handleLockWorkspace}
