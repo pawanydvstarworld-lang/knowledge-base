@@ -3,13 +3,13 @@
 const MUTE_STORAGE_KEY = 'kb_dream_sfx_muted';
 
 export const ASSET_PATHS = {
-  sounds: {
-    questionPop: '/assets/sounds/question-pop.mp3',
-    tick: '/assets/sounds/tick.mp3',
-    correct: '/assets/sounds/correct.mp3',
-    wrong: '/assets/sounds/wrong.mp3',
-    fastest: '/assets/sounds/fastest.mp3',
-    victory: '/assets/sounds/victory.mp3'
+    sounds: {
+    questionPop: '/assets/sounds/question-pop.wav',
+    tick: '/assets/sounds/tick.wav',
+    correct: '/assets/sounds/correct.wav',
+    wrong: '/assets/sounds/wrong.wav',
+    fastest: '/assets/sounds/fastest.wav',
+    victory: '/assets/sounds/victory.wav'
   },
   images: {
     medalGold: '/assets/images/medal-gold.webp',
