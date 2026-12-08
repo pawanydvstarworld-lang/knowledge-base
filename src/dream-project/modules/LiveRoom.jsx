@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   createLiveRoom,
   updateLiveRoomStream,
@@ -7,6 +7,7 @@ import {
   subscribeLiveRoom,
   loginWithDreamGoogle
 } from '../services/dreamBackend';
+import { playSound, isSfxMuted, toggleSfxMute } from '../services/assetManager';
 
 // YouTube ke har format (watch, youtu.be, live, shorts) se Video ID nikalne ka helper
 function extractYouTubeId(input = '') {
@@ -54,8 +55,9 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
   const [creating, setCreating] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
 
-  // Live Player & Student Answer States
+  // Live Player, Sound & Student Answer States
   const [isMuted, setIsMuted] = useState(true);
+  const [sfxMuted, setSfxMuted] = useState(() => isSfxMuted());
   const [pipMinimized, setPipMinimized] = useState(false);
   const [selectedOpt, setSelectedOpt] = useState(null);
   const [answerResult, setAnswerResult] = useState(null);
@@ -64,10 +66,34 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
   const [nowTick, setNowTick] = useState(Date.now());
   const [actionError, setActionError] = useState('');
 
+  // Refs to detect live state transitions for sound effects
+  const prevStatusRef = useRef('');
+  const prevQIndexRef = useRef(-1);
+  const prevRevealedRef = useRef(false);
+
+  const handleToggleSfx = () => {
+    const nextMuted = toggleSfxMute();
+    setSfxMuted(nextMuted);
+    if (!nextMuted) {
+      playSound('questionPop');
+    }
+  };
+
+  const handleTestSound = () => {
+    if (sfxMuted) {
+      const nextMuted = toggleSfxMute();
+      setSfxMuted(nextMuted);
+    }
+    playSound('correct');
+  };
+
   // Room real-time subscription
   useEffect(() => {
     if (!roomId) {
       setRoomData(null);
+      prevStatusRef.current = '';
+      prevQIndexRef.current = -1;
+      prevRevealedRef.current = false;
       return;
     }
     const unsub = subscribeLiveRoom(roomId, (data) => {
@@ -76,9 +102,28 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
     return () => unsub();
   }, [roomId]);
 
+  const roomStatus = roomData?.state?.status || '';
   const currentQIndex = roomData?.state?.currentQ ?? 0;
+  const isRevealed = Boolean(roomData?.state?.isRevealed);
   const questionActivatedAt = roomData?.state?.questionActivatedAt;
   const streamDelay = Number(roomData?.meta?.delaySyncSec || 0);
+
+  // Play live audio cues on Question Push, Reveal & Session End
+  useEffect(() => {
+    if (!roomData) return;
+
+    if (roomStatus === 'active' && (prevStatusRef.current !== 'active' || prevQIndexRef.current !== currentQIndex)) {
+      playSound('questionPop');
+    } else if (roomStatus === 'active' && isRevealed && !prevRevealedRef.current) {
+      playSound('fastest');
+    } else if (roomStatus === 'ended' && prevStatusRef.current && prevStatusRef.current !== 'ended') {
+      playSound('victory');
+    }
+
+    prevStatusRef.current = roomStatus;
+    prevQIndexRef.current = currentQIndex;
+    prevRevealedRef.current = isRevealed;
+  }, [roomData, roomStatus, currentQIndex, isRevealed]);
 
   // Question change hone par student ka purana selection reset karna aur Delay Sync chalana
   useEffect(() => {
@@ -124,6 +169,7 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
         delaySyncSec,
         questions: SAMPLE_DEMO_QUESTIONS
       });
+      playSound('questionPop');
       setRoomId(newId);
     } catch (err) {
       setActionError(err.message || 'Failed to create Live Room.');
@@ -135,7 +181,10 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
   const handleJoinById = (e) => {
     e.preventDefault();
     const clean = joinInput.trim();
-    if (clean) setRoomId(clean);
+    if (clean) {
+      playSound('questionPop');
+      setRoomId(clean);
+    }
   };
 
   const handleCopyInviteLink = () => {
@@ -158,11 +207,14 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
     const qObj = roomData.questions?.[currentQIndex];
     if (!qObj) return;
 
+    const isCorrect = optIdx === qObj.correctIndex;
+    // Play immediately inside click gesture so mobile browsers never block audio
+    playSound(isCorrect ? 'correct' : 'wrong');
+
     setSelectedOpt(optIdx);
     setSubmitting(true);
     setActionError('');
 
-    const isCorrect = optIdx === qObj.correctIndex;
     const effectiveStartMs =
       (typeof questionActivatedAt === 'number' ? questionActivatedAt : Date.now()) +
       streamDelay * 1000;
@@ -199,10 +251,33 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
       <div className="row g-3">
         <div className="col-lg-7">
           <div className="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
-            <div className="d-flex align-items-center gap-2 mb-2">
-              <span className="badge bg-danger rounded-pill px-3">🔴 Flagship Engine</span>
-              <span className="badge bg-primary-subtle text-primary rounded-pill">Phase 9 Live</span>
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div className="d-flex align-items-center gap-2">
+                <span className="badge bg-danger rounded-pill px-3">🔴 Flagship Engine</span>
+                <span className="badge bg-primary-subtle text-primary rounded-pill">Phase 9 Live</span>
+              </div>
+              <div className="d-flex gap-1">
+                <button
+                  type="button"
+                  onClick={handleTestSound}
+                  className="btn btn-outline-success btn-sm rounded-pill px-2 py-0 fw-semibold"
+                  style={{ fontSize: '12px' }}
+                >
+                  🔔 Test Sound
+                </button>
+                <button
+                  type="button"
+                  onClick={handleToggleSfx}
+                  className={`btn btn-sm rounded-pill px-2 py-0 fw-semibold ${
+                    sfxMuted ? 'btn-outline-secondary' : 'btn-dark'
+                  }`}
+                  style={{ fontSize: '12px' }}
+                >
+                  {sfxMuted ? '🔇 SFX Off' : '🔊 SFX On'}
+                </button>
+              </div>
             </div>
+
             <h5 className="fw-bold mb-1">Host a YouTube + Fastest-Finger Live Room</h5>
             <p className="small text-muted mb-3">
               Start an instant interactive quiz synchronized with your YouTube Live stream.
@@ -240,7 +315,7 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
                 <label className="form-label small fw-bold">
                   YouTube Stream Delay Sync Offset: <span className="text-primary">{delaySyncSec}s</span>
                 </label>
-                <div className="d-flex gap-2">
+                <div className="d-flex flex-wrap gap-2">
                   {[0, 3, 5, 8].map((sec) => (
                     <button
                       key={sec}
@@ -347,6 +422,16 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
           </div>
 
           <div className="d-flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleToggleSfx}
+              className={`btn btn-sm fw-bold rounded-pill px-3 ${
+                sfxMuted ? 'btn-outline-secondary' : 'btn-dark'
+              }`}
+              title="Toggle Quiz Sound Effects"
+            >
+              {sfxMuted ? '🔇 SFX Off' : '🔊 SFX On'}
+            </button>
             <button
               type="button"
               onClick={handleCopyInviteLink}
