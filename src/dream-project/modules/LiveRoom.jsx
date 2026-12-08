@@ -7,7 +7,13 @@ import {
   subscribeLiveRoom,
   loginWithDreamGoogle
 } from '../services/dreamBackend';
-import { playSound, isSfxMuted, toggleSfxMute } from '../services/assetManager';
+import {
+  playSound,
+  isSfxMuted,
+  toggleSfxMute,
+  unlockAudio,
+  preloadAllSounds
+} from '../services/assetManager';
 
 // YouTube ke har format (watch, youtu.be, live, shorts) se Video ID nikalne ka helper
 function extractYouTubeId(input = '') {
@@ -58,6 +64,7 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
   // Live Player, Sound & Student Answer States
   const [isMuted, setIsMuted] = useState(true);
   const [sfxMuted, setSfxMuted] = useState(() => isSfxMuted());
+  const [soundReady, setSoundReady] = useState(false);
   const [pipMinimized, setPipMinimized] = useState(false);
   const [selectedOpt, setSelectedOpt] = useState(null);
   const [answerResult, setAnswerResult] = useState(null);
@@ -71,19 +78,38 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
   const prevQIndexRef = useRef(-1);
   const prevRevealedRef = useRef(false);
 
+  // Preload all .wav files as soon as LiveRoom mounts
+  useEffect(() => {
+    preloadAllSounds();
+  }, []);
+
+  const handleEnableStudentSound = () => {
+    unlockAudio();
+    if (sfxMuted) {
+      const nextMuted = toggleSfxMute();
+      setSfxMuted(nextMuted);
+    }
+    setSoundReady(true);
+    playSound('questionPop');
+  };
+
   const handleToggleSfx = () => {
+    unlockAudio();
     const nextMuted = toggleSfxMute();
     setSfxMuted(nextMuted);
     if (!nextMuted) {
+      setSoundReady(true);
       playSound('questionPop');
     }
   };
 
   const handleTestSound = () => {
+    unlockAudio();
     if (sfxMuted) {
       const nextMuted = toggleSfxMute();
       setSfxMuted(nextMuted);
     }
+    setSoundReady(true);
     playSound('correct');
   };
 
@@ -112,11 +138,18 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
   useEffect(() => {
     if (!roomData) return;
 
-    if (roomStatus === 'active' && (prevStatusRef.current !== 'active' || prevQIndexRef.current !== currentQIndex)) {
+    if (
+      roomStatus === 'active' &&
+      (prevStatusRef.current !== 'active' || prevQIndexRef.current !== currentQIndex)
+    ) {
       playSound('questionPop');
     } else if (roomStatus === 'active' && isRevealed && !prevRevealedRef.current) {
       playSound('fastest');
-    } else if (roomStatus === 'ended' && prevStatusRef.current && prevStatusRef.current !== 'ended') {
+    } else if (
+      roomStatus === 'ended' &&
+      prevStatusRef.current &&
+      prevStatusRef.current !== 'ended'
+    ) {
       playSound('victory');
     }
 
@@ -156,6 +189,8 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
 
   const handleCreateRoom = async (e) => {
     e.preventDefault();
+    unlockAudio();
+    setSoundReady(true);
     setActionError('');
     if (!currentUser?.uid) {
       setActionError('Please sign in first to host a Live Room.');
@@ -180,6 +215,8 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
 
   const handleJoinById = (e) => {
     e.preventDefault();
+    unlockAudio();
+    setSoundReady(true);
     const clean = joinInput.trim();
     if (clean) {
       playSound('questionPop');
@@ -195,6 +232,9 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
   };
 
   const handleStudentOptionClick = async (optIdx) => {
+    unlockAudio();
+    setSoundReady(true);
+
     if (!roomData || submitting || answerResult !== null) return;
     if (roomData.state?.status !== 'active' || roomData.state?.isLocked) return;
     if (syncRemaining > 0) return;
@@ -208,7 +248,6 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
     if (!qObj) return;
 
     const isCorrect = optIdx === qObj.correctIndex;
-    // Play immediately inside click gesture so mobile browsers never block audio
     playSound(isCorrect ? 'correct' : 'wrong');
 
     setSelectedOpt(optIdx);
@@ -450,6 +489,22 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
         </div>
       </div>
 
+      {/* Student 1-Tap Mobile Audio Unlock Banner */}
+      {!isHost && !soundReady && !sfxMuted && (
+        <div className="alert alert-info border-0 shadow-sm rounded-4 py-2 px-3 mb-3 d-flex justify-content-between align-items-center gap-2">
+          <span className="small fw-semibold">
+            🔊 Tap once to activate Live Quiz sound effects on your phone!
+          </span>
+          <button
+            type="button"
+            onClick={handleEnableStudentSound}
+            className="btn btn-primary btn-sm fw-bold rounded-pill px-3 flex-shrink-0"
+          >
+            Enable Sound
+          </button>
+        </div>
+      )}
+
       {/* Individual Student Live Rank & Current Topper HUD */}
       <div
         className="card border-0 shadow-sm rounded-4 p-3 mb-3 text-white"
@@ -539,7 +594,10 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
                   {roomData.state?.status === 'waiting' && (
                     <button
                       type="button"
-                      onClick={() => pushLiveQuestion(roomId, 0, { status: 'active' })}
+                      onClick={() => {
+                        unlockAudio();
+                        pushLiveQuestion(roomId, 0, { status: 'active' });
+                      }}
                       className="btn btn-success btn-sm fw-bold rounded-pill px-3"
                     >
                       ▶ Start Live Quiz (Push Q1)
@@ -635,7 +693,11 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
                 </span>
                 <button
                   type="button"
-                  onClick={loginWithDreamGoogle}
+                  onClick={() => {
+                    unlockAudio();
+                    setSoundReady(true);
+                    loginWithDreamGoogle();
+                  }}
                   className="btn btn-primary btn-sm fw-bold rounded-pill px-3"
                 >
                   Continue with Google
@@ -647,9 +709,20 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
               <div className="text-center py-4">
                 <div className="fs-1 mb-2">⏳</div>
                 <h5 className="fw-bold">Waiting for Teacher to Push Question 1...</h5>
-                <p className="small text-muted mb-0">
+                <p className="small text-muted mb-3">
                   Stay on this screen—the question and Fastest-Finger timer will unlock automatically!
                 </p>
+                {!isHost && (
+                  <button
+                    type="button"
+                    onClick={handleEnableStudentSound}
+                    className={`btn btn-sm fw-bold rounded-pill px-4 ${
+                      soundReady ? 'btn-success' : 'btn-primary'
+                    }`}
+                  >
+                    {soundReady ? '✅ Live Quiz Sound Ready!' : '🔊 Tap to Enable Quiz Sound'}
+                  </button>
+                )}
               </div>
             ) : roomData.state?.status === 'ended' ? (
               <div className="text-center py-4">
@@ -666,7 +739,8 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
                     Question {currentQIndex + 1} / {questions.length}
                   </span>
                   <span className="badge bg-light text-dark border">
-                    ⏱️ Live Timer: {syncRemaining > 0 ? `Syncing (${syncRemaining}s)` : `${elapsedLiveSec}s`}
+                    ⏱️ Live Timer:{' '}
+                    {syncRemaining > 0 ? `Syncing (${syncRemaining}s)` : `${elapsedLiveSec}s`}
                   </span>
                 </div>
 
@@ -757,7 +831,10 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
             ) : (
               <div className="d-flex flex-wrap gap-2 mb-3">
                 {fastestTop3.map((f, i) => (
-                  <span key={f.uid} className="badge bg-warning-subtle text-dark border px-3 py-2 rounded-pill">
+                  <span
+                    key={f.uid}
+                    className="badge bg-warning-subtle text-dark border px-3 py-2 rounded-pill"
+                  >
                     #{i + 1} {f.name} • {(f.responseTimeMs / 1000).toFixed(2)}s
                   </span>
                 ))}
