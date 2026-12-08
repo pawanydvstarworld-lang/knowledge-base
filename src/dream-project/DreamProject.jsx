@@ -1,4 +1,4 @@
-// DreamProject.jsx — Admin Testing Workspace (Live Room + Open Library + Safe Creator)
+// DreamProject.jsx — Compact Mobile-First Workspace with Dropdown Navigation
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { signInWithPopup, signOut } from 'firebase/auth';
@@ -7,8 +7,8 @@ import { auth, db, googleProvider } from '../firebase';
 import { LOCKED_ADMIN_MOBILE, LOCKED_ADMIN_EMAIL } from '../AuthContext';
 import { subscribeDreamAuth, syncDreamUser } from './services/dreamBackend';
 import LiveRoom from './modules/LiveRoom';
-import SafeCreator from './modules/SafeCreator';
 import OpenLibrary from './modules/OpenLibrary';
+import SafeCreator from './modules/SafeCreator';
 
 // Automatically loads all .md files placed inside src/dream-project/phases/
 const phaseFiles = import.meta.glob('./phases/*.md', {
@@ -40,7 +40,6 @@ function parseMarkdownFile(filePath, rawContent) {
     });
     body = fmMatch[2];
   }
-
   return { id: fileName, meta, body };
 }
 
@@ -141,7 +140,8 @@ export default function DreamProject() {
 
   const [dreamUser, setDreamUser] = useState(null);
   const [activeTab, setActiveTab] = useState(invitedRoomId ? 'live' : 'library');
-  const [launchedRoomId, setLaunchedRoomId] = useState('');
+  const [activeRoomId, setActiveRoomId] = useState(invitedRoomId);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const phases = Object.entries(phaseFiles)
     .map(([path, raw]) => parseMarkdownFile(path, raw))
@@ -185,34 +185,27 @@ export default function DreamProject() {
         }
       : null);
 
-  const activeRoomId = launchedRoomId || invitedRoomId;
-
   const handleLaunchLiveRoom = (newRoomId) => {
-    setLaunchedRoomId(newRoomId);
+    setActiveRoomId(newRoomId || '');
     setActiveTab('live');
+    setMenuOpen(false);
   };
 
-  const liveRoomProps = {
-    key: `live-${activeRoomId || 'lobby'}`,
-    currentUser: effectiveUser,
-    initialRoomId: activeRoomId
+  const handleSelectTab = (tabId) => {
+    setActiveTab(tabId);
+    setMenuOpen(false);
   };
 
-  const creatorProps = {
-    currentUser: effectiveUser,
-    onLaunchLiveRoom: handleLaunchLiveRoom
-  };
-
-  const libraryProps = {
-    currentUser: effectiveUser,
-    onLaunchLiveRoom: handleLaunchLiveRoom,
-    onOpenCreator: () => setActiveTab('creator')
-  };
-
+  // Direct Student Invite Link View (Bypasses Admin Lock for Students)
   if (invitedRoomId && !isUnlocked) {
+    const studentLiveProps = {
+      key: invitedRoomId,
+      currentUser: effectiveUser,
+      initialRoomId: invitedRoomId
+    };
     return (
-      <div className="container py-3" style={{ maxWidth: '1050px' }}>
-        <div className="d-flex justify-content-between align-items-center mb-3">
+      <div className="container py-2" style={{ maxWidth: '1050px' }}>
+        <div className="d-flex justify-content-between align-items-center mb-2">
           <Link className="btn btn-outline-secondary btn-sm rounded-pill px-3" to="/">
             ← Home
           </Link>
@@ -220,7 +213,7 @@ export default function DreamProject() {
             Dream Project • Student Live Session
           </span>
         </div>
-        {React.createElement(LiveRoom, liveRoomProps)}
+        {React.createElement(LiveRoom, studentLiveProps)}
       </div>
     );
   }
@@ -259,6 +252,7 @@ export default function DreamProject() {
   };
 
   const handleLockWorkspace = async () => {
+    setMenuOpen(false);
     sessionStorage.removeItem('kb_admin_verified');
     setIsUnlocked(false);
     setAuthStep('credentials');
@@ -270,9 +264,10 @@ export default function DreamProject() {
     } catch (_) {}
   };
 
+  // Locked Admin Gate Screen
   if (!isUnlocked) {
     return (
-      <div className="container py-5" style={{ maxWidth: '460px' }}>
+      <div className="container py-4" style={{ maxWidth: '460px' }}>
         <div className="mb-3">
           <Link className="btn btn-outline-secondary btn-sm rounded-pill px-3" to="/">
             ← Back to Home
@@ -280,39 +275,35 @@ export default function DreamProject() {
         </div>
         <div className="card border-0 shadow-lg rounded-4 overflow-hidden">
           <div
-            className="p-4 text-white text-center"
-            style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0d9488 100%)' }}
+            className="p-3 text-white text-center"
+            style={{
+              background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0d9488 100%)'
+            }}
           >
-            <span className="badge bg-warning text-dark rounded-pill px-3 mb-2">
+            <span className="badge bg-warning text-dark rounded-pill px-3 mb-1">
               🔒 Private Testing Mode
             </span>
-            <h4 className="fw-bold mb-1">Dream Project Locked</h4>
+            <h5 className="fw-bold mb-1">Dream Project Locked</h5>
             <p className="small mb-0 opacity-75">
               Admin-only preview area. Public access is currently disabled.
             </p>
           </div>
-
-          <div className="p-4 bg-white">
-            {authStep === 'credentials' && (
-              <form onSubmit={handleStep1Submit} autoComplete="off">
+          <div className="card-body p-4 bg-white">
+            {authStep === 'credentials' ? (
+              <form onSubmit={handleStep1Submit}>
                 <div className="mb-3">
-                  <label className="form-label small fw-bold text-secondary">
-                    Admin Mobile Number
-                  </label>
+                  <label className="form-label small fw-bold">Admin Mobile Number</label>
                   <input
                     type="tel"
-                    maxLength="10"
                     className="form-control rounded-3"
-                    placeholder="Enter registered admin mobile"
+                    placeholder="10-digit Admin Mobile"
                     value={mobileInput}
                     onChange={(e) => setMobileInput(e.target.value)}
                     required
                   />
                 </div>
                 <div className="mb-3">
-                  <label className="form-label small fw-bold text-secondary">
-                    Admin Master Password
-                  </label>
+                  <label className="form-label small fw-bold">Master Password</label>
                   <input
                     type="password"
                     className="form-control rounded-3"
@@ -322,24 +313,28 @@ export default function DreamProject() {
                     required
                   />
                 </div>
-                <button type="submit" className="btn btn-dark w-100 fw-bold py-2 rounded-3">
-                  Continue to Google Verification →
+                {errorMsg && (
+                  <div className="alert alert-danger small py-2 rounded-3 mb-3">{errorMsg}</div>
+                )}
+                <button type="submit" className="btn btn-primary w-100 fw-bold py-2 rounded-3">
+                  Continue to Step 2 →
                 </button>
               </form>
-            )}
-
-            {authStep === 'google_verify' && (
+            ) : (
               <div className="text-center">
-                <div className="alert alert-info small rounded-3">
-                  Step 2: Verify with your authorized Admin Google Account to unlock Dream Project.
-                </div>
+                <p className="small text-muted mb-3">
+                  Step 2: Verify your authorized Admin Google account to unlock Dream Project.
+                </p>
+                {errorMsg && (
+                  <div className="alert alert-danger small py-2 rounded-3 mb-3">{errorMsg}</div>
+                )}
                 <button
                   type="button"
                   disabled={busy}
                   onClick={handleGoogleVerify}
-                  className="btn btn-primary w-100 fw-bold py-2 rounded-3 mb-2"
+                  className="btn btn-dark w-100 fw-bold py-2 rounded-3 mb-2"
                 >
-                  {busy ? 'Verifying...' : '🔐 Verify with Authorized Google Account'}
+                  {busy ? 'Verifying...' : 'Verify with Admin Google Account'}
                 </button>
                 <button
                   type="button"
@@ -347,16 +342,10 @@ export default function DreamProject() {
                     setAuthStep('credentials');
                     setErrorMsg('');
                   }}
-                  className="btn btn-link btn-sm text-muted text-decoration-none"
+                  className="btn btn-link btn-sm text-secondary text-decoration-none"
                 >
-                  ← Back
+                  ← Back to Step 1
                 </button>
-              </div>
-            )}
-
-            {errorMsg && (
-              <div className="alert alert-danger small py-2 mt-3 mb-0 rounded-3">
-                ⚠️ {errorMsg}
               </div>
             )}
           </div>
@@ -365,86 +354,174 @@ export default function DreamProject() {
     );
   }
 
+  // Navigation Menu Items
+  const navItems = [
+    { id: 'library', icon: '📚', label: 'Open Library', desc: 'Browse, search & practice' },
+    { id: 'creator', icon: '✍️', label: 'Safe Creator', desc: 'Create quizzes & worksheets' },
+    { id: 'live', icon: '🔴', label: 'Flagship Live Room', desc: 'YouTube + Fastest-Finger quiz' },
+    {
+      id: 'phases',
+      icon: '📄',
+      label: `Blueprints (${phases.length})`,
+      desc: 'Project roadmap & phase docs'
+    }
+  ];
+
+  const currentNav = navItems.find((item) => item.id === activeTab) || navItems[0];
+
+  const libraryProps = {
+    currentUser: effectiveUser,
+    onLaunchLiveRoom: handleLaunchLiveRoom,
+    onOpenCreator: () => handleSelectTab('creator')
+  };
+
+  const creatorProps = {
+    currentUser: effectiveUser,
+    onPublished: () => {},
+    onLaunchLiveRoom: handleLaunchLiveRoom
+  };
+
+  const liveRoomProps = {
+    key: activeRoomId || 'lobby',
+    currentUser: effectiveUser,
+    initialRoomId: activeRoomId
+  };
+
   return (
-    <div className="container py-3" style={{ maxWidth: '1080px' }}>
-      <div
-        className="p-4 mb-3 text-white rounded-4 shadow-sm"
-        style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0d9488 100%)' }}
-      >
-        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <div>
-            <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-              <span className="badge bg-warning text-dark rounded-pill px-3">
-                Admin Testing Workspace • Unlocked
+    <div className="container py-2 py-md-3" style={{ maxWidth: '1080px' }}>
+      {/* Compact Hero Bar + Dropdown Navigation */}
+      <div className="position-relative mb-3">
+        <div
+          className="px-3 py-2 text-white rounded-4 shadow-sm d-flex justify-content-between align-items-center gap-2"
+          style={{
+            background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0d9488 100%)'
+          }}
+        >
+          {/* Compact Left Title + Live Status */}
+          <div className="d-flex flex-column" style={{ minWidth: 0 }}>
+            <div className="d-flex align-items-center gap-2">
+              <span className="fw-bold" style={{ fontSize: '0.98rem', lineHeight: 1.2 }}>
+                🚀 Dream Project
               </span>
-              <span className="badge bg-success rounded-pill px-3">
-                {effectiveUser
-                  ? `🟢 Backend Connected (@${effectiveUser.username || 'admin'})`
-                  : '🟡 Syncing User...'}
+              <span
+                className="badge rounded-pill text-bg-success d-none d-sm-inline-block"
+                style={{ fontSize: '10px' }}
+              >
+                ● {effectiveUser?.username ? `@${effectiveUser.username}` : 'Connected'}
               </span>
             </div>
-            <h3 className="fw-bold mb-1">Knowledge Base — Dream Project</h3>
-            <p className="small mb-0 opacity-75">
-              Isolated sandbox: Existing Live Worksheets remain completely safe for students.
-            </p>
-          </div>
-          <div className="d-flex gap-2">
-            <Link className="btn btn-light btn-sm fw-bold rounded-pill px-3" to="/">
-              ← Home
-            </Link>
-            <button
-              type="button"
-              onClick={handleLockWorkspace}
-              className="btn btn-danger btn-sm fw-bold rounded-pill px-3"
+            <div
+              className="opacity-75 text-truncate"
+              style={{ fontSize: '11px', lineHeight: 1.2 }}
             >
-              🔒 Lock
-            </button>
+              🟢 {effectiveUser?.username ? `@${effectiveUser.username}` : 'Sandbox Connected'} •
+              Admin Mode
+            </div>
           </div>
+
+          {/* Compact Right Dropdown Trigger */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-expanded={menuOpen}
+            className="btn btn-warning btn-sm fw-bold rounded-pill px-3 py-1 d-flex align-items-center gap-1 shadow-sm flex-shrink-0"
+            style={{ fontSize: '0.82rem' }}
+          >
+            <span>{currentNav.icon}</span>
+            <span>{currentNav.label}</span>
+            <span style={{ fontSize: '10px', marginLeft: '2px' }}>{menuOpen ? '▲' : '▼'}</span>
+          </button>
         </div>
 
-        <div className="d-flex flex-wrap gap-2 mt-3 pt-2 border-top border-white border-opacity-25">
-          <button
-            type="button"
-            onClick={() => setActiveTab('library')}
-            className={`btn btn-sm rounded-pill px-3 fw-bold ${
-              activeTab === 'library' ? 'btn-warning text-dark' : 'btn-outline-light'
-            }`}
+        {/* Click-Outside Backdrop */}
+        {menuOpen && (
+          <div
+            onClick={() => setMenuOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1040,
+              background: 'rgba(15, 23, 42, 0.15)'
+            }}
+          />
+        )}
+
+        {/* Clean Dropdown Menu Panel */}
+        {menuOpen && (
+          <div
+            className="card border-0 shadow-lg rounded-4 p-2 bg-white position-absolute end-0 mt-2"
+            style={{
+              width: '100%',
+              maxWidth: '300px',
+              zIndex: 1050
+            }}
           >
-            📚 Open Library
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('creator')}
-            className={`btn btn-sm rounded-pill px-3 fw-bold ${
-              activeTab === 'creator' ? 'btn-warning text-dark' : 'btn-outline-light'
-            }`}
-          >
-            ✍️ Safe Creator
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('live')}
-            className={`btn btn-sm rounded-pill px-3 fw-bold ${
-              activeTab === 'live' ? 'btn-warning text-dark' : 'btn-outline-light'
-            }`}
-          >
-            🔴 Flagship Live Room
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('phases')}
-            className={`btn btn-sm rounded-pill px-3 fw-bold ${
-              activeTab === 'phases' ? 'btn-warning text-dark' : 'btn-outline-light'
-            }`}
-          >
-            📄 Blueprints ({phases.length})
-          </button>
-        </div>
+            <div
+              className="px-2 py-1 text-uppercase fw-bold text-muted"
+              style={{ fontSize: '10px', letterSpacing: '0.5px' }}
+            >
+              Switch Workspace Module
+            </div>
+
+            <div className="d-flex flex-column gap-1 my-1">
+              {navItems.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSelectTab(item.id)}
+                    className={`btn btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center justify-content-between ${
+                      isActive
+                        ? 'btn-primary text-white fw-bold'
+                        : 'btn-light text-dark border-0'
+                    }`}
+                  >
+                    <div className="d-flex align-items-center gap-2">
+                      <span style={{ fontSize: '1.05rem' }}>{item.icon}</span>
+                      <div>
+                        <div style={{ fontSize: '0.86rem', lineHeight: 1.15 }}>{item.label}</div>
+                        <div
+                          className={isActive ? 'opacity-75' : 'text-muted'}
+                          style={{ fontSize: '10.5px', fontWeight: 400 }}
+                        >
+                          {item.desc}
+                        </div>
+                      </div>
+                    </div>
+                    {isActive && <span style={{ fontSize: '12px' }}>✓</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            <hr className="my-2" />
+
+            <div className="d-flex gap-2 px-1 pb-1">
+              <Link onClick="{()" to="/"> setMenuOpen(false)}
+                className="btn btn-outline-secondary btn-sm fw-semibold rounded-pill flex-fill"
+                style={{ fontSize: '0.78rem' }}
+              >
+                ← Home
+              </Link>
+              <button
+                type="button"
+                onClick={handleLockWorkspace}
+                className="btn btn-outline-danger btn-sm fw-semibold rounded-pill flex-fill"
+                style={{ fontSize: '0.78rem' }}
+              >
+                🔒 Lock Lab
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
+      {/* Active Workspace Module */}
       {activeTab === 'library' && React.createElement(OpenLibrary, libraryProps)}
       {activeTab === 'creator' && React.createElement(SafeCreator, creatorProps)}
       {activeTab === 'live' && React.createElement(LiveRoom, liveRoomProps)}
+
       {activeTab === 'phases' && (
         <div className="row g-3">
           <div className="col-md-4">
