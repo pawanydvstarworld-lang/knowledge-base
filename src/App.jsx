@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './AuthContext';
 import AdminPanel from './AdminPanel';
 import DreamProject from './dream-project/DreamProject';
 
 const SITE_URL = 'https://knowledge-base-eta-pink.vercel.app';
+const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
 const worksheetModules = import.meta.glob('./worksheets/*.jsx', { eager: true });
 
 const KNOWN_DETAILS = {
@@ -61,6 +62,26 @@ function formatFileName(slug) {
     .trim();
 }
 
+function normalizeSearchToken(token) {
+  const aliases = {
+    '6th': '6',
+    '7th': '7',
+    '8th': '8',
+    '9th': '9',
+    '10th': '10',
+    '11th': '11',
+    '12th': '12',
+    math: 'math',
+    maths: 'math',
+    mathematics: 'math',
+    sci: 'science',
+    bio: 'biology',
+    chem: 'chemistry',
+    phy: 'physics'
+  };
+  return aliases[token] || token;
+}
+
 const WORKSHEETS = Object.entries(worksheetModules)
   .map(([filePath, mod]) => {
     const slug = filePath.replace('./worksheets/', '').replace('.jsx', '');
@@ -73,7 +94,7 @@ const WORKSHEETS = Object.entries(worksheetModules)
       title,
       subject,
       type: meta.type || fallback.type || 'Student-Paced & Teacher-Controlled',
-      grade: meta.grade || fallback.grade || 'School Level',
+      grade: meta.grade || fallback.grade || 'General',
       topic: meta.topic || fallback.topic || title,
       description:
         meta.description ||
@@ -88,7 +109,6 @@ const WORKSHEETS = Object.entries(worksheetModules)
   })
   .filter((ws) => ws.Component);
 
-// Dynamic SEO Head Manager
 function SeoHead({ title, description, path = '/', schema = null }) {
   useEffect(() => {
     const fullUrl = `${SITE_URL}${path}`;
@@ -135,7 +155,6 @@ function SeoHead({ title, description, path = '/', schema = null }) {
   return null;
 }
 
-// Custom Brand Styles matching Knowledge Base Magenta-Purple Identity
 const BRAND_STYLES = `
   .kb-gradient-bg {
     background: linear-gradient(135deg, #3b0764 0%, #6b21a8 45%, #be185d 100%);
@@ -145,16 +164,16 @@ const BRAND_STYLES = `
     border: none;
     color: #fff;
     border-radius: 12px;
-    padding: 12px 18px;
+    padding: 10px 16px;
     font-weight: 700;
     letter-spacing: 0.2px;
-    box-shadow: 0 6px 18px rgba(190, 24, 93, 0.28);
+    box-shadow: 0 6px 16px rgba(190, 24, 93, 0.24);
     transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
   }
   .kb-btn-primary:hover:not(:disabled) {
     color: #fff;
     transform: translateY(-1px);
-    box-shadow: 0 8px 22px rgba(190, 24, 93, 0.36);
+    box-shadow: 0 8px 20px rgba(190, 24, 93, 0.34);
   }
   .kb-btn-primary:disabled {
     opacity: 0.65;
@@ -174,7 +193,6 @@ const BRAND_STYLES = `
     background: #f8fafc;
     border-color: #cbd5e1;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
   }
   .kb-segmented {
     background: #f1f5f9;
@@ -235,12 +253,22 @@ const BRAND_STYLES = `
   }
   .kb-ws-card {
     border: 1px solid #f1f5f9;
-    border-radius: 18px;
+    border-radius: 16px;
     transition: transform 0.18s ease, box-shadow 0.18s ease;
   }
   .kb-ws-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 26px rgba(88, 28, 135, 0.1) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(88, 28, 135, 0.1) !important;
+  }
+  .kb-pill-scroll {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .kb-pill-scroll::-webkit-scrollbar {
+    display: none;
   }
 `;
 
@@ -287,7 +315,6 @@ function shareLink(title, path) {
   }
 }
 
-// LOGIN & GMAIL-VERIFIED SIGN-UP CARD
 function AuthCard({ onSuccess, onClose }) {
   const {
     pendingGoogleUser,
@@ -373,55 +400,55 @@ function AuthCard({ onSuccess, onClose }) {
       className="card border-0 mx-auto overflow-hidden"
       style={{
         maxWidth: '450px',
-        borderRadius: '24px',
+        borderRadius: '22px',
         boxShadow: '0 20px 45px rgba(59, 7, 100, 0.14)'
       }}
     >
-      <div className="kb-gradient-bg text-white p-4 position-relative text-center">
+      <div className="kb-gradient-bg text-white p-3 position-relative text-center">
         {onClose && (
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="btn btn-sm position-absolute top-0 end-0 m-3 text-white"
+            className="btn btn-sm position-absolute top-0 end-0 m-2 text-white"
             style={{
               background: 'rgba(255,255,255,0.18)',
               borderRadius: '50%',
-              width: '32px',
-              height: '32px',
+              width: '30px',
+              height: '30px',
               padding: 0
             }}
           >
             ✕
           </button>
         )}
-        <img
-          src="/assets/icon-192.png"
-          alt="Knowledge Base"
-          width="58"
-          height="58"
-          className="rounded-4 shadow-sm mb-2 border border-2 border-white"
-          onError={(e) => { e.currentTarget.style.display = 'none'; }}
-        />
-        <h5 className="fw-bold mb-1">Knowledge Base Portal</h5>
-        <p className="small mb-0 opacity-75">
-          {mode === 'login' ? 'Sign in to join live classes & attempt worksheets' : 'Create your verified student or teacher account'}
+        <h6 className="fw-bold mb-0">Knowledge Base Portal</h6>
+        <p className="small mb-0 opacity-75" style={{ fontSize: '12px' }}>
+          {mode === 'login'
+            ? 'Sign in to join live classes & attempt worksheets'
+            : 'Create your verified student or teacher account'}
         </p>
       </div>
 
       <div className="p-4 bg-white">
-        <div className="kb-segmented mb-4">
+        <div className="kb-segmented mb-3">
           <button
             type="button"
             className={`kb-seg-btn ${mode === 'login' ? 'active' : ''}`}
-            onClick={() => { setMode('login'); setErrorMsg(''); }}
+            onClick={() => {
+              setMode('login');
+              setErrorMsg('');
+            }}
           >
             Login
           </button>
           <button
             type="button"
             className={`kb-seg-btn ${mode === 'signup' ? 'active' : ''}`}
-            onClick={() => { setMode('signup'); setErrorMsg(''); }}
+            onClick={() => {
+              setMode('signup');
+              setErrorMsg('');
+            }}
           >
             New Account
           </button>
@@ -441,7 +468,10 @@ function AuthCard({ onSuccess, onClose }) {
 
             <div className="d-flex align-items-center gap-2 my-3">
               <hr className="flex-grow-1 m-0 text-muted" />
-              <span className="text-muted fw-semibold" style={{ fontSize: '11px', letterSpacing: '0.6px' }}>
+              <span
+                className="text-muted fw-semibold"
+                style={{ fontSize: '11px', letterSpacing: '0.6px' }}
+              >
                 OR MOBILE &amp; PASSWORD
               </span>
               <hr className="flex-grow-1 m-0 text-muted" />
@@ -449,9 +479,13 @@ function AuthCard({ onSuccess, onClose }) {
 
             <form onSubmit={handleMobileLogin}>
               <div className="mb-3">
-                <label className="form-label small fw-bold text-secondary mb-1">Mobile Number</label>
+                <label className="form-label small fw-bold text-secondary mb-1">
+                  Mobile Number
+                </label>
                 <div className="input-group kb-input-group">
-                  <span className="input-group-text bg-transparent border-0 text-muted fw-bold pe-1">+91</span>
+                  <span className="input-group-text bg-transparent border-0 text-muted fw-bold pe-1">
+                    +91
+                  </span>
                   <input
                     type="tel"
                     maxLength="10"
@@ -464,7 +498,7 @@ function AuthCard({ onSuccess, onClose }) {
                 </div>
               </div>
 
-              <div className="mb-4">
+              <div className="mb-3">
                 <label className="form-label small fw-bold text-secondary mb-1">Password</label>
                 <div className="input-group kb-input-group">
                   <input
@@ -503,7 +537,8 @@ function AuthCard({ onSuccess, onClose }) {
                 >
                   <div className="fw-bold small text-dark mb-1">🛡️ 1-Step Gmail Verification</div>
                   <p className="text-muted mb-0" style={{ fontSize: '12.5px' }}>
-                    Verify your Google account first to prevent fake registrations and save your progress across devices.
+                    Verify your Google account first to prevent fake registrations and save your
+                    progress across devices.
                   </p>
                 </div>
                 <button
@@ -527,35 +562,39 @@ function AuthCard({ onSuccess, onClose }) {
                   </div>
                   <button
                     type="button"
-                    className="btn btn-sm btn-link text-danger p-0 text-decoration-none small"
+                    className="btn btn-link btn-sm p-0 text-danger fw-bold text-decoration-none"
                     onClick={() => setPendingGoogleUser(null)}
                   >
                     Change
                   </button>
                 </div>
 
-                <div className="mb-3">
-                  <label className="form-label small fw-bold text-secondary mb-1">I am a</label>
-                  <div className="d-grid gap-2" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                <label className="form-label small fw-bold text-secondary mb-1">
+                  Select Account Type *
+                </label>
+                <div className="row g-2 mb-3">
+                  <div className="col-6">
                     <div
                       className={`kb-role-card ${role === 'student' ? 'selected' : ''}`}
                       onClick={() => setRole('student')}
                     >
                       <div className="fs-5">🎓</div>
-                      <div className="small fw-bold">Student</div>
+                      <div className="fw-bold small">Student</div>
                     </div>
+                  </div>
+                  <div className="col-6">
                     <div
                       className={`kb-role-card ${role === 'teacher' ? 'selected' : ''}`}
                       onClick={() => setRole('teacher')}
                     >
-                      <div className="fs-5">👩‍🏫</div>
-                      <div className="small fw-bold">Teacher</div>
+                      <div className="fs-5">👨‍🏫</div>
+                      <div className="fw-bold small">Teacher</div>
                     </div>
                   </div>
                 </div>
 
-                <div className="mb-3">
-                  <label className="form-label small fw-bold text-secondary mb-1">Full Name</label>
+                <div className="mb-2">
+                  <label className="form-label small fw-bold text-secondary mb-1">Full Name *</label>
                   <div className="input-group kb-input-group">
                     <input
                       type="text"
@@ -569,13 +608,13 @@ function AuthCard({ onSuccess, onClose }) {
                 </div>
 
                 {role === 'student' ? (
-                  <div className="mb-3">
-                    <label className="form-label small fw-bold text-secondary mb-1">Class / Grade</label>
+                  <div className="mb-2">
+                    <label className="form-label small fw-bold text-secondary mb-1">Class *</label>
                     <div className="input-group kb-input-group">
                       <input
                         type="text"
                         className="form-control"
-                        placeholder="e.g., Class 10 or Class 6"
+                        placeholder="e.g., Class 6, Class 9, Class 10"
                         value={className}
                         onChange={(e) => setClassName(e.target.value)}
                         required
@@ -583,13 +622,15 @@ function AuthCard({ onSuccess, onClose }) {
                     </div>
                   </div>
                 ) : (
-                  <div className="mb-3">
-                    <label className="form-label small fw-bold text-secondary mb-1">Subject</label>
+                  <div className="mb-2">
+                    <label className="form-label small fw-bold text-secondary mb-1">
+                      Subject(s) You Teach *
+                    </label>
                     <div className="input-group kb-input-group">
                       <input
                         type="text"
                         className="form-control"
-                        placeholder="e.g., Mathematics / Science"
+                        placeholder="e.g., Mathematics, Science"
                         value={subject}
                         onChange={(e) => setSubject(e.target.value)}
                         required
@@ -598,15 +639,19 @@ function AuthCard({ onSuccess, onClose }) {
                   </div>
                 )}
 
-                <div className="mb-3">
-                  <label className="form-label small fw-bold text-secondary mb-1">Mobile Number</label>
+                <div className="mb-2">
+                  <label className="form-label small fw-bold text-secondary mb-1">
+                    10-Digit Mobile Number *
+                  </label>
                   <div className="input-group kb-input-group">
-                    <span className="input-group-text bg-transparent border-0 text-muted fw-bold pe-1">+91</span>
+                    <span className="input-group-text bg-transparent border-0 text-muted fw-bold pe-1">
+                      +91
+                    </span>
                     <input
                       type="tel"
                       maxLength="10"
                       className="form-control"
-                      placeholder="10-digit mobile number"
+                      placeholder="Enter 10-digit mobile"
                       value={regMobile}
                       onChange={(e) => setRegMobile(e.target.value)}
                       required
@@ -614,13 +659,15 @@ function AuthCard({ onSuccess, onClose }) {
                   </div>
                 </div>
 
-                <div className="mb-4">
-                  <label className="form-label small fw-bold text-secondary mb-1">Create Password</label>
+                <div className="mb-3">
+                  <label className="form-label small fw-bold text-secondary mb-1">
+                    Create Password *
+                  </label>
                   <div className="input-group kb-input-group">
                     <input
                       type={showRegPass ? 'text' : 'password'}
                       className="form-control"
-                      placeholder="Min 4 characters"
+                      placeholder="Set a login password"
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
                       required
@@ -637,7 +684,7 @@ function AuthCard({ onSuccess, onClose }) {
                 </div>
 
                 <button type="submit" disabled={busy} className="btn kb-btn-primary w-100">
-                  {busy ? 'Creating Account...' : 'Complete Registration →'}
+                  {busy ? 'Creating Account...' : 'Complete Registration ✓'}
                 </button>
               </form>
             )}
@@ -645,373 +692,968 @@ function AuthCard({ onSuccess, onClose }) {
         )}
 
         {errorMsg && (
-          <div className="alert alert-danger py-2 px-3 small mt-3 mb-0 rounded-3">
-            ⚠️ {errorMsg}
-          </div>
+          <div className="alert alert-danger small py-2 mt-3 mb-0 rounded-3">⚠️ {errorMsg}</div>
         )}
       </div>
     </div>
   );
 }
 
-// PROFILE MODAL
 function ProfileModal({ onClose }) {
-  const { userProfile, updateProfileDetails, logout } = useAuth();
-  const [name, setName] = useState(userProfile?.fullName || '');
-  const [className, setClassName] = useState(userProfile?.className || '');
-  const [subject, setSubject] = useState(userProfile?.subject || '');
-  const [photo, setPhoto] = useState(userProfile?.photoData || '');
-  const [saving, setSaving] = useState(false);
+  const {
+    currentUser,
+    approvedTeachers,
+    updateUserProfile,
+    changeUserPassword,
+    toggleFollowTeacher,
+    logoutUser
+  } = useAuth();
 
-  if (!userProfile) return null;
+  const [editName, setEditName] = useState(currentUser?.fullName || '');
+  const [editClassOrSub, setEditClassOrSub] = useState(
+    currentUser?.role === 'teacher' ? currentUser?.subject || '' : currentUser?.className || ''
+  );
+  const [editMobile, setEditMobile] = useState(currentUser?.mobile || '');
+  const [photoPreview, setPhotoPreview] = useState(currentUser?.photoURL || '');
 
-  const handlePhotoChange = async (e) => {
+  const [oldPass, setOldPass] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [statusMsg, setStatusMsg] = useState('');
+  const [errMsg, setErrMsg] = useState('');
+
+  if (!currentUser) return null;
+
+  const handlePhotoUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const compressed = await compressImage(file);
-      setPhoto(compressed);
-    } catch {
-      alert('Could not process image.');
+      setPhotoPreview(compressed);
+    } catch (_) {
+      setErrMsg('Could not process image. Please choose another photo.');
     }
   };
 
-  const handleSave = async (e) => {
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
-    setSaving(true);
+    setErrMsg('');
+    const cleanMobile = editMobile.replace(/\D/g, '');
+    if (!editName.trim() || cleanMobile.length !== 10) {
+      setErrMsg('Name and valid 10-digit mobile are required.');
+      return;
+    }
+    await updateUserProfile({
+      fullName: editName.trim(),
+      mobile: cleanMobile,
+      photoURL: photoPreview,
+      ...(currentUser.role === 'teacher'
+        ? { subject: editClassOrSub.trim() }
+        : { className: editClassOrSub.trim() })
+    });
+    setStatusMsg('Profile updated successfully!');
+  };
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    setErrMsg('');
+    setStatusMsg('');
     try {
-      await updateProfileDetails({
-        fullName: name,
-        className: userProfile.role === 'student' ? className : '',
-        subject: userProfile.role === 'teacher' ? subject : '',
-        photoData: photo
-      });
-      onClose();
+      await changeUserPassword(oldPass, newPass);
+      setOldPass('');
+      setNewPass('');
+      setStatusMsg('Password changed successfully!');
     } catch (err) {
-      alert(err.message || 'Failed to update profile');
-    } finally {
-      setSaving(false);
+      setErrMsg(err.message);
     }
   };
+
+  const myFollowersCount = currentUser.followers ? Object.keys(currentUser.followers).length : 0;
 
   return (
-    <div
-      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
-      style={{ background: 'rgba(15, 23, 42, 0.55)', zIndex: 1050 }}
-    >
-      <div className="card border-0 rounded-4 shadow-lg w-100" style={{ maxWidth: '420px' }}>
-        <div className="kb-gradient-bg text-white p-3 px-4 rounded-top-4 d-flex justify-content-between align-items-center">
-          <h6 className="fw-bold mb-0">👤 My Profile</h6>
-          <button type="button" onClick={onClose} className="btn btn-sm text-white">✕</button>
+    <div className="card border-0 shadow-lg rounded-4 p-3 p-md-4 mb-3 bg-white">
+      <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <h6 className="fw-bold mb-0" style={{ color: '#4c1d95' }}>
+          My Profile &amp; Teachers
+        </h6>
+        <div className="d-flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              logoutUser();
+              onClose();
+            }}
+            className="btn btn-outline-danger btn-sm rounded-3 fw-semibold"
+          >
+            Logout
+          </button>
+          <button type="button" onClick={onClose} className="btn btn-light btn-sm rounded-3 border">
+            ✕ Close
+          </button>
         </div>
-        <form onSubmit={handleSave} className="p-4 bg-white rounded-bottom-4">
-          <div className="text-center mb-3">
-            <img
-              src={photo || '/assets/icon-192.png'}
-              alt={name}
-              width="76"
-              height="76"
-              className="rounded-circle border border-3 border-light shadow-sm object-fit-cover mb-2"
-            />
-            <div>
-              <label className="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                📷 Change Photo
-                <input type="file" accept="image/*" hidden onChange={handlePhotoChange} />
-              </label>
-            </div>
-          </div>
+      </div>
 
-          <div className="mb-3">
-            <label className="form-label small fw-bold text-secondary mb-1">Full Name</label>
+      {statusMsg && <div className="alert alert-success py-2 small rounded-3">✅ {statusMsg}</div>}
+      {errMsg && <div className="alert alert-danger py-2 small rounded-3">⚠️ {errMsg}</div>}
+
+      <div className="row g-4">
+        <div className="col-md-6">
+          <form onSubmit={handleSaveProfile}>
+            <div
+              className="d-flex align-items-center gap-3 mb-3 p-3 rounded-4"
+              style={{ background: '#f8fafc' }}
+            >
+              <img
+                src={photoPreview || DEFAULT_AVATAR}
+                alt="Profile"
+                width="64"
+                height="64"
+                className="rounded-circle object-fit-cover border border-2 border-white shadow-sm"
+              />
+              <div>
+                <label className="btn btn-sm btn-outline-dark fw-bold mb-1 rounded-3">
+                  📷 Change Photo
+                  <input type="file" accept="image/*" hidden onChange={handlePhotoUpload} />
+                </label>
+                <div className="small text-muted text-truncate" style={{ maxWidth: '185px' }}>
+                  {currentUser.email}
+                </div>
+                {currentUser.role === 'teacher' && (
+                  <span
+                    className="badge mt-1"
+                    style={{
+                      background: '#fdf2f8',
+                      color: '#be185d',
+                      border: '1px solid #fbcfe8'
+                    }}
+                  >
+                    👥 {myFollowersCount} Followers
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="mb-2">
+              <label className="form-label small fw-bold text-secondary">Full Name</label>
+              <input
+                type="text"
+                className="form-control form-control-sm rounded-3"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+              />
+            </div>
+            <div className="mb-2">
+              <label className="form-label small fw-bold text-secondary">
+                {currentUser.role === 'teacher' ? 'Subject(s)' : 'Class'}
+              </label>
+              <input
+                type="text"
+                className="form-control form-control-sm rounded-3"
+                value={editClassOrSub}
+                onChange={(e) => setEditClassOrSub(e.target.value)}
+              />
+            </div>
+            <div className="mb-3">
+              <label className="form-label small fw-bold text-secondary">Mobile Number</label>
+              <input
+                type="tel"
+                maxLength="10"
+                className="form-control form-control-sm rounded-3"
+                value={editMobile}
+                onChange={(e) => setEditMobile(e.target.value)}
+              />
+            </div>
+            <button type="submit" className="btn kb-btn-primary btn-sm w-100 py-2">
+              Save Profile Changes
+            </button>
+          </form>
+
+          <hr className="my-3" />
+          <form onSubmit={handlePasswordChange}>
+            <h6 className="fw-bold small text-secondary mb-2">Change Account Password</h6>
             <input
-              type="text"
-              className="form-control rounded-3"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              type="password"
+              className="form-control form-control-sm rounded-3 mb-2"
+              placeholder="Current Password"
+              value={oldPass}
+              onChange={(e) => setOldPass(e.target.value)}
               required
             />
-          </div>
-
-          {userProfile.role === 'student' && (
-            <div className="mb-3">
-              <label className="form-label small fw-bold text-secondary mb-1">Class</label>
-              <input
-                type="text"
-                className="form-control rounded-3"
-                value={className}
-                onChange={(e) => setClassName(e.target.value)}
-              />
-            </div>
-          )}
-
-          {userProfile.role === 'teacher' && (
-            <div className="mb-3">
-              <label className="form-label small fw-bold text-secondary mb-1">Subject</label>
-              <input
-                type="text"
-                className="form-control rounded-3"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-              />
-            </div>
-          )}
-
-          <div className="small text-muted mb-3">
-            <div>📧 {userProfile.email}</div>
-            <div>📱 +91 {userProfile.mobile}</div>
-          </div>
-
-          <div className="d-flex gap-2">
-            <button type="submit" disabled={saving} className="btn kb-btn-primary flex-grow-1">
-              {saving ? 'Saving...' : 'Save Changes'}
+            <input
+              type="password"
+              className="form-control form-control-sm rounded-3 mb-2"
+              placeholder="New Password"
+              value={newPass}
+              onChange={(e) => setNewPass(e.target.value)}
+              required
+            />
+            <button type="submit" className="btn btn-dark btn-sm w-100 fw-bold rounded-3 py-2">
+              Update Password
             </button>
-            <button
-              type="button"
-              onClick={() => { logout(); onClose(); }}
-              className="btn btn-outline-danger rounded-3 fw-semibold"
-            >
+          </form>
+        </div>
+
+        <div className="col-md-6">
+          <h6 className="fw-bold mb-2" style={{ color: '#4c1d95' }}>
+            Your Teachers (Follow / Unfollow)
+          </h6>
+          {approvedTeachers.length === 0 ? (
+            <p className="text-muted small">No approved teachers listed yet.</p>
+          ) : (
+            <div className="d-flex flex-column gap-2">
+              {approvedTeachers.map((t) => {
+                const isFollowing = Boolean(currentUser.following && currentUser.following[t.id]);
+                const fCount = t.followers ? Object.keys(t.followers).length : 0;
+                return (
+                  <div
+                    key={t.id}
+                    className="p-2 px-3 border rounded-4 d-flex justify-content-between align-items-center bg-light"
+                  >
+                    <div className="d-flex align-items-center gap-2">
+                      <img
+                        src={t.photoURL || DEFAULT_AVATAR}
+                        alt={t.fullName}
+                        width="40"
+                        height="40"
+                        className="rounded-circle object-fit-cover border"
+                      />
+                      <div>
+                        <div className="fw-bold small">{t.fullName}</div>
+                        <div className="text-muted" style={{ fontSize: '11.5px' }}>
+                          {t.subject || 'Faculty'} • {fCount} Followers
+                        </div>
+                      </div>
+                    </div>
+                    {currentUser.id !== t.id && (
+                      <button
+                        type="button"
+                        onClick={() => toggleFollowTeacher(t.id)}
+                        className={`btn btn-sm fw-bold rounded-pill px-3 ${
+                          isFollowing ? 'btn-outline-secondary' : 'kb-btn-primary py-1'
+                        }`}
+                      >
+                        {isFollowing ? 'Following ✓' : '+ Follow'}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WorksheetPage({ ws }) {
+  const { loading, currentUser, logoutUser } = useAuth();
+  const [showLoginBox, setShowLoginBox] = useState(false);
+
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'Quiz',
+    name: ws.title,
+    description: ws.description,
+    educationalLevel: ws.grade,
+    about: ws.topic,
+    url: `${SITE_URL}${ws.path}`,
+    isAccessibleForFree: true,
+    provider: {
+      '@type': 'EducationalOrganization',
+      name: 'Knowledge Base',
+      url: SITE_URL
+    }
+  };
+
+  const pageTitle = `${ws.title} — Knowledge Base`;
+
+  if (!loading && currentUser) {
+    if (currentUser.blocked) {
+      return (
+        <div className="container py-5 text-center" style={{ maxWidth: '480px' }}>
+          <SeoHead title={pageTitle} description={ws.description} path={ws.path} schema={schema} />
+          <div className="card border-0 shadow rounded-4 p-4">
+            <h4 className="fw-bold text-danger">Account Blocked</h4>
+            <p className="text-muted">
+              Your account has been blocked by the Knowledge Base Admin. Contact your teacher for
+              assistance.
+            </p>
+            <button type="button" onClick={logoutUser} className="btn btn-outline-dark btn-sm rounded-pill">
               Logout
             </button>
           </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-// TOP NAVBAR
-function Navbar({ onOpenAuth, onOpenProfile }) {
-  const { userProfile, isAdmin } = useAuth();
-
-  return (
-    <nav className="navbar navbar-expand-lg navbar-dark kb-gradient-bg shadow-sm sticky-top">
-      <div className="container">
-        <Link className="navbar-brand fw-bold d-flex align-items-center gap-2" to="/">
-          <img
-            src="/assets/icon-192.png"
-            alt="KB"
-            width="34"
-            height="34"
-            className="rounded-3 border border-white"
-            onError={(e) => { e.currentTarget.style.display = 'none'; }}
-          />
-          <span>Knowledge Base</span>
-        </Link>
-
-        <div className="d-flex align-items-center gap-2 flex-wrap">
-          <Link to="/dream-project" className="btn btn-sm btn-warning fw-bold rounded-pill px-3">
-            🚀 Dream Project
-          </Link>
-
-          {isAdmin && (
-            <Link to="/admin" className="btn btn-sm btn-light fw-bold rounded-pill px-3 text-dark">
-              🛡️ Admin
-            </Link>
-          )}
-
-          {userProfile ? (
-            <button
-              type="button"
-              onClick={onOpenProfile}
-              className="btn btn-sm text-white fw-semibold d-flex align-items-center gap-2 rounded-pill px-3"
-              style={{ background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.28)' }}
-            >
-              <span>👤 {userProfile.fullName?.split(' ')[0] || 'Profile'}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenAuth}
-              className="btn btn-sm btn-light fw-bold rounded-pill px-3 text-dark"
-            >
-              Login / Sign Up
-            </button>
-          )}
         </div>
-      </div>
-    </nav>
-  );
-}
+      );
+    }
 
-// HOME PAGE
-function HomePage({ onOpenAuth }) {
-  const { userProfile, isAdmin } = useAuth();
-  const visibleWorksheets = WORKSHEETS.filter((ws) => !ws.hidden);
-
-  return (
-    <>
-      <SeoHead
-        title="Knowledge Base — Interactive Live Worksheets & NCERT Quizzes"
-        description="Free interactive Maths & Science worksheets and real-time live classroom quizzes for Class 6 to Class 10 students and teachers."
-        path="/"
-      />
-
-      <header className="kb-gradient-bg text-white py-5">
-        <div className="container text-center">
-          <span className="badge bg-white text-dark rounded-pill px-3 py-2 mb-3 fw-bold">
-            ✨ Live Interactive Learning Platform
-          </span>
-          <h1 className="display-6 fw-bold mb-2">Knowledge Base Classes &amp; Live Worksheets</h1>
-          <p className="lead opacity-75 mx-auto mb-4" style={{ maxWidth: '640px' }}>
-            Practice NCERT Maths &amp; Science worksheets with instant feedback or join your teacher&apos;s live synchronized session.
-          </p>
-          <div className="d-flex justify-content-center gap-2 flex-wrap">
-            <Link to="/dream-project" className="btn btn-warning btn-lg fw-bold rounded-pill px-4 shadow-sm">
-              🚀 Open Dream Project
-            </Link>
-            {isAdmin && (
-              <Link to="/admin" className="btn btn-light btn-lg fw-bold rounded-pill px-4 text-dark shadow-sm">
-                🛡️ Open Admin Panel
+    if (currentUser.role === 'teacher' && !currentUser.approved) {
+      return (
+        <div className="container py-5 text-center" style={{ maxWidth: '500px' }}>
+          <SeoHead title={pageTitle} description={ws.description} path={ws.path} schema={schema} />
+          <div className="card border-0 shadow rounded-4 p-4">
+            <span className="badge bg-warning text-dark mx-auto mb-2 px-3 py-2 rounded-pill">
+              Pending Approval
+            </span>
+            <h4 className="fw-bold">Teacher Verification Pending</h4>
+            <p className="text-muted">
+              Hello <strong>{currentUser.fullName}</strong>, your teacher account is waiting for
+              Admin approval before you can conduct live worksheets.
+            </p>
+            <div className="d-flex justify-content-center gap-2">
+              <Link to="/" className="btn kb-btn-primary btn-sm px-3">
+                ← Back to Home
               </Link>
-            )}
-            {!userProfile && (
+              <button type="button" onClick={logoutUser} className="btn btn-outline-danger btn-sm rounded-3">
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const WorksheetComponent = ws.Component;
+    return (
+      <div>
+        <SeoHead title={pageTitle} description={ws.description} path={ws.path} schema={schema} />
+        <div className="bg-white border-bottom py-2 px-3 shadow-sm">
+          <div
+            className="container d-flex justify-content-between align-items-center"
+            style={{ maxWidth: '900px' }}
+          >
+            <div className="d-flex align-items-center gap-2">
+              <img
+                src={currentUser.photoURL || DEFAULT_AVATAR}
+                alt={currentUser.fullName}
+                width="30"
+                height="30"
+                className="rounded-circle object-fit-cover border"
+              />
+              <span className="small fw-bold">{currentUser.fullName}</span>
+              <span
+                className="badge rounded-pill"
+                style={{ background: '#f3e8ff', color: '#6b21a8' }}
+              >
+                {currentUser.role === 'teacher'
+                  ? `Teacher (${currentUser.subject})`
+                  : currentUser.className}
+              </span>
+            </div>
+            <div className="d-flex gap-2">
               <button
                 type="button"
-                onClick={onOpenAuth}
-                className="btn btn-outline-light btn-lg fw-bold rounded-pill px-4"
+                onClick={() => shareLink(ws.title, ws.path)}
+                className="btn btn-outline-primary btn-sm rounded-pill px-3 py-0 fw-semibold"
               >
-                Student / Teacher Login
+                🔗 Share
               </button>
-            )}
+              <Link to="/" className="btn btn-light border btn-sm rounded-pill px-3 py-0 fw-semibold">
+                Home
+              </Link>
+            </div>
           </div>
         </div>
-      </header>
+        {React.createElement(WorksheetComponent, { currentUser })}
+      </div>
+    );
+  }
 
-      <main className="container py-5">
-        <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-          <div>
-            <h2 className="h4 fw-bold mb-1">📚 Available Interactive Worksheets</h2>
-            <p className="text-muted small mb-0">Select any worksheet below to start practicing immediately</p>
+  return (
+    <main className="container py-3" style={{ maxWidth: '880px' }}>
+      <SeoHead title={pageTitle} description={ws.description} path={ws.path} schema={schema} />
+
+      <nav aria-label="breadcrumb" className="d-flex justify-content-between align-items-center mb-3">
+        <Link to="/" className="btn btn-light border btn-sm rounded-pill px-3 fw-semibold">
+          ← All Worksheets
+        </Link>
+        <button
+          type="button"
+          onClick={() => shareLink(ws.title, ws.path)}
+          className="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold"
+        >
+          🔗 Share Worksheet
+        </button>
+      </nav>
+
+      <article className="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white">
+        <div className="kb-gradient-bg text-white p-3 p-md-4">
+          <div className="d-flex flex-wrap gap-2 mb-2">
+            <span className="badge bg-warning text-dark rounded-pill px-3">{ws.grade}</span>
+            <span className="badge bg-light text-dark rounded-pill px-3">{ws.type}</span>
           </div>
-          <span className="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">
-            {visibleWorksheets.length} Live {visibleWorksheets.length === 1 ? 'Worksheet' : 'Worksheets'}
-          </span>
+          <h1 className="h4 fw-bold mb-1">{ws.title}</h1>
+          <p className="mb-0 small opacity-75">{ws.subject}</p>
         </div>
 
-        <div className="row g-4">
-          {visibleWorksheets.map((ws) => (
-            <div className="col-md-6 col-lg-4" key={ws.id}>
-              <div className="card h-100 kb-ws-card shadow-sm bg-white">
-                <div className="card-body d-flex flex-column p-4">
-                  <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
-                    <span className="badge rounded-pill" style={{ background: '#f3e8ff', color: '#6b21a8' }}>
-                      {ws.grade}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => shareLink(ws.title, ws.path)}
-                      className="btn btn-sm btn-light rounded-pill px-2 py-1 small"
-                      title="Share Worksheet"
-                    >
-                      🔗 Share
-                    </button>
-                  </div>
+        <div className="p-3 p-md-4">
+          <p className="text-secondary small mb-3">{ws.description}</p>
 
-                  <h3 className="h5 fw-bold text-dark mb-1">{ws.title}</h3>
-                  <p className="small text-muted fw-semibold mb-2">{ws.subject}</p>
-                  <p className="small text-secondary flex-grow-1 mb-3">{ws.description}</p>
+          {ws.highlights.length > 0 && (
+            <div
+              className="p-3 rounded-4 mb-3"
+              style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}
+            >
+              <h2 className="h6 fw-bold mb-2" style={{ color: '#4c1d95' }}>
+                📚 Key Concepts &amp; Topics Covered
+              </h2>
+              <ul className="mb-0 small text-secondary ps-3">
+                {ws.highlights.map((item, idx) => (
+                  <li key={idx} className="mb-1">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-                  <div className="d-flex gap-2 mt-auto">
-                    <Link to={ws.path} className="btn kb-btn-primary w-100 text-center">
-                      Start Worksheet →
-                    </Link>
+          <div
+            className="p-3 rounded-4 text-center mb-3"
+            style={{ background: '#fdf2f8', border: '1.5px solid #fbcfe8' }}
+          >
+            <h2 className="h6 fw-bold mb-1" style={{ color: '#831843' }}>
+              Attempt Interactive Worksheet &amp; Check Live Score
+            </h2>
+            <p className="small text-muted mb-3">
+              Sign in with 1-Tap Google or Mobile Number to solve questions interactively and join
+              live classes.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowLoginBox(!showLoginBox)}
+              className="btn kb-btn-primary px-4"
+            >
+              {showLoginBox ? 'Hide Login Box ▲' : '🚀 Start Interactive Worksheet (Free Login) →'}
+            </button>
+          </div>
+
+          {showLoginBox && (
+            <div className="mt-3">
+              <AuthCard onClose={() => setShowLoginBox(false)} />
+            </div>
+          )}
+
+          {ws.questions.length > 0 && (
+            <section className="mt-4 pt-3 border-top">
+              <h2 className="h6 fw-bold mb-3" style={{ color: '#1e1b4b' }}>
+                Worksheet Questions Preview ({ws.questions.length} Questions)
+              </h2>
+              <div className="d-flex flex-column gap-2">
+                {ws.questions.map((item, idx) => (
+                  <div key={idx} className="p-3 border rounded-4 bg-light">
+                    <div className="fw-bold small mb-2">
+                      Q{idx + 1}. {item.q || item.question}
+                    </div>
+                    {Array.isArray(item.options) && (
+                      <div className="row g-2 small text-muted">
+                        {item.options.map((opt, oIdx) => (
+                          <div className="col-sm-6" key={oIdx}>
+                            ({String.fromCharCode(65 + oIdx)}) {opt}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </article>
+    </main>
+  );
+}
+
+function HomePage() {
+  const navigate = useNavigate();
+  const { currentUser, approvedTeachers, toggleFollowTeacher, logoutUser } = useAuth();
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Search & Class Filter States
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedGrade, setSelectedGrade] = useState('All');
+
+  const visibleWorksheets = WORKSHEETS.filter((ws) => !ws.hidden);
+
+  // Dynamically generate Class Filter buttons from available worksheets
+  const gradeOptions = [
+    'All',
+    ...Array.from(new Set(visibleWorksheets.map((ws) => ws.grade).filter(Boolean)))
+  ];
+
+  const filteredWorksheets = visibleWorksheets.filter((ws) => {
+    if (selectedGrade !== 'All' && ws.grade !== selectedGrade) return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+
+    const haystack = [ws.title, ws.subject, ws.grade, ws.topic, ws.type, ws.description]
+      .join(' ')
+      .toLowerCase();
+
+    return q
+      .split(/\s+/)
+      .map(normalizeSearchToken)
+      .every((token) => haystack.includes(token));
+  });
+
+  const homeSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'EducationalOrganization',
+    name: 'Knowledge Base',
+    url: SITE_URL,
+    logo: `${SITE_URL}/assets/icon-512.png`,
+    description:
+      'Interactive learning hub offering free NCERT & CBSE live worksheets, quizzes, and real-time classroom sessions for students worldwide.'
+  };
+
+  useEffect(() => {
+    const handler = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallClick = async () => {
+    setMenuOpen(false);
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === 'accepted') setInstallPrompt(null);
+  };
+
+  const handleNavTo = (path) => {
+    setMenuOpen(false);
+    navigate(path);
+  };
+
+  return (
+    <main className="container py-2 py-md-3" style={{ maxWidth: '880px' }}>
+      <SeoHead
+        title="Knowledge Base — Interactive Live Worksheets, NCERT Quizzes & Classes"
+        description="Practice free interactive Maths & Science worksheets, Class 6 to Class 10 NCERT MCQs, and live classroom quizzes on Knowledge Base."
+        path="/"
+        schema={homeSchema}
+      />
+
+      {/* Compact Single-Line Brand Header + Dropdown Menu */}
+      <header className="position-relative mb-3">
+        <div className="px-3 py-2 text-white rounded-4 shadow-sm kb-gradient-bg d-flex justify-content-between align-items-center gap-2">
+          <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
+            <img
+              src="/assets/icon-192.png"
+              alt="Knowledge Base"
+              width="36"
+              height="36"
+              className="rounded-3 border border-white flex-shrink-0"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+            <div style={{ minWidth: 0 }}>
+              <h1 className="fw-bold mb-0 text-truncate" style={{ fontSize: '1rem', lineHeight: 1.15 }}>
+                Knowledge Base
+              </h1>
+              <div className="opacity-75 text-truncate" style={{ fontSize: '11px', lineHeight: 1.2 }}>
+                Live Classes &amp; NCERT Worksheets ({visibleWorksheets.length})
               </div>
             </div>
-          ))}
+          </div>
+
+          <div className="d-flex align-items-center gap-2 flex-shrink-0">
+            {!currentUser ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setShowAuthModal(!showAuthModal);
+                }}
+                className="btn btn-warning btn-sm fw-bold rounded-pill px-3 py-1 shadow-sm"
+                style={{ fontSize: '0.78rem' }}
+              >
+                🔐 Login
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setShowProfile(!showProfile);
+                }}
+                className="btn btn-light btn-sm fw-bold d-flex align-items-center gap-1 rounded-pill px-2 py-1 shadow-sm"
+                style={{ fontSize: '0.78rem' }}
+              >
+                <img
+                  src={currentUser.photoURL || DEFAULT_AVATAR}
+                  alt={currentUser.fullName}
+                  width="22"
+                  height="22"
+                  className="rounded-circle object-fit-cover"
+                />
+                <span className="d-none d-sm-inline">{currentUser.fullName.split(' ')[0]}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              className="btn btn-outline-light btn-sm fw-bold rounded-pill px-2 px-sm-3 py-1"
+              style={{ fontSize: '0.8rem' }}
+            >
+              ☰ Menu {menuOpen ? '▲' : '▼'}
+            </button>
+          </div>
         </div>
-      </main>
-    </>
-  );
-}
 
-// WORKSHEET WRAPPER PAGE
-function WorksheetRoute({ ws }) {
-  const Component = ws.Component;
-  return (
-    <>
-      <SeoHead
-        title={`${ws.title} | Knowledge Base`}
-        description={ws.description}
-        path={ws.path}
-      />
-      <Component />
-    </>
-  );
-}
-
-// MAIN APP SHELL
-function AppContent() {
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [showProfileModal, setShowProfileModal] = useState(false);
-
-  return (
-    <div className="min-vh-100 d-flex flex-column bg-light">
-      <style>{BRAND_STYLES}</style>
-      <Navbar
-        onOpenAuth={() => setShowAuthModal(true)}
-        onOpenProfile={() => setShowProfileModal(true)}
-      />
-
-      <div className="flex-grow-1">
-        <Routes>
-          <Route path="/" element={<HomePage onOpenAuth={() => setShowAuthModal(true)} />} />
-          <Route path="/admin" element={<AdminPanel />} />
-          <Route path="/dream-project/*" element={<DreamProject />} />
-          {WORKSHEETS.map((ws) => (
-            <Route key={ws.id} path={ws.path} element={<WorksheetRoute ws={ws} />} />
-          ))}
-          <Route
-            path="*"
-            element={
-              <div className="container py-5 text-center">
-                <h2 className="fw-bold mb-2">404 — Page Not Found</h2>
-                <p className="text-muted mb-4">The page you are looking for does not exist.</p>
-                <Link to="/" className="btn kb-btn-primary px-4">← Back to Home</Link>
-              </div>
-            }
+        {/* Click-Outside Backdrop */}
+        {menuOpen && (
+          <div
+            onClick={() => setMenuOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1040,
+              background: 'rgba(15, 23, 42, 0.18)'
+            }}
           />
-        </Routes>
-      </div>
+        )}
 
-      <footer className="bg-white border-top py-3 mt-5">
-        <div className="container d-flex justify-content-between align-items-center flex-wrap gap-2 small text-muted">
-          <span>© {new Date().getFullYear()} Knowledge Base Coaching Centre</span>
-          <div className="d-flex gap-3">
-            <Link to="/" className="text-decoration-none text-muted">Home</Link>
-            <Link to="/dream-project" className="text-decoration-none text-muted">Dream Project</Link>
-            <Link to="/admin" className="text-decoration-none text-muted">Admin</Link>
+        {/* Dropdown Menu */}
+        {menuOpen && (
+          <div
+            className="card border-0 shadow-lg rounded-4 p-2 bg-white position-absolute end-0 mt-2"
+            style={{ width: '100%', maxWidth: '270px', zIndex: 1050 }}
+          >
+            <div
+              className="px-2 py-1 text-uppercase fw-bold text-muted"
+              style={{ fontSize: '10px', letterSpacing: '0.5px' }}
+            >
+              Quick Menu
+            </div>
+
+            <div className="d-flex flex-column gap-1 my-1">
+              <button
+                type="button"
+                onClick={() => handleNavTo('/dream-project')}
+                className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
+              >
+                <span>🚀</span>
+                <div>
+                  <div style={{ fontSize: '0.85rem', lineHeight: 1.15 }}>Dream Project</div>
+                  <div className="text-muted" style={{ fontSize: '10.5px', fontWeight: 400 }}>
+                    Open Library, Creator &amp; Live Room
+                  </div>
+                </div>
+              </button>
+
+              {installPrompt && (
+                <button
+                  type="button"
+                  onClick={handleInstallClick}
+                  className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
+                >
+                  <span>📲</span>
+                  <span>Install Android App</span>
+                </button>
+              )}
+
+              {currentUser ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setShowProfile(true);
+                  }}
+                  className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
+                >
+                  <span>👤</span>
+                  <span>My Profile &amp; Teachers</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setShowAuthModal(true);
+                  }}
+                  className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
+                >
+                  <span>🔐</span>
+                  <span>Student / Teacher Login</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => handleNavTo('/admin')}
+                className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
+              >
+                <span>⚙️</span>
+                <span>Admin Control Panel</span>
+              </button>
+            </div>
+
+            {currentUser && (
+              <>
+                <hr className="my-1" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    logoutUser();
+                  }}
+                  className="btn btn-outline-danger btn-sm rounded-pill w-100 mt-1 fw-semibold"
+                  style={{ fontSize: '0.78rem' }}
+                >
+                  Logout
+                </button>
+              </>
+            )}
           </div>
+        )}
+      </header>
+
+      {/* Inline Login / Sign-Up Card */}
+      {!currentUser && showAuthModal && (
+        <div className="mb-3">
+          <AuthCard
+            onSuccess={() => setShowAuthModal(false)}
+            onClose={() => setShowAuthModal(false)}
+          />
         </div>
+      )}
+
+      {/* User Profile & Follow Teachers Panel */}
+      {currentUser && showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
+
+      {/* Compact Search Bar + Class Filter Pills */}
+      <section className="card border-0 shadow-sm rounded-4 p-3 mb-3 bg-white">
+        <div className="position-relative mb-2">
+          <input
+            type="text"
+            className="form-control form-control-sm rounded-pill ps-3 pe-5 bg-light border"
+            placeholder="🔍 Search worksheet by class, subject, chapter (e.g. 10th maths, living)..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{ height: '38px' }}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="btn btn-link btn-sm text-muted position-absolute top-50 end-0 translate-middle-y text-decoration-none pe-3"
+              aria-label="Clear search"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
+        <div className="d-flex align-items-center justify-content-between gap-2">
+          <div className="kb-pill-scroll">
+            {gradeOptions.map((grade) => {
+              const isSelected = selectedGrade === grade;
+              return (
+                <button
+                  key={grade}
+                  type="button"
+                  onClick={() => setSelectedGrade(grade)}
+                  className={`btn btn-sm rounded-pill px-3 py-1 flex-shrink-0 ${
+                    isSelected ? 'btn-dark fw-bold' : 'btn-light border text-secondary'
+                  }`}
+                  style={{ fontSize: '12px' }}
+                >
+                  {grade}
+                </button>
+              );
+            })}
+          </div>
+          <span
+            className="badge rounded-pill text-bg-light border text-secondary flex-shrink-0"
+            style={{ fontSize: '11px' }}
+          >
+            {filteredWorksheets.length} found
+          </span>
+        </div>
+      </section>
+
+      {/* Available Interactive Worksheets */}
+      <section aria-labelledby="ws-heading">
+        <div className="d-flex justify-content-between align-items-center mb-2 px-1">
+          <h2 id="ws-heading" className="h6 fw-bold mb-0" style={{ color: '#1e1b4b' }}>
+            📚 Interactive Worksheets
+          </h2>
+          {(searchQuery || selectedGrade !== 'All') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedGrade('All');
+              }}
+              className="btn btn-link btn-sm p-0 text-decoration-none fw-semibold"
+              style={{ fontSize: '12px', color: '#be185d' }}
+            >
+              Reset Filters
+            </button>
+          )}
+        </div>
+
+        {filteredWorksheets.length === 0 ? (
+          <div className="card border-0 shadow-sm rounded-4 p-4 text-center bg-white mb-4">
+            <div className="fs-2 mb-1">🔎</div>
+            <h6 className="fw-bold mb-1">No matching worksheets found</h6>
+            <p className="small text-muted mb-2">
+              Try a different keyword or switch back to <strong>All</strong> classes.
+            </p>
+            <div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedGrade('All');
+                }}
+                className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold"
+              >
+                Show All Worksheets
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="row g-3 mb-4">
+            {filteredWorksheets.map((ws) => (
+              <div className="col-md-6" key={ws.id}>
+                <article className="card kb-ws-card shadow-sm h-100 p-3 bg-white">
+                  <div className="card-body p-1 d-flex flex-column justify-content-between">
+                    <div>
+                      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <div className="d-flex flex-wrap gap-1">
+                          <span
+                            className="badge rounded-pill px-2 py-1"
+                            style={{ background: '#f3e8ff', color: '#6b21a8', fontSize: '11px' }}
+                          >
+                            {ws.grade}
+                          </span>
+                          <span
+                            className="badge rounded-pill bg-light text-secondary border px-2 py-1"
+                            style={{ fontSize: '10.5px' }}
+                          >
+                            {ws.type}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => shareLink(ws.title, ws.path)}
+                          className="btn btn-link btn-sm text-muted p-0 text-decoration-none flex-shrink-0"
+                          title="Share Worksheet Link"
+                          style={{ fontSize: '12px' }}
+                        >
+                          🔗 Share
+                        </button>
+                      </div>
+                      <h3 className="h6 fw-bold text-dark mb-1">{ws.title}</h3>
+                      <p className="text-muted mb-1" style={{ fontSize: '12px' }}>
+                        {ws.subject}
+                      </p>
+                      <p className="text-secondary mb-0" style={{ fontSize: '12.5px' }}>
+                        {ws.description}
+                      </p>
+                    </div>
+                    <Link to={ws.path} className="btn kb-btn-primary btn-sm w-100 mt-3 py-2">
+                      Open Worksheet →
+                    </Link>
+                  </div>
+                </article>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Approved Teachers Directory */}
+      {approvedTeachers.length > 0 && (
+        <section className="card border-0 shadow-sm rounded-4 p-3 p-md-4 mb-3 bg-white">
+          <h2 className="h6 fw-bold mb-3" style={{ color: '#1e1b4b' }}>
+            👨‍🏫 Our Faculty &amp; Teachers
+          </h2>
+          <div className="row g-2">
+            {approvedTeachers.map((t) => {
+              const isFollowing = Boolean(currentUser?.following && currentUser.following[t.id]);
+              const fCount = t.followers ? Object.keys(t.followers).length : 0;
+              return (
+                <div className="col-md-6" key={t.id}>
+                  <div className="p-2 px-3 border rounded-4 d-flex justify-content-between align-items-center bg-light">
+                    <div className="d-flex align-items-center gap-2">
+                      <img
+                        src={t.photoURL || DEFAULT_AVATAR}
+                        alt={t.fullName}
+                        width="40"
+                        height="40"
+                        className="rounded-circle object-fit-cover border"
+                      />
+                      <div>
+                        <div className="fw-bold small">{t.fullName}</div>
+                        <div className="text-muted" style={{ fontSize: '11.5px' }}>
+                          {t.subject || 'Teacher'} • {fCount} Followers
+                        </div>
+                      </div>
+                    </div>
+                    {currentUser ? (
+                      currentUser.id !== t.id && (
+                        <button
+                          type="button"
+                          onClick={() => toggleFollowTeacher(t.id)}
+                          className={`btn btn-sm fw-bold rounded-pill px-3 ${
+                            isFollowing ? 'btn-outline-secondary' : 'kb-btn-primary py-1'
+                          }`}
+                        >
+                          {isFollowing ? 'Following ✓' : '+ Follow'}
+                        </button>
+                      )
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setShowAuthModal(true)}
+                        className="btn btn-outline-dark btn-sm rounded-pill px-3"
+                      >
+                        Login to Follow
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Compact Footer */}
+      <footer className="text-center py-2">
+        <span className="text-muted small">© 2026 Knowledge Base • </span>
+        <Link to="/admin" className="text-muted small text-decoration-none">
+          Admin Panel
+        </Link>
       </footer>
-
-      {showAuthModal && (
-        <div
-          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3 overflow-auto"
-          style={{ background: 'rgba(15, 23, 42, 0.6)', zIndex: 1055 }}
-        >
-          <div className="w-100" style={{ maxWidth: '460px' }}>
-            <AuthCard
-              onSuccess={() => setShowAuthModal(false)}
-              onClose={() => setShowAuthModal(false)}
-            />
-          </div>
-        </div>
-      )}
-
-      {showProfileModal && (
-        <ProfileModal onClose={() => setShowProfileModal(false)} />
-      )}
-    </div>
+    </main>
   );
 }
 
 export default function App() {
   return (
     <AuthProvider>
+      <style>{BRAND_STYLES}</style>
       <BrowserRouter>
-        <AppContent />
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/admin" element={<AdminPanel />} />
+          <Route path="/dream-project/*" element={<DreamProject />} />
+          {WORKSHEETS.map((ws) => (
+            <Route key={ws.id} path={ws.path} element={<WorksheetPage ws={ws} />} />
+          ))}
+        </Routes>
       </BrowserRouter>
     </AuthProvider>
   );
