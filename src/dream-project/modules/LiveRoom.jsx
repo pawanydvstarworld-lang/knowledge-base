@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ref, onValue } from 'firebase/database';
+import { db } from '../../firebase';
 import {
   createLiveRoom,
   updateLiveRoomStream,
@@ -16,12 +18,14 @@ import {
   preloadAllSounds
 } from '../services/assetManager';
 
-// Safe 3D Asset image component with automatic emoji fallback
 function SafeAssetImg({ src, alt, fallback, width, height, className = '', style = {} }) {
   const [failed, setFailed] = useState(false);
   if (failed || !src) {
     return (
-      <span className={className} style={{ fontSize: `${Math.max(16, Math.round((width || 24) * 0.72))}px`, lineHeight: 1, ...style }}>
+      <span
+        className={className}
+        style={{ fontSize: `${Math.max(16, Math.round((width || 24) * 0.72))}px`, lineHeight: 1, ...style }}
+      >
         {fallback}
       </span>
     );
@@ -39,7 +43,6 @@ function SafeAssetImg({ src, alt, fallback, width, height, className = '', style
   );
 }
 
-// Rank #1, #2, #3 Medal Icon helper
 function RankMedal({ rank, size = 28 }) {
   if (rank === 1) {
     return <SafeAssetImg src={ASSET_PATHS.images.medalGold} alt="Gold #1" fallback="🥇" width={size} height={size} />;
@@ -53,7 +56,6 @@ function RankMedal({ rank, size = 28 }) {
   return <strong className="me-1">#{rank}</strong>;
 }
 
-// YouTube ke har format (watch, youtu.be, live, shorts) se Video ID nikalne ka helper
 function extractYouTubeId(input = '') {
   const trimmed = String(input).trim();
   if (!trimmed) return '';
@@ -87,19 +89,84 @@ const SAMPLE_DEMO_QUESTIONS = [
   }
 ];
 
+function RoomDropdown({ rooms, selectedId, onSelect, placeholder = 'Select Live Room' }) {
+  const [open, setOpen] = useState(false);
+  const currentRoom = rooms.find((r) => r.id === selectedId) || null;
+
+  return (
+    <div className="position-relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="btn btn-light border rounded-3 w-100 px-3 py-2 d-flex justify-content-between align-items-center text-start"
+        style={{ fontSize: '0.84rem' }}
+      >
+        <span className="text-truncate fw-semibold">
+          {currentRoom
+            ? `🔴 ${currentRoom.meta?.title || 'Live Room'} (${currentRoom.state?.status || 'waiting'})`
+            : placeholder}
+        </span>
+        <span className="ms-2 flex-shrink-0" style={{ fontSize: '10px' }}>
+          {open ? '▲' : '▼'}
+        </span>
+      </button>
+
+      {open && (
+        <div
+          className="card border-0 shadow-lg rounded-3 p-1 bg-white position-absolute start-0 end-0 mt-1"
+          style={{ zIndex: 1060, maxHeight: '240px', overflowY: 'auto' }}
+        >
+          {rooms.length === 0 ? (
+            <div className="px-3 py-2 small text-muted">No live rooms available</div>
+          ) : (
+            rooms.map((r) => {
+              const active = r.id === selectedId;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => {
+                    onSelect(r.id);
+                    setOpen(false);
+                  }}
+                  className={`btn btn-sm text-start rounded-2 px-3 py-2 d-flex justify-content-between align-items-center ${
+                    active ? 'btn-primary fw-bold' : 'btn-light text-dark'
+                  }`}
+                >
+                  <span className="text-truncate me-2">
+                    {r.meta?.title || 'Live Quiz Session'}
+                  </span>
+                  <span
+                    className={`badge rounded-pill flex-shrink-0 ${
+                      active ? 'bg-light text-primary' : 'bg-secondary-subtle text-dark'
+                    }`}
+                    style={{ fontSize: '10px' }}
+                  >
+                    {r.state?.status || 'waiting'}
+                  </span>
+                </button>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function LiveRoom({ currentUser, initialRoomId = '' }) {
   const [roomId, setRoomId] = useState(initialRoomId);
   const [joinInput, setJoinInput] = useState(initialRoomId);
   const [roomData, setRoomData] = useState(null);
+  const [availableRooms, setAvailableRooms] = useState([]);
+  const [dropdownRoomId, setDropdownRoomId] = useState(initialRoomId);
 
-  // Teacher Setup Form States
   const [roomTitle, setRoomTitle] = useState('Class 10 Science: Light Mega Live Quiz ⚡');
   const [youtubeInput, setYoutubeInput] = useState('');
   const [delaySyncSec, setDelaySyncSec] = useState(3);
   const [creating, setCreating] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
 
-  // Live Player, Sound & Student Answer States
   const [isMuted, setIsMuted] = useState(true);
   const [sfxMuted, setSfxMuted] = useState(() => isSfxMuted());
   const [soundReady, setSoundReady] = useState(false);
@@ -111,15 +178,33 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
   const [nowTick, setNowTick] = useState(Date.now());
   const [actionError, setActionError] = useState('');
 
-  // Refs to detect live state transitions for sound effects
   const prevStatusRef = useRef('');
   const prevQIndexRef = useRef(-1);
   const prevRevealedRef = useRef(false);
 
-  // Preload all .wav files as soon as LiveRoom mounts
   useEffect(() => {
     preloadAllSounds();
   }, []);
+
+  useEffect(() => {
+    const roomsRef = ref(db, 'dreamProject/liveRooms');
+    const unsub = onValue(roomsRef, (snap) => {
+      const raw = snap.val() || {};
+      const list = Object.entries(raw)
+        .map(([id, val]) => ({ id, ...(val || {}) }))
+        .filter((r) => r.state?.status !== 'ended')
+        .sort((a, b) => (b.meta?.createdAt || 0) - (a.meta?.createdAt || 0));
+      setAvailableRooms(list);
+      if (list.length > 0) {
+        setDropdownRoomId((prev) => {
+          if (roomId && list.some((r) => r.id === roomId)) return roomId;
+          if (prev && list.some((r) => r.id === prev)) return prev;
+          return list[0].id;
+        });
+      }
+    });
+    return () => unsub();
+  }, [roomId]);
 
   const handleEnableStudentSound = () => {
     unlockAudio();
@@ -151,7 +236,6 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
     playSound('correct');
   };
 
-  // Room real-time subscription
   useEffect(() => {
     if (!roomId) {
       setRoomData(null);
@@ -172,7 +256,6 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
   const questionActivatedAt = roomData?.state?.questionActivatedAt;
   const streamDelay = Number(roomData?.meta?.delaySyncSec || 0);
 
-  // Play live audio cues on Question Push, Reveal & Session End
   useEffect(() => {
     if (!roomData) return;
 
@@ -196,7 +279,6 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
     prevRevealedRef.current = isRevealed;
   }, [roomData, roomStatus, currentQIndex, isRevealed]);
 
-  // Question change hone par student ka purana selection reset karna aur Delay Sync chalana
   useEffect(() => {
     setSelectedOpt(null);
     setAnswerResult(null);
@@ -218,7 +300,6 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
     return () => clearInterval(timer);
   }, [currentQIndex, questionActivatedAt, streamDelay]);
 
-  // Live elapsed timer tick
   useEffect(() => {
     if (roomData?.state?.status !== 'active') return;
     const t = setInterval(() => setNowTick(Date.now()), 200);
@@ -244,6 +325,7 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
       });
       playSound('questionPop');
       setRoomId(newId);
+      setDropdownRoomId(newId);
     } catch (err) {
       setActionError(err.message || 'Failed to create Live Room.');
     } finally {
@@ -259,6 +341,18 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
     if (clean) {
       playSound('questionPop');
       setRoomId(clean);
+      setDropdownRoomId(clean);
+    }
+  };
+
+  const handleSelectFromDropdown = (targetId) => {
+    setDropdownRoomId(targetId);
+    setJoinInput(targetId);
+    if (targetId) {
+      unlockAudio();
+      setSoundReady(true);
+      playSound('questionPop');
+      setRoomId(targetId);
     }
   };
 
@@ -320,9 +414,6 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
     }
   };
 
-  // =========================================================
-  // LOBBY VIEW (Create Room OR Join Existing Room)
-  // =========================================================
   if (!roomId || !roomData) {
     return (
       <div className="row g-3">
@@ -438,10 +529,21 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
                 />
               </div>
               <h6 className="fw-bold mb-2 text-center">🎓 Join an Active Live Room</h6>
-              <p className="small text-muted mb-3 text-center">
-                Paste a Room ID shared by your Teacher to join the live Fastest-Finger battle.
-              </p>
+
+              <div className="mb-3">
+                <label className="form-label small fw-bold">
+                  Live Rooms ({availableRooms.length})
+                </label>
+                <RoomDropdown
+                  rooms={availableRooms}
+                  selectedId={dropdownRoomId}
+                  onSelect={handleSelectFromDropdown}
+                  placeholder="Choose an Active Live Room"
+                />
+              </div>
+
               <form onSubmit={handleJoinById}>
+                <label className="form-label small fw-bold">Or Enter Room ID</label>
                 <div className="mb-3">
                   <input
                     type="text"
@@ -463,9 +565,6 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
     );
   }
 
-  // =========================================================
-  // ACTIVE LIVE ROOM VIEW (HOST + STUDENT SYNCHRONIZED)
-  // =========================================================
   const isHost = currentUser?.uid && roomData.meta?.hostId === currentUser.uid;
   const questions = roomData.questions || [];
   const activeQ = questions[currentQIndex];
@@ -488,7 +587,6 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
 
   return (
     <div className="pb-5">
-      {/* Top Room Header Bar */}
       <div className="card border-0 shadow-sm rounded-4 p-3 mb-3 bg-white">
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
@@ -509,7 +607,17 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
             </div>
           </div>
 
-          <div className="d-flex flex-wrap gap-2">
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            {availableRooms.length > 0 && (
+              <div style={{ minWidth: '190px' }}>
+                <RoomDropdown
+                  rooms={availableRooms}
+                  selectedId={roomId}
+                  onSelect={handleSelectFromDropdown}
+                  placeholder="Switch Room"
+                />
+              </div>
+            )}
             <button
               type="button"
               onClick={handleToggleSfx}
@@ -538,7 +646,6 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
         </div>
       </div>
 
-      {/* Student 1-Tap Mobile Audio Unlock Banner */}
       {!isHost && !soundReady && !sfxMuted && (
         <div className="alert alert-info border-0 shadow-sm rounded-4 py-2 px-3 mb-3 d-flex justify-content-between align-items-center gap-2">
           <span className="small fw-semibold">
@@ -554,7 +661,6 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
         </div>
       )}
 
-      {/* Individual Student Live Rank & Current Topper HUD */}
       <div
         className="card border-0 shadow-sm rounded-4 p-3 mb-3 text-white"
         style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0d9488 100%)' }}
@@ -595,9 +701,7 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
         </div>
       </div>
 
-      {/* Main Split View (Desktop Side-by-Side / Mobile Responsive) */}
       <div className="row g-3">
-        {/* Video Panel (Desktop Split View) */}
         {showVideo && (
           <div className="col-lg-5">
             <div className="card border-0 shadow-sm rounded-4 overflow-hidden bg-dark text-white">
@@ -636,9 +740,7 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
           </div>
         )}
 
-        {/* Interactive Question & Host Control Panel */}
         <div className={showVideo ? 'col-lg-7' : 'col-lg-8'}>
-          {/* Host Control Bar (Visible only to Room Creator/Host) */}
           {isHost && (
             <div className="card border-primary border-2 shadow-sm rounded-4 p-3 mb-3 bg-primary-subtle">
               <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
@@ -703,7 +805,6 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
                 </div>
               </div>
 
-              {/* Live YouTube URL & Delay Sync Adjuster */}
               <div className="row g-2 align-items-center mt-1">
                 <div className="col-md-7">
                   <input
@@ -739,7 +840,6 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
             </div>
           )}
 
-          {/* Question Card */}
           <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
             {!currentUser?.uid && (
               <div className="alert alert-warning d-flex justify-content-between align-items-center rounded-3 mb-3">
@@ -917,7 +1017,6 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
           </div>
         </div>
 
-        {/* Live Leaderboard & Fastest-Finger Spotlight */}
         <div className={showVideo ? 'col-12' : 'col-lg-4'}>
           <div className="card border-0 shadow-sm rounded-4 p-3 bg-white">
             <h6 className="fw-bold mb-2 d-flex align-items-center gap-1">
