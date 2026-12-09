@@ -1,16 +1,65 @@
-// StudySpace.jsx — Student Study Space (1–5 Academic Stars + 3-Way My Learning + Routine + Live Rooms)
+// StudySpace.jsx — Student Study Space (3D Star Progress + Active Live Rooms Dropdown + 3-Way Learning)
 import React, { useState, useEffect, useMemo } from 'react';
 import { ref, onValue, update, push, set } from 'firebase/database';
 import { db } from '../../firebase';
 import { unlockMentorTier } from '../services/dreamBackend';
+import { ASSET_PATHS } from '../services/assetManager';
 
-function formatStarDisplay(rating = 0) {
+function SafeAssetImg({ src, alt, fallback, width = 24, height = 24, className = '', style = {} }) {
+  const [failed, setFailed] = useState(false);
+  if (failed || !src) {
+    return (
+      <span
+        className={className}
+        style={{ fontSize: `${Math.max(15, Math.round((width || 24) * 0.72))}px`, lineHeight: 1, ...style }}
+      >
+        {fallback}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      onError={() => setFailed(true)}
+      className={className}
+      style={{ objectFit: 'contain', ...style }}
+    />
+  );
+}
+
+function StarRatingRow({ rating = 0, size = 20 }) {
   const num = Number(rating) || 0;
   const clamped = Math.max(0, Math.min(5, Math.round(num * 2) / 2));
-  const full = Math.floor(clamped);
-  const half = clamped % 1 >= 0.5 ? 1 : 0;
-  const empty = Math.max(0, 5 - full - half);
-  return `${'★'.repeat(full)}${half ? '⯨' : ''}${'☆'.repeat(empty)} (${clamped.toFixed(1)}/5)`;
+  const slots = [1, 2, 3, 4, 5].map((pos) => {
+    if (clamped >= pos) {
+      return { key: pos, src: ASSET_PATHS.images.starFull, fallback: '★', alt: 'Full Star' };
+    }
+    if (clamped >= pos - 0.5) {
+      return { key: pos, src: ASSET_PATHS.images.starHalf, fallback: '⯨', alt: 'Half Star' };
+    }
+    return { key: pos, src: ASSET_PATHS.images.starEmpty, fallback: '☆', alt: 'Empty Star' };
+  });
+
+  return (
+    <span className="d-inline-flex align-items-center gap-1">
+      {slots.map((s) => (
+        <SafeAssetImg
+          key={s.key}
+          src={s.src}
+          alt={s.alt}
+          fallback={s.fallback}
+          width={size}
+          height={size}
+        />
+      ))}
+      <span className="ms-1 fw-bold text-dark" style={{ fontSize: '0.85rem' }}>
+        {clamped.toFixed(1)}/5
+      </span>
+    </span>
+  );
 }
 
 export default function StudySpace({
@@ -25,6 +74,7 @@ export default function StudySpace({
   const [contentMap, setContentMap] = useState({});
   const [coursesList, setCoursesList] = useState([]);
   const [liveRoomsList, setLiveRoomsList] = useState([]);
+  const [selectedLiveRoomId, setSelectedLiveRoomId] = useState('');
   const [activeTab, setActiveTab] = useState('saved');
   const [newRoutineTitle, setNewRoutineTitle] = useState('');
   const [newRoutineTime, setNewRoutineTime] = useState('18:00');
@@ -32,7 +82,6 @@ export default function StudySpace({
   const [mentorBusy, setMentorBusy] = useState(false);
   const [mentorDismissed, setMentorDismissed] = useState(false);
 
-  // Subscribe to student progress & saved/assigned/routine data
   useEffect(() => {
     if (!uid) {
       setProgressData(null);
@@ -45,7 +94,6 @@ export default function StudySpace({
     return () => unsub();
   }, [uid]);
 
-  // Subscribe to content library for resolving saved/assigned items
   useEffect(() => {
     const contentRef = ref(db, 'dreamProject/content');
     const unsub = onValue(contentRef, (snap) => {
@@ -54,7 +102,6 @@ export default function StudySpace({
     return () => unsub();
   }, []);
 
-  // Subscribe to courses for joined batches & assigned tasks
   useEffect(() => {
     const coursesRef = ref(db, 'dreamProject/courses');
     const unsub = onValue(coursesRef, (snap) => {
@@ -65,7 +112,6 @@ export default function StudySpace({
     return () => unsub();
   }, []);
 
-  // Subscribe to active live rooms
   useEffect(() => {
     const roomsRef = ref(db, 'dreamProject/liveRooms');
     const unsub = onValue(roomsRef, (snap) => {
@@ -74,6 +120,13 @@ export default function StudySpace({
         .map(([id, val]) => ({ id, ...(val || {}) }))
         .filter((r) => r.state?.status && r.state.status !== 'ended');
       setLiveRoomsList(list);
+      if (list.length > 0) {
+        setSelectedLiveRoomId((prev) =>
+          list.some((item) => item.id === prev) ? prev : list[0].id
+        );
+      } else {
+        setSelectedLiveRoomId('');
+      }
     });
     return () => unsub();
   }, []);
@@ -83,7 +136,6 @@ export default function StudySpace({
   const categoryStars = stars.byCategory || {};
   const attemptsMap = progressData?.attempts || {};
 
-  // 1. Saved Bookmarks
   const savedItems = useMemo(() => {
     const savedObj = progressData?.myLearning?.saved || {};
     return Object.entries(savedObj)
@@ -101,13 +153,11 @@ export default function StudySpace({
       });
   }, [progressData, contentMap]);
 
-  // 2. Joined Courses
   const joinedCourses = useMemo(() => {
     if (!uid) return [];
     return coursesList.filter((c) => Boolean(c.roster?.[uid]));
   }, [coursesList, uid]);
 
-  // 3. Teacher Assigned Learning from joined courses or userProgress
   const assignedItems = useMemo(() => {
     const list = [];
     joinedCourses.forEach((course) => {
@@ -140,7 +190,6 @@ export default function StudySpace({
     return list;
   }, [joinedCourses, contentMap, progressData, uid]);
 
-  // Routine Manager (ON/OFF preserves items)
   const routineEnabled = Boolean(progressData?.routineEnabled);
   const routineItems = useMemo(() => {
     const raw = progressData?.myLearning?.routine || {};
@@ -206,13 +255,25 @@ export default function StudySpace({
   if (!uid) {
     return (
       <div className="card border-0 shadow-sm rounded-4 p-4 bg-white text-center">
-        <h5 className="fw-bold mb-2">📚 Student Study Space</h5>
+        <div className="mb-2">
+          <SafeAssetImg
+            src={ASSET_PATHS.images.studyDashboard}
+            alt="Student Study Space"
+            fallback="📚"
+            width={110}
+            height={110}
+          />
+        </div>
+        <h5 className="fw-bold mb-2">Student Study Space</h5>
         <p className="text-muted small mb-0">
           Sign in with your account to view your 1–5 Academic Stars, Saved/Assigned Learning, Routine, and Live Rooms.
         </p>
       </div>
     );
   }
+
+  const chosenRoom =
+    liveRoomsList.find((r) => r.id === selectedLiveRoomId) || liveRoomsList[0] || null;
 
   return (
     <div className="d-flex flex-column gap-3">
@@ -228,91 +289,102 @@ export default function StudySpace({
         </div>
       )}
 
-      {/* 1–5 Academic Star Dashboard */}
+      {/* 3D Academic Star Dashboard */}
       <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
-        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-          <div>
-            <span className="badge bg-primary-subtle text-primary rounded-pill px-3 mb-1">
-              Student Study Space
-            </span>
-            <h5 className="fw-bold mb-0">
-              Welcome, {currentUser.name || 'Learner'}
-            </h5>
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+          <div className="d-flex align-items-center gap-3">
+            <SafeAssetImg
+              src={ASSET_PATHS.images.studyDashboard}
+              alt="Study Base"
+              fallback="🎓"
+              width={64}
+              height={64}
+              className="rounded-3 flex-shrink-0"
+            />
+            <div>
+              <span className="badge bg-primary-subtle text-primary rounded-pill px-3 mb-1">
+                Student Study Space
+              </span>
+              <h5 className="fw-bold mb-0">
+                Welcome, {currentUser.name || 'Learner'}
+              </h5>
+            </div>
           </div>
-          <div className="text-end">
-            <div className="small text-muted fw-semibold">Overall Academic Star</div>
-            <div className="fw-bold text-warning fs-6">{formatStarDisplay(overallStar)}</div>
+          <div className="text-md-end">
+            <div className="small text-muted fw-semibold mb-1">Overall Academic Star</div>
+            <StarRatingRow rating={overallStar} size={22} />
           </div>
         </div>
 
         <div className="row g-2">
           <div className="col-4">
             <div className="p-2 rounded-3 bg-light border text-center">
-              <div className="small text-muted">Quiz</div>
-              <div className="fw-bold small text-dark">
-                {(Number(categoryStars.quiz || 0)).toFixed(1)} ★
-              </div>
+              <div className="small text-muted mb-1">Quiz</div>
+              <StarRatingRow rating={categoryStars.quiz || 0} size={15} />
             </div>
           </div>
           <div className="col-4">
             <div className="p-2 rounded-3 bg-light border text-center">
-              <div className="small text-muted">Worksheet</div>
-              <div className="fw-bold small text-dark">
-                {(Number(categoryStars.worksheet || 0)).toFixed(1)} ★
-              </div>
+              <div className="small text-muted mb-1">Worksheet</div>
+              <StarRatingRow rating={categoryStars.worksheet || 0} size={15} />
             </div>
           </div>
           <div className="col-4">
             <div className="p-2 rounded-3 bg-light border text-center">
-              <div className="small text-muted">Mock Test</div>
-              <div className="fw-bold small text-dark">
-                {(Number(categoryStars.mock || 0)).toFixed(1)} ★
-              </div>
+              <div className="small text-muted mb-1">Mock Test</div>
+              <StarRatingRow rating={categoryStars.mock || 0} size={15} />
             </div>
           </div>
         </div>
       </div>
 
-      {/* Active Live Rooms Feed */}
+      {/* Active Live Rooms Dropdown Selector */}
       <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
         <div className="d-flex justify-content-between align-items-center mb-2">
-          <h6 className="fw-bold mb-0">🔴 Active Live Rooms ({liveRoomsList.length})</h6>
+          <h6 className="fw-bold mb-0 d-flex align-items-center gap-2">
+            <SafeAssetImg
+              src={ASSET_PATHS.images.fastestBolt}
+              alt="Live Rooms"
+              fallback="🔴"
+              width={22}
+              height={22}
+            />
+            <span>Active Live Rooms ({liveRoomsList.length})</span>
+          </h6>
           <span className="badge bg-danger-subtle text-danger rounded-pill">Live</span>
         </div>
+
         {liveRoomsList.length === 0 ? (
           <p className="small text-muted mb-0">
             No live rooms are currently active. Check back during scheduled sessions or explore Open Library.
           </p>
         ) : (
-          <div className="d-flex flex-column gap-2">
-            {liveRoomsList.map((room) => {
-              const isOpen = (room.meta?.accessMode || 'open') === 'open';
-              return (
-                <div
-                  key={room.id}
-                  className="d-flex justify-content-between align-items-center p-2 rounded-3 border bg-light"
-                >
-                  <div>
-                    <div className="fw-semibold small">{room.meta?.title || 'Live Quiz Session'}</div>
-                    <div className="text-muted" style={{ fontSize: '12px' }}>
-                      {isOpen ? 'Open Room' : 'Course Room'} • Status: {room.state?.status || 'waiting'}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-danger rounded-pill px-3 fw-bold"
-                    onClick={() => onLaunchLiveRoom && onLaunchLiveRoom(room.id)}
-                  >
-                    JOIN
-                  </button>
-                </div>
-              );
-            })}
+          <div className="d-flex flex-column flex-sm-row gap-2 align-items-stretch align-items-sm-center">
+            <select
+              className="form-select form-select-sm rounded-3 flex-grow-1"
+              aria-label="Select an active live room"
+              value={selectedLiveRoomId}
+              onChange={(e) => setSelectedLiveRoomId(e.target.value)}
+            >
+              {liveRoomsList.map((room) => (
+                <option key={room.id} value={room.id}>
+                  {room.meta?.title || 'Live Quiz Session'} — ({room.state?.status || 'waiting'})
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={!chosenRoom}
+              onClick={() => chosenRoom && onLaunchLiveRoom && onLaunchLiveRoom(chosenRoom.id)}
+              className="btn btn-sm btn-danger rounded-pill px-4 fw-bold flex-shrink-0"
+            >
+              JOIN ROOM
+            </button>
           </div>
         )}
       </div>
 
-      {/* 3-Way My Learning (Saved Bookmarks / Assigned Learning / Joined Courses) */}
+      {/* 3-Way My Learning */}
       <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
         <div className="d-flex flex-wrap gap-2 mb-3">
           <button
@@ -475,9 +547,7 @@ export default function StudySpace({
                         Attempts: {rec.attemptCount || 1} • Best: {rec.bestPercent ?? rec.bestScore ?? 0}%
                       </div>
                     </div>
-                    <span className="badge bg-primary-subtle text-primary rounded-pill">
-                      {(Number(rec.stars || 0)).toFixed(1)} ★
-                    </span>
+                    <StarRatingRow rating={rec.stars || 0} size={15} />
                   </div>
                 ))}
               </div>
