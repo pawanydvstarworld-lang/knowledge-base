@@ -8,12 +8,50 @@ import {
   loginWithDreamGoogle
 } from '../services/dreamBackend';
 import {
+  ASSET_PATHS,
   playSound,
   isSfxMuted,
   toggleSfxMute,
   unlockAudio,
   preloadAllSounds
 } from '../services/assetManager';
+
+// Safe 3D Asset image component with automatic emoji fallback
+function SafeAssetImg({ src, alt, fallback, width, height, className = '', style = {} }) {
+  const [failed, setFailed] = useState(false);
+  if (failed || !src) {
+    return (
+      <span className={className} style={{ fontSize: `${Math.max(16, Math.round((width || 24) * 0.72))}px`, lineHeight: 1, ...style }}>
+        {fallback}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      onError={() => setFailed(true)}
+      className={className}
+      style={{ objectFit: 'contain', ...style }}
+    />
+  );
+}
+
+// Rank #1, #2, #3 Medal Icon helper
+function RankMedal({ rank, size = 28 }) {
+  if (rank === 1) {
+    return <SafeAssetImg src={ASSET_PATHS.images.medalGold} alt="Gold #1" fallback="🥇" width={size} height={size} />;
+  }
+  if (rank === 2) {
+    return <SafeAssetImg src={ASSET_PATHS.images.medalSilver} alt="Silver #2" fallback="🥈" width={size} height={size} />;
+  }
+  if (rank === 3) {
+    return <SafeAssetImg src={ASSET_PATHS.images.medalBronze} alt="Bronze #3" fallback="🥉" width={size} height={size} />;
+  }
+  return <strong className="me-1">#{rank}</strong>;
+}
 
 // YouTube ke har format (watch, youtu.be, live, shorts) se Video ID nikalne ka helper
 function extractYouTubeId(input = '') {
@@ -388,26 +426,37 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
         </div>
 
         <div className="col-lg-5">
-          <div className="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
-            <h6 className="fw-bold mb-2">🎓 Join an Active Live Room</h6>
-            <p className="small text-muted mb-3">
-              Paste a Room ID shared by your Teacher to join the live rank battle.
-            </p>
-            <form onSubmit={handleJoinById}>
-              <div className="mb-3">
-                <input
-                  type="text"
-                  className="form-control rounded-3"
-                  placeholder="Paste Room ID (e.g. -O9x...)"
-                  value={joinInput}
-                  onChange={(e) => setJoinInput(e.target.value)}
-                  required
+          <div className="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div className="text-center mb-2">
+                <SafeAssetImg
+                  src={ASSET_PATHS.images.fastestBolt}
+                  alt="Fastest Finger Live Battle"
+                  fallback="⚡"
+                  width={76}
+                  height={76}
                 />
               </div>
-              <button type="submit" className="btn btn-outline-primary w-100 fw-bold rounded-3">
-                Enter Live Room →
-              </button>
-            </form>
+              <h6 className="fw-bold mb-2 text-center">🎓 Join an Active Live Room</h6>
+              <p className="small text-muted mb-3 text-center">
+                Paste a Room ID shared by your Teacher to join the live Fastest-Finger battle.
+              </p>
+              <form onSubmit={handleJoinById}>
+                <div className="mb-3">
+                  <input
+                    type="text"
+                    className="form-control rounded-3"
+                    placeholder="Paste Room ID (e.g. -O9x...)"
+                    value={joinInput}
+                    onChange={(e) => setJoinInput(e.target.value)}
+                    required
+                  />
+                </div>
+                <button type="submit" className="btn btn-outline-primary w-100 fw-bold rounded-3">
+                  Enter Live Room →
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       </div>
@@ -512,7 +561,10 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
       >
         <div className="row g-2 align-items-center text-center text-md-start">
           <div className="col-6 col-md-4">
-            <div className="small opacity-75">🏆 Current Topper (#1)</div>
+            <div className="small opacity-75 d-flex align-items-center justify-content-center justify-content-md-start gap-1">
+              <RankMedal rank={1} size={20} />
+              <span>Current Topper (#1)</span>
+            </div>
             <div className="fw-bold">
               {currentTopper
                 ? `${currentTopper.name} (${currentTopper.score} pts)`
@@ -530,7 +582,10 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
             </div>
           </div>
           <div className="col-12 col-md-4 text-md-end">
-            <div className="small opacity-75">⚡ Q{currentQIndex + 1} Fastest Correct</div>
+            <div className="small opacity-75 d-flex align-items-center justify-content-center justify-content-md-end gap-1">
+              <SafeAssetImg src={ASSET_PATHS.images.fastestBolt} alt="Fastest" fallback="⚡" width={20} height={20} />
+              <span>Q{currentQIndex + 1} Fastest Correct</span>
+            </div>
             <div className="fw-bold text-warning">
               {fastestTop3[0]
                 ? `${fastestTop3[0].name} (${(fastestTop3[0].responseTimeMs / 1000).toFixed(2)}s)`
@@ -706,8 +761,16 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
             )}
 
             {roomData.state?.status === 'waiting' ? (
-              <div className="text-center py-4">
-                <div className="fs-1 mb-2">⏳</div>
+              <div className="text-center py-3">
+                <div className="mb-2">
+                  <SafeAssetImg
+                    src={ASSET_PATHS.images.liveWaiting}
+                    alt="Waiting for Teacher"
+                    fallback="⏳"
+                    width={150}
+                    height={150}
+                  />
+                </div>
                 <h5 className="fw-bold">Waiting for Teacher to Push Question 1...</h5>
                 <p className="small text-muted mb-3">
                   Stay on this screen—the question and Fastest-Finger timer will unlock automatically!
@@ -725,12 +788,44 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
                 )}
               </div>
             ) : roomData.state?.status === 'ended' ? (
-              <div className="text-center py-4">
-                <div className="fs-1 mb-2">🎉</div>
-                <h4 className="fw-bold">Live Quiz Completed!</h4>
-                <p className="small text-muted">
-                  Check the Top 10 Podium on the right to see today&apos;s Fastest-Finger Champions.
+              <div className="text-center py-3">
+                <div className="mb-2">
+                  <SafeAssetImg
+                    src={ASSET_PATHS.images.trophyPodium}
+                    alt="Live Quiz Champions"
+                    fallback="🏆"
+                    width={145}
+                    height={145}
+                  />
+                </div>
+                <h4 className="fw-bold mb-1">Live Quiz Completed!</h4>
+                <p className="small text-muted mb-3">
+                  Today&apos;s Fastest-Finger Champions Podium
                 </p>
+
+                {top10.length > 0 && (
+                  <div className="row g-2 justify-content-center">
+                    {top10.slice(0, 3).map((winner, idx) => (
+                      <div key={winner.uid} className="col-4">
+                        <div
+                          className={`p-2 rounded-4 border h-100 ${
+                            idx === 0
+                              ? 'bg-warning-subtle border-warning shadow-sm'
+                              : 'bg-light'
+                          }`}
+                        >
+                          <div className="mb-1">
+                            <RankMedal rank={idx + 1} size={idx === 0 ? 44 : 36} />
+                          </div>
+                          <div className="fw-bold small text-truncate">{winner.name}</div>
+                          <div className="text-muted" style={{ fontSize: '11px' }}>
+                            {winner.score} pts • {(winner.totalTimeMs / 1000).toFixed(1)}s
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : activeQ ? (
               <>
@@ -825,7 +920,10 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
         {/* Live Leaderboard & Fastest-Finger Spotlight */}
         <div className={showVideo ? 'col-12' : 'col-lg-4'}>
           <div className="card border-0 shadow-sm rounded-4 p-3 bg-white">
-            <h6 className="fw-bold mb-2">⚡ Q{currentQIndex + 1} Fastest Correct Responders</h6>
+            <h6 className="fw-bold mb-2 d-flex align-items-center gap-1">
+              <SafeAssetImg src={ASSET_PATHS.images.fastestBolt} alt="Fastest" fallback="⚡" width={22} height={22} />
+              <span>Q{currentQIndex + 1} Fastest Correct Responders</span>
+            </h6>
             {fastestTop3.length === 0 ? (
               <p className="small text-muted mb-3">No correct responses yet for this question.</p>
             ) : (
@@ -833,15 +931,21 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
                 {fastestTop3.map((f, i) => (
                   <span
                     key={f.uid}
-                    className="badge bg-warning-subtle text-dark border px-3 py-2 rounded-pill"
+                    className="badge bg-warning-subtle text-dark border px-3 py-2 rounded-pill d-inline-flex align-items-center gap-1"
                   >
-                    #{i + 1} {f.name} • {(f.responseTimeMs / 1000).toFixed(2)}s
+                    <RankMedal rank={i + 1} size={18} />
+                    <span>
+                      {f.name} • {(f.responseTimeMs / 1000).toFixed(2)}s
+                    </span>
                   </span>
                 ))}
               </div>
             )}
 
-            <h6 className="fw-bold mb-2">🏆 Top 10 Live Leaderboard</h6>
+            <h6 className="fw-bold mb-2 d-flex align-items-center gap-1">
+              <SafeAssetImg src={ASSET_PATHS.images.trophyPodium} alt="Leaderboard" fallback="🏆" width={22} height={22} />
+              <span>Top 10 Live Leaderboard</span>
+            </h6>
             {top10.length === 0 ? (
               <p className="small text-muted mb-0">Leaderboard updates live as students answer.</p>
             ) : (
@@ -853,9 +957,9 @@ export default function LiveRoom({ currentUser, initialRoomId = '' }) {
                       entry.uid === currentUser?.uid ? 'bg-primary-subtle rounded-3 fw-bold' : ''
                     }`}
                   >
-                    <span className="small">
-                      <strong className="me-2">#{idx + 1}</strong>
-                      {entry.name}
+                    <span className="small d-flex align-items-center gap-2">
+                      <RankMedal rank={idx + 1} size={26} />
+                      <span>{entry.name}</span>
                     </span>
                     <span className="badge bg-primary rounded-pill">
                       {entry.score} pts • {(entry.totalTimeMs / 1000).toFixed(1)}s
