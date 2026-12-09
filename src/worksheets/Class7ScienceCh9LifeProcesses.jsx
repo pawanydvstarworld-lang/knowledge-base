@@ -6,21 +6,21 @@ import React, { useState, useEffect, useMemo } from 'react';
 export const META = {
   title: 'Class 7 Science Ch 9: Life Processes in Animals — 25-Min Interactive Quiz',
   subject: 'Class 7 Science (Curiosity) • NCERT Chapter 9 MCQ Quiz',
-  type: '25-Minute Student-Paced Quiz',
+  type: '25-Minute Student-Paced Landscape Quiz',
   grade: 'Class 7',
   topic: 'Life Processes in Animals (Nutrition, Digestion & Respiration)',
   description:
-    'Practice 25 NCERT Class 7 Science Chapter 9 Life Processes in Animals MCQs in a 25-minute student-paced interactive quiz with clickable question palette, instant red/green checking, and step-by-step explanations.',
+    'Practice 25 NCERT Class 7 Science Chapter 9 Life Processes in Animals MCQs in a 25-minute non-pausable interactive landscape quiz with clickable 1-25 question palette, instant red/green checking, and explanations.',
   highlights: [
     '25 Balanced-Option NCERT Curiosity (2026–27) Chapter 9 MCQs',
-    '25-Minute Countdown Timer with Auto-Save & Option Shuffling',
-    'Responsive Portrait & Landscape Split View with 1–25 Question Palette',
+    'Unstoppable 25-Minute Real-Time Countdown Timer (No Pause)',
+    'Landscape Split-Screen UI: Question on Left, 1–25 Palette on Right',
     'Instant Green/Red Checking & NCERT Explanation After Every Question'
   ]
 };
 
-const QUIZ_DURATION_SECONDS = 25 * 60; // 25 Minutes
-const STORAGE_KEY = 'kb_class7_sci_ch9_life_processes_25m_v2';
+const QUIZ_DURATION_MS = 25 * 60 * 1000; // 25 Minutes in milliseconds
+const STORAGE_KEY = 'kb_class7_sci_ch9_life_processes_landscape_v3';
 
 // ============================================================================
 // 2. 25 BALANCED-LENGTH QUESTIONS (No visual length clue for correct option)
@@ -318,7 +318,7 @@ export const QUESTIONS = [
       'Lime water in Tube A turns milky while Tube B stays clear',
       'Lime water in Tube B turns milky due to higher carbon dioxide',
       'Both Tube A and Tube B turn dark blue-black immediately',
-      'Neither Tube A nor Tube B changes its colour at all'
+      'Neither Tube A nor B changes its colour at all'
     ],
     answer: 1,
     topic: 'Activity 9.3 • Lime Water Test',
@@ -360,7 +360,6 @@ function formatMMSS(seconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-// Create deterministic shuffled option indices [0,1,2,3] for all 25 questions
 function generateShuffledOptionOrders(count) {
   const orders = {};
   for (let i = 0; i < count; i++) {
@@ -386,41 +385,46 @@ export default function Class7ScienceCh9LifeProcesses() {
 
   const saved = useMemo(() => loadSaved(), []);
 
+  // Anchor timer to an absolute endTimestamp so refreshing or switching apps CANNOT pause it
+  const [endTimestamp, setEndTimestamp] = useState(() =>
+    typeof saved?.endTimestamp === 'number' ? saved.endTimestamp : Date.now() + QUIZ_DURATION_MS
+  );
+  const [secondsLeft, setSecondsLeft] = useState(() => {
+    const target =
+      typeof saved?.endTimestamp === 'number' ? saved.endTimestamp : Date.now() + QUIZ_DURATION_MS;
+    return Math.max(0, Math.ceil((target - Date.now()) / 1000));
+  });
+
   const [studentName, setStudentName] = useState(saved?.studentName || '');
   const [currentIdx, setCurrentIdx] = useState(
     typeof saved?.currentIdx === 'number' ? saved.currentIdx : 0
   );
-  // answersMap stores ORIGINAL option index: { [qIndex]: originalOptionIndex }
   const [answersMap, setAnswersMap] = useState(saved?.answersMap || {});
   const [optionOrders, setOptionOrders] = useState(
     saved?.optionOrders || (() => generateShuffledOptionOrders(QUESTIONS.length))
   );
-  const [secondsLeft, setSecondsLeft] = useState(
-    typeof saved?.secondsLeft === 'number' ? saved.secondsLeft : QUIZ_DURATION_SECONDS
-  );
-  const [timerRunning, setTimerRunning] = useState(true);
-  const [timeExpired, setTimeExpired] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
-
-  // Portrait-specific compact drawers so question stays above the fold on mobile
-  const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmRestart, setConfirmRestart] = useState(false);
-
-  // Detect landscape vs portrait dynamically
-  const [isLandscape, setIsLandscape] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  const [isPortraitPhone, setIsPortraitPhone] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 560 && window.innerHeight > window.innerWidth : false
   );
 
+  const timeExpired = secondsLeft <= 0;
+
+  // Monitor orientation changes
   useEffect(() => {
-    const handleResize = () => {
-      setIsLandscape(window.innerWidth >= 768);
+    const checkOrientation = () => {
+      setIsPortraitPhone(window.innerWidth < 560 && window.innerHeight > window.innerWidth);
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener('resize', checkOrientation);
+    window.addEventListener('orientationchange', checkOrientation);
+    return () => {
+      window.removeEventListener('resize', checkOrientation);
+      window.removeEventListener('orientationchange', checkOrientation);
+    };
   }, []);
 
-  // Auto-save progress for browser & Android App reliability
+  // Auto-save state + endTimestamp
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -430,44 +434,38 @@ export default function Class7ScienceCh9LifeProcesses() {
           currentIdx,
           answersMap,
           optionOrders,
-          secondsLeft
+          endTimestamp
         })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [studentName, currentIdx, answersMap, optionOrders, secondsLeft]);
+  }, [studentName, currentIdx, answersMap, optionOrders, endTimestamp]);
 
-  // 25-Minute Countdown Timer
+  // Unstoppable Real-Clock Countdown Timer (Cannot be paused)
   useEffect(() => {
-    if (!timerRunning || timeExpired || showSummary) return;
-    const timer = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          setTimeExpired(true);
-          setTimerRunning(false);
-          setShowSummary(true);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000));
+      setSecondsLeft(rem);
+      if (rem <= 0) {
+        setShowSummary(true);
+      }
+    };
+    tick();
+    const timer = setInterval(tick, 250);
     return () => clearInterval(timer);
-  }, [timerRunning, timeExpired, showSummary]);
+  }, [endTimestamp]);
 
-  // Keyboard shortcuts for Desktop / Landscape convenience (1-4 / A-D & Left/Right arrows)
+  // Keyboard navigation (A/B/C/D or 1/2/3/4 & Left/Right arrows)
   useEffect(() => {
     const onKeyDown = (e) => {
       if (showSummary || e.target.tagName === 'INPUT') return;
       const key = e.key.toUpperCase();
       const order = optionOrders[currentIdx] || [0, 1, 2, 3];
       if (['1', '2', '3', '4'].includes(key)) {
-        const displaySlot = Number(key) - 1;
-        handleSelectOption(currentIdx, order[displaySlot]);
+        handleSelectOption(currentIdx, order[Number(key) - 1]);
       } else if (['A', 'B', 'C', 'D'].includes(key)) {
-        const displaySlot = key.charCodeAt(0) - 65;
-        handleSelectOption(currentIdx, order[displaySlot]);
+        handleSelectOption(currentIdx, order[key.charCodeAt(0) - 65]);
       } else if (e.key === 'ArrowRight' && currentIdx < QUESTIONS.length - 1) {
         setCurrentIdx((prev) => prev + 1);
       } else if (e.key === 'ArrowLeft' && currentIdx > 0) {
@@ -478,7 +476,21 @@ export default function Class7ScienceCh9LifeProcesses() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [currentIdx, showSummary, answersMap, optionOrders, timeExpired]);
 
-  // Live Score & Palette Statistics
+  // Request Fullscreen + Landscape Lock on supported Android devices
+  const handleEnterLandscapeFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+      if (window.screen?.orientation?.lock) {
+        await window.screen.orientation.lock('landscape');
+      }
+    } catch {
+      // If browser restricts orientation lock, user can simply rotate their phone
+    }
+  };
+
+  // Live Score & Palette Stats
   const stats = useMemo(() => {
     let attempted = 0;
     let correct = 0;
@@ -513,15 +525,14 @@ export default function Class7ScienceCh9LifeProcesses() {
 
   const handleRestartQuiz = () => {
     const freshOrders = generateShuffledOptionOrders(QUESTIONS.length);
+    const newEnd = Date.now() + QUIZ_DURATION_MS;
     setAnswersMap({});
     setOptionOrders(freshOrders);
     setCurrentIdx(0);
-    setSecondsLeft(QUIZ_DURATION_SECONDS);
-    setTimerRunning(true);
-    setTimeExpired(false);
+    setEndTimestamp(newEnd);
+    setSecondsLeft(Math.ceil(QUIZ_DURATION_MS / 1000));
     setShowSummary(false);
     setConfirmRestart(false);
-    setMobilePaletteOpen(false);
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -535,248 +546,112 @@ export default function Class7ScienceCh9LifeProcesses() {
   const isAnswered = selectedOriginalOpt !== undefined;
   const isCorrect = isAnswered && selectedOriginalOpt === currentQuestion.answer;
 
-  // Find which displayed letter (A/B/C/D) corresponds to the correct answer for this student
   const correctDisplaySlot = currentOrder.indexOf(currentQuestion.answer);
-  const correctDisplayLetter = String.fromCharCode(65 + (correctDisplaySlot >= 0 ? correctDisplaySlot : 0));
-
-  // Reusable 5x5 Question Palette Grid
-  const renderPaletteGrid = (closeDrawerOnClick = false) => (
-    <div>
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <span className="fw-bold small text-dark">🧭 Question Palette (1–25)</span>
-        <div className="d-flex flex-wrap gap-1">
-          <span className="badge bg-success-subtle text-success-emphasis border border-success">
-            ✓ {stats.correct}
-          </span>
-          <span className="badge bg-danger-subtle text-danger-emphasis border border-danger">
-            ✕ {stats.wrong}
-          </span>
-          <span className="badge bg-light text-secondary border">
-            • {stats.unattempted}
-          </span>
-        </div>
-      </div>
-
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(5, 1fr)',
-          gap: '8px'
-        }}
-      >
-        {QUESTIONS.map((q, idx) => {
-          const ans = answersMap[idx];
-          const isCurrent = !showSummary && idx === currentIdx;
-
-          let btnStyle = 'btn btn-sm fw-bold ';
-          if (ans !== undefined) {
-            btnStyle += ans === q.answer ? 'btn-success' : 'btn-danger';
-          } else {
-            btnStyle += 'btn-outline-secondary bg-white text-dark';
-          }
-          if (isCurrent) {
-            btnStyle += ' border-3 border-dark shadow-sm';
-          }
-
-          return (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => {
-                setShowSummary(false);
-                setCurrentIdx(idx);
-                if (closeDrawerOnClick) setMobilePaletteOpen(false);
-              }}
-              aria-label={`Jump to Question ${idx + 1}`}
-              aria-current={isCurrent ? 'step' : undefined}
-              className={btnStyle}
-              style={{
-                height: '38px',
-                borderRadius: '10px',
-                padding: 0,
-                fontSize: '0.88rem'
-              }}
-            >
-              {idx + 1}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="mt-3 pt-2 border-top d-flex flex-wrap justify-content-between gap-2 small text-muted">
-        <span>
-          <strong className="text-success">■</strong> Right
-        </span>
-        <span>
-          <strong className="text-danger">■</strong> Wrong
-        </span>
-        <span>
-          <strong className="text-dark">□</strong> Current / Pending
-        </span>
-      </div>
-    </div>
+  const correctDisplayLetter = String.fromCharCode(
+    65 + (correctDisplaySlot >= 0 ? correctDisplaySlot : 0)
   );
 
   return (
     <section
-      className="container py-2 py-md-4 px-2 px-sm-3"
-      style={{ maxWidth: '1160px' }}
+      className="kb-landscape-quiz-root py-2 py-md-3 px-2 px-md-3 mx-auto"
+      style={{ maxWidth: '1240px' }}
       itemScope
       itemType="https://schema.org/Quiz"
     >
+      {/* Scoped Landscape Split-View Styles (Works even on 640px-wide Landscape Phones!) */}
+      <style>{`
+        .kb-split-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 14px;
+          align-items: start;
+        }
+        /* Activate 2-Column Landscape Split View on all Landscape screens & Tablets/Desktops */
+        @media (orientation: landscape), (min-width: 600px) {
+          .kb-split-grid {
+            grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
+            gap: 16px;
+          }
+          .kb-right-sidebar {
+            position: sticky;
+            top: 10px;
+          }
+        }
+        .kb-palette-grid {
+          display: grid;
+          grid-template-columns: repeat(5, 1fr);
+          gap: 7px;
+        }
+        .kb-palette-btn {
+          height: 36px;
+          border-radius: 9px;
+          padding: 0;
+          font-size: 0.85rem;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: transform 0.12s ease;
+        }
+        .kb-palette-btn:active {
+          transform: scale(0.95);
+        }
+        .kb-opt-btn {
+          padding: 12px 15px;
+          font-size: 0.96rem;
+          line-height: 1.45;
+          border-radius: 12px;
+          transition: all 0.15s ease;
+        }
+        @media (min-width: 992px) {
+          .kb-opt-btn {
+            padding: 15px 18px;
+            font-size: 1.02rem;
+          }
+        }
+      `}</style>
+
       {/* Semantic SEO Metadata */}
       <meta itemProp="name" content={META.title} />
       <meta itemProp="about" content={META.topic} />
       <meta itemProp="educationalLevel" content={META.grade} />
 
-      {/* ====================================================================
-          ULTRA-COMPACT STICKY TOP BAR (Keeps Question Visible Immediately)
-         ==================================================================== */}
-      <header
-        className="card border-0 shadow-sm rounded-4 px-3 py-2 mb-3 sticky-top bg-white"
-        style={{ top: '6px', zIndex: 30 }}
-      >
-        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-          {/* Left: Compact Chapter Title */}
-          <div className="d-flex align-items-center gap-2">
-            <span className="badge bg-primary rounded-pill px-2 py-1">Class 7 Sci • Ch 9</span>
-            <h1 className="h6 fw-bold text-dark mb-0 text-truncate" style={{ maxWidth: '230px' }}>
-              Life Processes in Animals
-            </h1>
+      {/* Portrait Phone Prompt Banner (Encourages Landscape View) */}
+      {isPortraitPhone && !showSummary && (
+        <div className="alert alert-primary border-0 shadow-sm rounded-4 py-2 px-3 mb-2 d-flex justify-content-between align-items-center gap-2">
+          <div className="small fw-semibold">
+            🔄 <strong>Landscape View Recommended:</strong> Rotate phone sideways for wide Question
+            + Palette split view.
           </div>
-
-          {/* Right: Compact Timer + Score + Mobile Palette Toggle */}
-          <div className="d-flex align-items-center gap-2">
-            {/* Compact 25m Timer Pill */}
-            <button
-              type="button"
-              disabled={timeExpired}
-              onClick={() => setTimerRunning((prev) => !prev)}
-              title="Tap to Pause / Resume Timer"
-              className={`btn btn-sm fw-bold rounded-pill px-2 px-sm-3 d-flex align-items-center gap-1 border ${
-                secondsLeft <= 180
-                  ? 'btn-danger text-white'
-                  : 'btn-light text-dark border-secondary-subtle'
-              }`}
-            >
-              <span>⏱</span>
-              <span>{formatMMSS(secondsLeft)}</span>
-              <span className="small opacity-75">{timerRunning ? '⏸' : '▶'}</span>
-            </button>
-
-            {/* Compact Live Score Pill */}
-            <button
-              type="button"
-              onClick={() => setShowSummary((prev) => !prev)}
-              className="btn btn-sm btn-success-subtle text-success-emphasis border border-success fw-bold rounded-pill px-2 px-sm-3"
-            >
-              Score: {stats.correct}/{stats.total}
-            </button>
-
-            {/* Portrait-Only Palette Toggle Button */}
-            {!isLandscape && !showSummary && (
-              <button
-                type="button"
-                onClick={() => setMobilePaletteOpen((prev) => !prev)}
-                className="btn btn-sm btn-primary fw-bold rounded-pill px-2 px-sm-3"
-                aria-expanded={mobilePaletteOpen}
-              >
-                🧭 {currentIdx + 1}/25 {mobilePaletteOpen ? '▲' : '▼'}
-              </button>
-            )}
-
-            {/* Settings / Name / Reset Toggle */}
-            <button
-              type="button"
-              onClick={() => setSettingsOpen((prev) => !prev)}
-              className="btn btn-sm btn-outline-secondary rounded-pill px-2"
-              aria-label="Student Info and Reset"
-            >
-              ⚙️
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleEnterLandscapeFullscreen}
+            className="btn btn-primary btn-sm fw-bold rounded-pill px-3 flex-shrink-0"
+          >
+            ⛶ Landscape
+          </button>
         </div>
+      )}
 
-        {/* Collapsible Student Info & Reset Strip (Hidden by default to save space) */}
-        {settingsOpen && (
-          <div className="mt-2 pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <input
-              type="text"
-              value={studentName}
-              onChange={(e) => setStudentName(e.target.value)}
-              placeholder="Enter Student Name..."
-              className="form-control form-control-sm"
-              style={{ maxWidth: '210px' }}
-            />
-
-            <div className="d-flex align-items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowSummary((prev) => !prev);
-                  setSettingsOpen(false);
-                }}
-                className="btn btn-primary btn-sm fw-semibold"
-              >
-                {showSummary ? '← Back to Quiz' : '📊 Result Card'}
-              </button>
-
-              {!confirmRestart ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmRestart(true)}
-                  className="btn btn-outline-danger btn-sm fw-semibold"
-                >
-                  ↻ Reset
-                </button>
-              ) : (
-                <div className="d-flex align-items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={handleRestartQuiz}
-                    className="btn btn-danger btn-sm fw-bold"
-                  >
-                    Confirm
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmRestart(false)}
-                    className="btn btn-light btn-sm border"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Portrait Expandable 5x5 Question Palette Drawer */}
-        {!isLandscape && mobilePaletteOpen && !showSummary && (
-          <div className="mt-2 pt-3 pb-1 border-top">
-            {renderPaletteGrid(true)}
-          </div>
-        )}
-      </header>
-
-      {/* Time Expired Alert */}
+      {/* Time Expired Notice */}
       {timeExpired && (
-        <div className="alert alert-danger rounded-4 fw-semibold small mb-3" role="alert">
-          ⏰ 25 Minutes Completed! Your quiz session has ended. Review your score and explanations
-          below or tap ⚙️ → Reset to practice again.
+        <div className="alert alert-danger rounded-4 fw-semibold small py-2 px-3 mb-2" role="alert">
+          ⏰ 25 Minutes Completed! Your quiz time has ended. Check your final score and NCERT
+          explanations below.
         </div>
       )}
 
       {/* ====================================================================
-          MAIN CONTENT: SUMMARY REPORT OR RESPONSIVE PORTRAIT/LANDSCAPE QUIZ
+          MAIN VIEW: FINAL RESULT REPORT OR LANDSCAPE 2-COLUMN SPLIT QUIZ
          ==================================================================== */}
       {showSummary ? (
-        <div className="card border-0 shadow-sm rounded-4 p-3 p-md-4">
+        <div className="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white">
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
             <div>
-              <h2 className="h4 fw-bold text-dark mb-1">
-                Class 7 Science Ch 9 — Quiz Performance Report
-              </h2>
+              <span className="badge bg-primary mb-1">Class 7 Science • Chapter 9</span>
+              <h1 className="h4 fw-bold text-dark mb-1">
+                Life Processes in Animals — Quiz Performance Report
+              </h1>
               <p className="text-muted small mb-0">
                 Student: <strong>{studentName || 'Student'}</strong> • Time Remaining:{' '}
                 <strong>{formatMMSS(secondsLeft)}</strong>
@@ -791,25 +666,25 @@ export default function Class7ScienceCh9LifeProcesses() {
           </div>
 
           <div className="row g-3 mb-4">
-            <div className="col-6 col-md-3">
+            <div className="col-6 col-sm-3">
               <div className="p-3 rounded-4 bg-success-subtle border border-success text-center">
                 <div className="small fw-bold text-success-emphasis">Correct (Green)</div>
                 <div className="fs-3 fw-bold text-success">{stats.correct}</div>
               </div>
             </div>
-            <div className="col-6 col-md-3">
+            <div className="col-6 col-sm-3">
               <div className="p-3 rounded-4 bg-danger-subtle border border-danger text-center">
                 <div className="small fw-bold text-danger-emphasis">Incorrect (Red)</div>
                 <div className="fs-3 fw-bold text-danger">{stats.wrong}</div>
               </div>
             </div>
-            <div className="col-6 col-md-3">
+            <div className="col-6 col-sm-3">
               <div className="p-3 rounded-4 bg-light border text-center">
                 <div className="small fw-bold text-muted">Unattempted</div>
                 <div className="fs-3 fw-bold text-dark">{stats.unattempted}</div>
               </div>
             </div>
-            <div className="col-6 col-md-3">
+            <div className="col-6 col-sm-3">
               <div className="p-3 rounded-4 bg-primary-subtle border border-primary-subtle text-center">
                 <div className="small fw-bold text-primary">Accuracy</div>
                 <div className="fs-3 fw-bold text-primary-emphasis">{stats.accuracy}%</div>
@@ -817,9 +692,9 @@ export default function Class7ScienceCh9LifeProcesses() {
             </div>
           </div>
 
-          <h3 className="h6 fw-bold text-dark mb-3">
-            Complete 25-Question Answer Key &amp; NCERT Explanations:
-          </h3>
+          <h2 className="h6 fw-bold text-dark mb-3">
+            All 25 Questions &amp; NCERT Explanations Review:
+          </h2>
           <div className="d-flex flex-column gap-3 mb-4">
             {QUESTIONS.map((q, idx) => {
               const userPick = answersMap[idx];
@@ -837,12 +712,12 @@ export default function Class7ScienceCh9LifeProcesses() {
                       : 'bg-danger-subtle border-danger'
                   }`}
                 >
-                  <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                  <div className="d-flex justify-content-between align-items-start gap-2 mb-1">
                     <span className="fw-bold small text-dark">
                       Q{idx + 1}. {q.q}
                     </span>
                     <span
-                      className={`badge shrink-0 ${
+                      className={`badge flex-shrink-0 ${
                         !attempted ? 'bg-secondary' : right ? 'bg-success' : 'bg-danger'
                       }`}
                     >
@@ -872,7 +747,7 @@ export default function Class7ScienceCh9LifeProcesses() {
               onClick={handleRestartQuiz}
               className="btn btn-primary fw-bold"
             >
-              ↻ Restart 25-Minute Quiz
+              ↻ Start Fresh 25-Minute Quiz
             </button>
             <button
               type="button"
@@ -885,264 +760,341 @@ export default function Class7ScienceCh9LifeProcesses() {
         </div>
       ) : (
         /* ==================================================================
-           RESPONSIVE WORKSPACE:
-           - Portrait (<768px): Single Spacious Card + Horizontal Number Strip
-           - Landscape (>=768px): Left = Question Card | Right = Sticky Palette
+           LANDSCAPE 2-COLUMN SPLIT WORKSPACE:
+           - LEFT: Spacious Question + Balanced Options + Green/Red Explanation
+           - RIGHT: Unstoppable 25-Min Timer + Live Score + 5x5 Question Palette
            ================================================================== */
-        <div className="row g-3 g-lg-4 align-items-start">
-          {/* LEFT COLUMN: ACTIVE QUESTION & OPTIONS */}
-          <div className="col-12 col-md-7 col-lg-8">
-            <article
-              className={`card shadow-sm rounded-4 p-3 p-sm-4 p-lg-5 bg-white ${
-                !isAnswered
-                  ? 'border-0'
-                  : isCorrect
-                  ? 'border border-2 border-success'
-                  : 'border border-2 border-danger'
-              }`}
-            >
-              {/* Question Header Metadata */}
-              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
-                <div className="d-flex flex-wrap align-items-center gap-2">
-                  <span className="badge rounded-pill bg-primary px-3 py-2" style={{ fontSize: '0.85rem' }}>
-                    Question {currentIdx + 1} of {QUESTIONS.length}
-                  </span>
-                  <span className="badge rounded-pill bg-light text-secondary border px-3 py-2">
-                    {currentQuestion.topic}
-                  </span>
-                </div>
+        <div className="kb-split-grid">
+          {/* LEFT PANEL: ACTIVE QUESTION & OPTIONS */}
+          <article
+            className={`card shadow-sm rounded-4 p-3 p-md-4 bg-white ${
+              !isAnswered
+                ? 'border-0'
+                : isCorrect
+                ? 'border border-2 border-success'
+                : 'border border-2 border-danger'
+            }`}
+          >
+            {/* Compact Chapter + Question Number Bar */}
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
+              <div className="d-flex flex-wrap align-items-center gap-2">
+                <span className="badge bg-primary rounded-pill px-3 py-1">
+                  Q{currentIdx + 1} / {QUESTIONS.length}
+                </span>
+                <span className="badge bg-light text-secondary border px-2 py-1">
+                  {currentQuestion.topic}
+                </span>
+              </div>
 
+              <div className="d-flex align-items-center gap-2">
                 {isAnswered && (
                   <span
-                    className={`badge rounded-pill px-3 py-2 ${
+                    className={`badge rounded-pill px-3 py-1 ${
                       isCorrect ? 'bg-success' : 'bg-danger'
                     }`}
                   >
                     {isCorrect ? '✓ Correct (+1)' : '✕ Incorrect (0)'}
                   </span>
                 )}
+                <button
+                  type="button"
+                  onClick={handleEnterLandscapeFullscreen}
+                  title="Fullscreen Landscape"
+                  className="btn btn-outline-secondary btn-sm py-0 px-2 rounded-pill"
+                  style={{ fontSize: '12px' }}
+                >
+                  ⛶
+                </button>
+              </div>
+            </div>
+
+            {/* Question Statement */}
+            <h1
+              className="fw-bold text-dark mb-3"
+              style={{ fontSize: '1.08rem', lineHeight: '1.6' }}
+            >
+              {currentQuestion.q}
+            </h1>
+
+            {/* 4 Shuffled Balanced-Length Options */}
+            <div className="d-grid gap-2 gap-md-3">
+              {currentOrder.map((origOptIdx, displayIdx) => {
+                const letter = String.fromCharCode(65 + displayIdx);
+                const optText = currentQuestion.options[origOptIdx];
+                const isThisCorrect = origOptIdx === currentQuestion.answer;
+                const isThisPicked = origOptIdx === selectedOriginalOpt;
+
+                let btnClasses =
+                  'btn kb-opt-btn text-start d-flex align-items-center justify-content-between gap-2 border ';
+                let badgeClasses =
+                  'badge rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 ';
+
+                if (isAnswered) {
+                  if (isThisCorrect) {
+                    btnClasses += 'btn-success fw-bold shadow-sm';
+                    badgeClasses += 'bg-white text-success';
+                  } else if (isThisPicked && !isThisCorrect) {
+                    btnClasses += 'btn-danger fw-bold shadow-sm';
+                    badgeClasses += 'bg-white text-danger';
+                  } else {
+                    btnClasses += 'btn-light text-muted';
+                    badgeClasses += 'bg-secondary-subtle text-secondary';
+                  }
+                } else {
+                  btnClasses += 'btn-outline-secondary bg-white text-dark fw-semibold';
+                  badgeClasses += 'bg-light text-dark border';
+                }
+
+                return (
+                  <button
+                    key={origOptIdx}
+                    type="button"
+                    disabled={isAnswered || timeExpired}
+                    onClick={() => handleSelectOption(currentIdx, origOptIdx)}
+                    className={btnClasses}
+                  >
+                    <div className="d-flex align-items-start gap-2 gap-md-3">
+                      <span
+                        className={badgeClasses}
+                        style={{
+                          width: '28px',
+                          height: '28px',
+                          fontSize: '0.85rem',
+                          marginTop: '1px'
+                        }}
+                      >
+                        {letter}
+                      </span>
+                      <span>{optText}</span>
+                    </div>
+
+                    {isAnswered && isThisCorrect && (
+                      <span className="badge bg-white text-success fw-bold flex-shrink-0">
+                        ✓ Right
+                      </span>
+                    )}
+                    {isAnswered && isThisPicked && !isThisCorrect && (
+                      <span className="badge bg-white text-danger fw-bold flex-shrink-0">
+                        ✕ Wrong
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Instant Red/Green Feedback & NCERT Explanation */}
+            {isAnswered && (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`mt-3 p-3 rounded-4 border ${
+                  isCorrect
+                    ? 'bg-success-subtle border-success text-success-emphasis'
+                    : 'bg-danger-subtle border-danger text-danger-emphasis'
+                }`}
+              >
+                <div className="fw-bold mb-1" style={{ fontSize: '0.96rem' }}>
+                  {isCorrect
+                    ? '✅ Correct Answer! Well done.'
+                    : `❌ Incorrect! Correct option is (${correctDisplayLetter}) ${
+                        currentQuestion.options[currentQuestion.answer]
+                      }.`}
+                </div>
+                <div
+                  className="text-dark"
+                  style={{ fontSize: '0.92rem', lineHeight: '1.6' }}
+                >
+                  <strong>📘 Explanation:</strong> {currentQuestion.explanation}
+                </div>
+              </div>
+            )}
+
+            {/* Previous / Next Navigation Bar */}
+            <div className="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+              <button
+                type="button"
+                disabled={currentIdx === 0}
+                onClick={() => setCurrentIdx((prev) => Math.max(0, prev - 1))}
+                className="btn btn-outline-secondary btn-sm fw-semibold px-3 py-2 rounded-3"
+              >
+                ← Previous
+              </button>
+
+              <span className="small text-muted fw-semibold">
+                {stats.attempted} / {QUESTIONS.length} Answered
+              </span>
+
+              {currentIdx < QUESTIONS.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentIdx((prev) => Math.min(QUESTIONS.length - 1, prev + 1))
+                  }
+                  className="btn btn-primary btn-sm fw-bold px-4 py-2 rounded-3"
+                >
+                  Next Question →
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowSummary(true)}
+                  className="btn btn-success btn-sm fw-bold px-4 py-2 rounded-3"
+                >
+                  Finish &amp; Result →
+                </button>
+              )}
+            </div>
+          </article>
+
+          {/* RIGHT SIDEBAR PANEL: UNSTOPPABLE TIMER + LIVE SCORE + 1–25 PALETTE */}
+          <aside className="kb-right-sidebar">
+            <div className="card border-0 shadow-sm rounded-4 p-3 bg-white">
+              {/* Row 1: Unstoppable 25-Min Timer & Live Score */}
+              <div className="row g-2 mb-3">
+                <div className="col-6">
+                  <div
+                    className={`p-2 rounded-3 border text-center h-100 d-flex flex-column justify-content-center ${
+                      secondsLeft <= 180
+                        ? 'bg-danger-subtle border-danger text-danger'
+                        : 'bg-light border-secondary-subtle text-dark'
+                    }`}
+                  >
+                    <div className="fw-bold" style={{ fontSize: '0.72rem', opacity: 0.8 }}>
+                      ⏱ UNSTOPPABLE TIMER
+                    </div>
+                    <div className="fs-4 fw-bold lh-1 my-1">{formatMMSS(secondsLeft)}</div>
+                    <div style={{ fontSize: '0.68rem' }} className="text-muted fw-semibold">
+                      {timeExpired ? 'Time Up' : 'Live • No Pause'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="col-6">
+                  <div className="p-2 rounded-3 bg-success-subtle border border-success text-center h-100 d-flex flex-column justify-content-center">
+                    <div
+                      className="fw-bold text-success-emphasis"
+                      style={{ fontSize: '0.72rem' }}
+                    >
+                      🎯 LIVE SCORE
+                    </div>
+                    <div className="fs-4 fw-bold text-success lh-1 my-1">
+                      {stats.correct} / {stats.total}
+                    </div>
+                    <div style={{ fontSize: '0.72rem' }} className="fw-bold">
+                      <span className="text-success">✓ {stats.correct}</span> •{' '}
+                      <span className="text-danger">✕ {stats.wrong}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              {/* Question Text with Generous Line Spacing */}
-              <h2
-                className="fw-bold text-dark mb-4"
-                style={{ fontSize: '1.12rem', lineHeight: '1.65' }}
-              >
-                {currentQuestion.q}
-              </h2>
+              {/* Student Name Input */}
+              <div className="mb-3">
+                <input
+                  type="text"
+                  value={studentName}
+                  onChange={(e) => setStudentName(e.target.value)}
+                  placeholder="Enter Student Name..."
+                  aria-label="Student Name"
+                  className="form-control form-control-sm rounded-3"
+                />
+              </div>
 
-              {/* Shuffled Balanced-Length Options */}
-              <div className="d-grid gap-3">
-                {currentOrder.map((origOptIdx, displayIdx) => {
-                  const letter = String.fromCharCode(65 + displayIdx);
-                  const optText = currentQuestion.options[origOptIdx];
-                  const isThisCorrect = origOptIdx === currentQuestion.answer;
-                  const isThisPicked = origOptIdx === selectedOriginalOpt;
+              {/* Progress Bar */}
+              <div className="mb-3">
+                <div className="d-flex justify-content-between small fw-bold mb-1">
+                  <span className="text-primary" style={{ fontSize: '0.78rem' }}>
+                    Question Palette (Click to Jump)
+                  </span>
+                  <span className="text-muted" style={{ fontSize: '0.78rem' }}>
+                    {stats.attempted}/25
+                  </span>
+                </div>
+                <div className="progress" style={{ height: '6px' }}>
+                  <div
+                    className="progress-bar bg-primary"
+                    style={{
+                      width: `${Math.round((stats.attempted / QUESTIONS.length) * 100)}%`
+                    }}
+                  />
+                </div>
+              </div>
 
-                  let btnClasses =
-                    'btn text-start rounded-4 d-flex align-items-center justify-content-between gap-3 border ';
-                  let badgeClasses = 'badge rounded-circle d-inline-flex align-items-center justify-content-center ';
+              {/* 5x5 Clickable Question Palette (1 to 25) */}
+              <div className="kb-palette-grid mb-3">
+                {QUESTIONS.map((q, idx) => {
+                  const ans = answersMap[idx];
+                  const isCurrent = idx === currentIdx;
 
-                  if (isAnswered) {
-                    if (isThisCorrect) {
-                      btnClasses += 'btn-success fw-bold shadow-sm';
-                      badgeClasses += 'bg-white text-success';
-                    } else if (isThisPicked && !isThisCorrect) {
-                      btnClasses += 'btn-danger fw-bold shadow-sm';
-                      badgeClasses += 'bg-white text-danger';
-                    } else {
-                      btnClasses += 'btn-light text-muted';
-                      badgeClasses += 'bg-secondary-subtle text-secondary';
-                    }
+                  let btnStyle = 'btn kb-palette-btn ';
+                  if (ans !== undefined) {
+                    btnStyle += ans === q.answer ? 'btn-success' : 'btn-danger';
                   } else {
-                    btnClasses += 'btn-outline-secondary bg-white text-dark fw-semibold';
-                    badgeClasses += 'bg-light text-dark border';
+                    btnStyle += 'btn-outline-secondary bg-white text-dark';
+                  }
+                  if (isCurrent) {
+                    btnStyle += ' border-3 border-dark shadow-sm';
                   }
 
                   return (
                     <button
-                      key={origOptIdx}
+                      key={idx}
                       type="button"
-                      disabled={isAnswered || timeExpired}
-                      onClick={() => handleSelectOption(currentIdx, origOptIdx)}
-                      className={btnClasses}
-                      style={{
-                        padding: '14px 16px',
-                        fontSize: '0.98rem',
-                        lineHeight: '1.5'
-                      }}
+                      onClick={() => setCurrentIdx(idx)}
+                      aria-label={`Jump to Question ${idx + 1}`}
+                      aria-current={isCurrent ? 'step' : undefined}
+                      className={btnStyle}
                     >
-                      <div className="d-flex align-items-start gap-3">
-                        <span
-                          className={badgeClasses}
-                          style={{
-                            width: '30px',
-                            height: '30px',
-                            minWidth: '30px',
-                            fontSize: '0.88rem',
-                            marginTop: '1px'
-                          }}
-                        >
-                          {letter}
-                        </span>
-                        <span>{optText}</span>
-                      </div>
-
-                      {isAnswered && isThisCorrect && (
-                        <span className="badge bg-white text-success fw-bold shrink-0">
-                          ✓ Right
-                        </span>
-                      )}
-                      {isAnswered && isThisPicked && !isThisCorrect && (
-                        <span className="badge bg-white text-danger fw-bold shrink-0">
-                          ✕ Wrong
-                        </span>
-                      )}
+                      {idx + 1}
                     </button>
                   );
                 })}
               </div>
 
-              {/* Instant Red/Green Feedback & Detailed NCERT Explanation */}
-              {isAnswered && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className={`mt-4 p-3 p-sm-4 rounded-4 border ${
-                    isCorrect
-                      ? 'bg-success-subtle border-success text-success-emphasis'
-                      : 'bg-danger-subtle border-danger text-danger-emphasis'
-                  }`}
-                >
-                  <div className="fw-bold mb-2" style={{ fontSize: '1rem' }}>
-                    {isCorrect
-                      ? '✅ Correct Answer! Well done.'
-                      : `❌ Incorrect! Correct option is (${correctDisplayLetter}) ${
-                          currentQuestion.options[currentQuestion.answer]
-                        }.`}
-                  </div>
-                  <div
-                    className="text-dark"
-                    style={{ fontSize: '0.95rem', lineHeight: '1.65' }}
-                  >
-                    <strong>📘 Explanation:</strong> {currentQuestion.explanation}
-                  </div>
-                </div>
-              )}
+              {/* Legend */}
+              <div className="d-flex justify-content-between small text-muted pb-2 mb-2 border-bottom" style={{ fontSize: '0.75rem' }}>
+                <span>
+                  <strong className="text-success">■</strong> Right ({stats.correct})
+                </span>
+                <span>
+                  <strong className="text-danger">■</strong> Wrong ({stats.wrong})
+                </span>
+                <span>
+                  <strong className="text-secondary">□</strong> Left ({stats.unattempted})
+                </span>
+              </div>
 
-              {/* Bottom Navigation Controls */}
-              <div className="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+              {/* Bottom Result & Reset Controls */}
+              <div className="d-flex gap-2">
                 <button
                   type="button"
-                  disabled={currentIdx === 0}
-                  onClick={() => setCurrentIdx((prev) => Math.max(0, prev - 1))}
-                  className="btn btn-outline-secondary fw-semibold px-3 py-2 rounded-3"
+                  onClick={() => setShowSummary(true)}
+                  className="btn btn-primary btn-sm fw-bold flex-fill rounded-3"
                 >
-                  ← Previous
+                  📊 Result Card
                 </button>
 
-                <span className="small text-muted fw-semibold d-none d-sm-inline">
-                  {stats.attempted} / {QUESTIONS.length} Answered
-                </span>
-
-                {currentIdx < QUESTIONS.length - 1 ? (
+                {!confirmRestart ? (
                   <button
                     type="button"
-                    onClick={() =>
-                      setCurrentIdx((prev) => Math.min(QUESTIONS.length - 1, prev + 1))
-                    }
-                    className="btn btn-primary fw-bold px-4 py-2 rounded-3"
+                    onClick={() => setConfirmRestart(true)}
+                    className="btn btn-outline-danger btn-sm fw-semibold rounded-3"
                   >
-                    Next →
+                    ↻ Reset
                   </button>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setShowSummary(true)}
-                    className="btn btn-success fw-bold px-4 py-2 rounded-3"
+                    onClick={handleRestartQuiz}
+                    className="btn btn-danger btn-sm fw-bold rounded-3"
                   >
-                    Finish &amp; Result →
+                    Confirm Reset
                   </button>
                 )}
               </div>
-            </article>
-
-            {/* Portrait-Only Compact Horizontal Scroll Quick-Jump Strip */}
-            {!isLandscape && (
-              <div className="card border-0 shadow-sm rounded-4 p-2 mt-3 bg-white">
-                <div
-                  className="d-flex align-items-center gap-2 overflow-auto pb-1"
-                  style={{ scrollbarWidth: 'thin' }}
-                >
-                  {QUESTIONS.map((q, idx) => {
-                    const ans = answersMap[idx];
-                    const isCurrent = idx === currentIdx;
-                    let pillClass = 'btn btn-sm fw-bold shrink-0 ';
-                    if (ans !== undefined) {
-                      pillClass += ans === q.answer ? 'btn-success' : 'btn-danger';
-                    } else {
-                      pillClass += 'btn-outline-secondary bg-light text-dark';
-                    }
-                    if (isCurrent) pillClass += ' border-2 border-dark';
-
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setCurrentIdx(idx)}
-                        className={pillClass}
-                        style={{ width: '36px', height: '36px', borderRadius: '10px', padding: 0 }}
-                      >
-                        {idx + 1}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* RIGHT COLUMN (LANDSCAPE / DESKTOP STICKY SIDEBAR): PALETTE & STATS */}
-          {isLandscape && (
-            <aside className="col-md-5 col-lg-4">
-              <div
-                className="card border-0 shadow-sm rounded-4 p-3 p-lg-4 bg-white sticky-top"
-                style={{ top: '76px' }}
-              >
-                {/* Live Progress Bar */}
-                <div className="mb-3 pb-3 border-bottom">
-                  <div className="d-flex justify-content-between align-items-center small fw-bold mb-1">
-                    <span className="text-primary">Quiz Progress</span>
-                    <span className="text-dark">
-                      {stats.attempted} / {QUESTIONS.length} Attempted
-                    </span>
-                  </div>
-                  <div className="progress" style={{ height: '8px' }}>
-                    <div
-                      className="progress-bar bg-primary"
-                      style={{
-                        width: `${Math.round((stats.attempted / QUESTIONS.length) * 100)}%`
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* 5x5 Question Palette */}
-                {renderPaletteGrid(false)}
-
-                {/* Quick Result Card Button */}
-                <div className="mt-4 pt-3 border-top d-grid gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowSummary(true)}
-                    className="btn btn-primary fw-bold rounded-3"
-                  >
-                    📊 View Full Result Card
-                  </button>
-                </div>
-              </div>
-            </aside>
-          )}
+            </div>
+          </aside>
         </div>
       )}
     </section>
