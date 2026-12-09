@@ -1,17 +1,12 @@
-// DreamProject.jsx — Compact Mobile-First Workspace with Clean Dropdown Navigation
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+// DreamProject.jsx — Knowledge Base Workspace (Merged Existing Worksheets + Live Room)
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { signInWithPopup, signOut } from 'firebase/auth';
-import { ref, onValue } from 'firebase/database';
+import { ref, onValue, set } from 'firebase/database';
 import { auth, db, googleProvider } from '../firebase';
 import { LOCKED_ADMIN_MOBILE, LOCKED_ADMIN_EMAIL } from '../AuthContext';
 import { subscribeDreamAuth, syncDreamUser } from './services/dreamBackend';
 import LiveRoom from './modules/LiveRoom';
-import OpenLibrary from './modules/OpenLibrary';
-import SafeCreator from './modules/SafeCreator';
-import StudySpace from './modules/StudySpace';
-import CourseManager from './modules/CourseManager';
-import AdminPanel from './modules/AdminPanel';
 
 // Automatically loads all .md files placed inside src/dream-project/phases/
 const phaseFiles = import.meta.glob('./phases/*.md', {
@@ -19,6 +14,19 @@ const phaseFiles = import.meta.glob('./phases/*.md', {
   import: 'default',
   eager: true
 });
+
+// Automatically loads all existing worksheets from ../worksheets/*.jsx
+const existingWorksheetFiles = import.meta.glob('../worksheets/*.jsx', {
+  eager: true
+});
+
+function formatWorksheetSlug(slug) {
+  return slug
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([0-9]+)/g, ' $1 ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 function parseMarkdownFile(filePath, rawContent) {
   const fileName = filePath.replace('./phases/', '').replace('.md', '');
@@ -43,6 +51,7 @@ function parseMarkdownFile(filePath, rawContent) {
     });
     body = fmMatch[2];
   }
+
   return { id: fileName, meta, body };
 }
 
@@ -128,7 +137,6 @@ function renderSimpleMarkdown(mdText) {
 }
 
 export default function DreamProject() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const invitedRoomId = searchParams.get('room') || '';
 
@@ -140,12 +148,14 @@ export default function DreamProject() {
   const [passwordInput, setPasswordInput] = useState('');
   const [masterPassword, setMasterPassword] = useState('admin@123');
   const [errorMsg, setErrorMsg] = useState('');
+  const [statusMsg, setStatusMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
   const [dreamUser, setDreamUser] = useState(null);
-  const [activeTab, setActiveTab] = useState(invitedRoomId ? 'live' : 'study');
-  const [launchedRoomId, setLaunchedRoomId] = useState('');
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('worksheets');
+  const [activeWorksheetSlug, setActiveWorksheetSlug] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [syncingLibrary, setSyncingLibrary] = useState(false);
 
   const phases = Object.entries(phaseFiles)
     .map(([path, raw]) => parseMarkdownFile(path, raw))
@@ -153,6 +163,42 @@ export default function DreamProject() {
 
   const [selectedId, setSelectedId] = useState(phases[0]?.id || null);
   const activePhase = phases.find((p) => p.id === selectedId) || phases[0];
+
+  const mergedWorksheets = useMemo(() => {
+    return Object.entries(existingWorksheetFiles)
+      .map(([filePath, mod]) => {
+        const slug = filePath.replace('../worksheets/', '').replace('.jsx', '');
+        const meta = mod?.META || {};
+        const title = meta.title || formatWorksheetSlug(slug);
+        const questions = mod?.QUESTIONS || mod?.PREVIEW_QUESTIONS || [];
+        return {
+          id: slug,
+          slug,
+          title,
+          subject: meta.subject || 'Interactive Worksheet & Quiz',
+          grade: meta.grade || 'School Level',
+          type: meta.type || 'Student-Paced & Teacher-Controlled',
+          description:
+            meta.description ||
+            `${title} — Merged into Knowledge Base interactive learning hub.`,
+          questions,
+          routePath: `/${slug.toLowerCase()}`,
+          Component: mod?.default || null
+        };
+      })
+      .filter((ws) => Boolean(ws.Component));
+  }, []);
+
+  const filteredWorksheets = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return mergedWorksheets;
+    return mergedWorksheets.filter(
+      (ws) =>
+        ws.title.toLowerCase().includes(q) ||
+        ws.subject.toLowerCase().includes(q) ||
+        ws.grade.toLowerCase().includes(q)
+    );
+  }, [mergedWorksheets, searchQuery]);
 
   useEffect(() => {
     const passRef = ref(db, 'kb_auth/admin/masterPassword');
@@ -189,66 +235,23 @@ export default function DreamProject() {
         }
       : null);
 
-  const activeRoomId = launchedRoomId || invitedRoomId;
-
-  const handleGoHome = () => {
-    setMenuOpen(false);
-    navigate('/');
+  const liveRoomProps = {
+    currentUser: effectiveUser,
+    initialRoomId: invitedRoomId
   };
 
-  const handleToggleMenu = () => {
-    setMenuOpen((prev) => !prev);
-  };
-
-  const handleCloseMenu = () => {
-    setMenuOpen(false);
-  };
-
-  const handleSelectTab = (tabId) => {
-    setActiveTab(tabId);
-    setMenuOpen(false);
-  };
-
-  const handleLaunchLiveRoom = (newRoomId) => {
-    setLaunchedRoomId(newRoomId || '');
-    setActiveTab('live');
-    setMenuOpen(false);
-  };
-
-  const handleOpenCreator = () => {
-    handleSelectTab('creator');
-  };
-
-  const handleOpenLibrary = () => {
-    handleSelectTab('library');
-  };
-
-  const handleOpenCourseManager = () => {
-    handleSelectTab('courses');
-  };
-
-  // Direct Student Invite Link View (Bypasses Admin Lock for Students)
   if (invitedRoomId && !isUnlocked) {
-    const studentLiveProps = {
-      key: `student-${invitedRoomId}`,
-      currentUser: effectiveUser,
-      initialRoomId: invitedRoomId
-    };
     return (
-      <div className="container py-2" style={{ maxWidth: '1050px' }}>
-        <div className="d-flex justify-content-between align-items-center mb-2">
-          <button
-            type="button"
-            onClick={handleGoHome}
-            className="btn btn-outline-secondary btn-sm rounded-pill px-3"
-          >
+      <div className="container py-3" style={{ maxWidth: '1050px' }}>
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <Link className="btn btn-outline-secondary btn-sm rounded-pill px-3" to="/">
             ← Home
-          </button>
+          </Link>
           <span className="badge bg-primary-subtle text-primary rounded-pill px-3">
-            Dream Project • Student Live Session
+            Knowledge Base • Student Live Session
           </span>
         </div>
-        {React.createElement(LiveRoom, studentLiveProps)}
+        {React.createElement(LiveRoom, liveRoomProps)}
       </div>
     );
   }
@@ -272,7 +275,7 @@ export default function DreamProject() {
       const email = (result.user.email || '').toLowerCase();
       if (email !== LOCKED_ADMIN_EMAIL.toLowerCase()) {
         await signOut(auth);
-        setErrorMsg('Access Denied! Only the authorized Admin account can unlock Dream Project.');
+        setErrorMsg('Access Denied! Only the authorized Admin account can unlock Knowledge Base.');
         return;
       }
       const synced = await syncDreamUser(result.user);
@@ -287,63 +290,98 @@ export default function DreamProject() {
   };
 
   const handleLockWorkspace = async () => {
-    setMenuOpen(false);
     sessionStorage.removeItem('kb_admin_verified');
     setIsUnlocked(false);
     setAuthStep('credentials');
     setMobileInput('');
     setPasswordInput('');
     setErrorMsg('');
+    setStatusMsg('');
+    setActiveWorksheetSlug('');
     try {
       await signOut(auth);
     } catch (_) {}
   };
 
-  // Locked Admin Gate Screen
+  const handleSyncExistingWorksheets = async () => {
+    setErrorMsg('');
+    setStatusMsg('');
+    if (!effectiveUser?.uid) {
+      setErrorMsg('Please verify your account first to sync worksheets.');
+      return;
+    }
+    setSyncingLibrary(true);
+    try {
+      for (const ws of mergedWorksheets) {
+        const itemId = `legacy_${ws.slug.toLowerCase()}`;
+        await set(ref(db, `dreamProject/content/${itemId}`), {
+          id: itemId,
+          legacySlug: ws.slug,
+          routePath: ws.routePath,
+          title: ws.title,
+          subject: ws.subject,
+          classGrade: ws.grade,
+          contentType: 'worksheet',
+          questionCount: Array.isArray(ws.questions) ? ws.questions.length : 0,
+          source: 'worksheets_folder',
+          visibility: 'public',
+          moderationStatus: 'published',
+          updatedAt: Date.now()
+        });
+      }
+      setStatusMsg(
+        `${mergedWorksheets.length} existing worksheets merged & synced into Knowledge Base library!`
+      );
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not sync existing worksheets.');
+    } finally {
+      setSyncingLibrary(false);
+    }
+  };
+
   if (!isUnlocked) {
     return (
-      <div className="container py-4" style={{ maxWidth: '460px' }}>
+      <div className="container py-5" style={{ maxWidth: '460px' }}>
         <div className="mb-3">
-          <button
-            type="button"
-            onClick={handleGoHome}
-            className="btn btn-outline-secondary btn-sm rounded-pill px-3"
-          >
+          <Link className="btn btn-outline-secondary btn-sm rounded-pill px-3" to="/">
             ← Back to Home
-          </button>
+          </Link>
         </div>
         <div className="card border-0 shadow-lg rounded-4 overflow-hidden">
           <div
-            className="p-3 text-white text-center"
-            style={{
-              background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0d9488 100%)'
-            }}
+            className="p-4 text-white text-center"
+            style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0d9488 100%)' }}
           >
-            <span className="badge bg-warning text-dark rounded-pill px-3 mb-1">
+            <span className="badge bg-warning text-dark rounded-pill px-3 mb-2">
               🔒 Private Testing Mode
             </span>
-            <h5 className="fw-bold mb-1">Dream Project Locked</h5>
+            <h4 className="fw-bold mb-1">Knowledge Base Locked</h4>
             <p className="small mb-0 opacity-75">
-              Admin-only preview area. Public access is currently disabled.
+              Admin-only preview area. Existing public worksheets remain active.
             </p>
           </div>
-          <div className="card-body p-4 bg-white">
-            {authStep === 'credentials' ? (
+
+          <div className="p-4 bg-white">
+            {authStep === 'credentials' && (
               <form onSubmit={handleStep1Submit} autoComplete="off">
                 <div className="mb-3">
-                  <label className="form-label small fw-bold">Admin Mobile Number</label>
+                  <label className="form-label small fw-bold text-secondary">
+                    Admin Mobile Number
+                  </label>
                   <input
                     type="tel"
                     maxLength="10"
                     className="form-control rounded-3"
-                    placeholder="10-digit Admin Mobile"
+                    placeholder="Enter registered admin mobile"
                     value={mobileInput}
                     onChange={(e) => setMobileInput(e.target.value)}
                     required
                   />
                 </div>
                 <div className="mb-3">
-                  <label className="form-label small fw-bold">Master Password</label>
+                  <label className="form-label small fw-bold text-secondary">
+                    Admin Master Password
+                  </label>
                   <input
                     type="password"
                     className="form-control rounded-3"
@@ -353,28 +391,24 @@ export default function DreamProject() {
                     required
                   />
                 </div>
-                {errorMsg && (
-                  <div className="alert alert-danger small py-2 rounded-3 mb-3">{errorMsg}</div>
-                )}
-                <button type="submit" className="btn btn-primary w-100 fw-bold py-2 rounded-3">
-                  Continue to Step 2 →
+                <button type="submit" className="btn btn-dark w-100 fw-bold py-2 rounded-3">
+                  Continue to Google Verification →
                 </button>
               </form>
-            ) : (
+            )}
+
+            {authStep === 'google_verify' && (
               <div className="text-center">
-                <p className="small text-muted mb-3">
-                  Step 2: Verify your authorized Admin Google account to unlock Dream Project.
-                </p>
-                {errorMsg && (
-                  <div className="alert alert-danger small py-2 rounded-3 mb-3">{errorMsg}</div>
-                )}
+                <div className="alert alert-info small rounded-3">
+                  Step 2: Verify with your authorized Admin Google Account to unlock Knowledge Base.
+                </div>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={handleGoogleVerify}
-                  className="btn btn-dark w-100 fw-bold py-2 rounded-3 mb-2"
+                  className="btn btn-primary w-100 fw-bold py-2 rounded-3 mb-2"
                 >
-                  {busy ? 'Verifying...' : 'Verify with Admin Google Account'}
+                  {busy ? 'Verifying...' : '🔐 Verify with Authorized Google Account'}
                 </button>
                 <button
                   type="button"
@@ -382,10 +416,16 @@ export default function DreamProject() {
                     setAuthStep('credentials');
                     setErrorMsg('');
                   }}
-                  className="btn btn-link btn-sm text-secondary text-decoration-none"
+                  className="btn btn-link btn-sm text-muted text-decoration-none"
                 >
-                  ← Back to Step 1
+                  ← Back
                 </button>
+              </div>
+            )}
+
+            {errorMsg && (
+              <div className="alert alert-danger small py-2 mt-3 mb-0 rounded-3">
+                ⚠️ {errorMsg}
               </div>
             )}
           </div>
@@ -394,185 +434,192 @@ export default function DreamProject() {
     );
   }
 
-  // Navigation Menu Items
-  const navItems = [
-    { id: 'study', icon: '🌟', label: 'Study Space', desc: '1–5 stars, learning & routine' },
-    { id: 'courses', icon: '🎓', label: 'Courses & Batches', desc: 'Create batches, tasks & notices' },
-    { id: 'library', icon: '📚', label: 'Open Library', desc: 'Browse, search & practice' },
-    { id: 'creator', icon: '✍️', label: 'Safe Creator', desc: 'Create quizzes & worksheets' },
-    { id: 'live', icon: '🔴', label: 'Flagship Live Room', desc: 'YouTube + Fastest-Finger quiz' },
-    { id: 'admin', icon: '🛡️', label: 'Admin & Safety', desc: 'Moderation, Top 20, reports & logs' },
-    {
-      id: 'phases',
-      icon: '📄',
-      label: `Blueprints (${phases.length})`,
-      desc: 'Project roadmap & phase docs'
-    }
-  ];
-
-  const currentNav = navItems.find((item) => item.id === activeTab) || navItems[0];
-
-  const studyProps = {
-    currentUser: effectiveUser,
-    onLaunchLiveRoom: handleLaunchLiveRoom,
-    onOpenLibrary: handleOpenLibrary,
-    onOpenCourseManager: handleOpenCourseManager
-  };
-
-  const courseProps = {
-    currentUser: effectiveUser
-  };
-
-  const libraryProps = {
-    currentUser: effectiveUser,
-    onLaunchLiveRoom: handleLaunchLiveRoom,
-    onOpenCreator: handleOpenCreator
-  };
-
-  const creatorProps = {
-    currentUser: effectiveUser,
-    onPublished: () => {},
-    onLaunchLiveRoom: handleLaunchLiveRoom
-  };
-
-  const liveRoomProps = {
-    key: `live-${activeRoomId || 'lobby'}`,
-    currentUser: effectiveUser,
-    initialRoomId: activeRoomId
-  };
-
-  const adminProps = {
-    currentUser: effectiveUser
-  };
+  const selectedWorksheet = mergedWorksheets.find((w) => w.slug === activeWorksheetSlug) || null;
 
   return (
-    <div className="container py-2 py-md-3" style={{ maxWidth: '1080px' }}>
-      {/* Compact Hero Bar + Dropdown Navigation */}
-      <div className="position-relative mb-3">
-        <div
-          className="px-3 py-2 text-white rounded-4 shadow-sm d-flex justify-content-between align-items-center gap-2"
-          style={{
-            background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0d9488 100%)'
-          }}
-        >
-          {/* Compact Left Title + Live Status */}
-          <div className="d-flex flex-column" style={{ minWidth: 0 }}>
-            <div className="fw-bold" style={{ fontSize: '0.96rem', lineHeight: 1.2 }}>
-              🚀 Dream Project
+    <div className="container py-3" style={{ maxWidth: '1080px' }}>
+      <div
+        className="p-4 mb-3 text-white rounded-4 shadow-sm"
+        style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0d9488 100%)' }}
+      >
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <span className="badge bg-warning text-dark rounded-pill px-3">
+                Knowledge Base • Integrated Hub
+              </span>
+              <span className="badge bg-success rounded-pill px-3">
+                {effectiveUser
+                  ? `🟢 Connected (@${effectiveUser.username || 'admin'})`
+                  : '🟡 Syncing User...'}
+              </span>
             </div>
-            <div
-              className="opacity-75 text-truncate"
-              style={{ fontSize: '11px', lineHeight: 1.2 }}
-            >
-              🟢 {effectiveUser?.username ? `@${effectiveUser.username}` : 'Connected'} • Admin Lab
-            </div>
+            <h3 className="fw-bold mb-1">Knowledge Base</h3>
+            <p className="small mb-0 opacity-75">
+              All existing worksheets ({mergedWorksheets.length}) merged with Live Room &amp; Phase blueprints.
+            </p>
           </div>
-
-          {/* Compact Right Dropdown Trigger */}
-          <button
-            type="button"
-            onClick={handleToggleMenu}
-            aria-expanded={menuOpen}
-            className="btn btn-warning btn-sm fw-bold rounded-pill px-3 py-1 d-flex align-items-center gap-1 shadow-sm flex-shrink-0"
-            style={{ fontSize: '0.82rem' }}
-          >
-            <span>{currentNav.icon}</span>
-            <span>{currentNav.label}</span>
-            <span style={{ fontSize: '10px', marginLeft: '2px' }}>{menuOpen ? '▲' : '▼'}</span>
-          </button>
+          <div className="d-flex gap-2">
+            <Link className="btn btn-light btn-sm fw-bold rounded-pill px-3" to="/">
+              ← Home
+            </Link>
+            <button
+              type="button"
+              onClick={handleLockWorkspace}
+              className="btn btn-danger btn-sm fw-bold rounded-pill px-3"
+            >
+              🔒 Lock
+            </button>
+          </div>
         </div>
 
-        {/* Click-Outside Backdrop */}
-        {menuOpen && (
-          <div
-            onClick={handleCloseMenu}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 1040,
-              background: 'rgba(15, 23, 42, 0.18)'
+        <div className="d-flex flex-wrap gap-2 mt-3 pt-2 border-top border-white border-opacity-25">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('worksheets');
+              setActiveWorksheetSlug('');
             }}
-          />
-        )}
-
-        {/* Clean Dropdown Menu Panel */}
-        {menuOpen && (
-          <div
-            className="card border-0 shadow-lg rounded-4 p-2 bg-white position-absolute end-0 mt-2"
-            style={{
-              width: '100%',
-              maxWidth: '300px',
-              zIndex: 1050
-            }}
+            className={`btn btn-sm rounded-pill px-3 fw-bold ${
+              activeTab === 'worksheets' ? 'btn-warning text-dark' : 'btn-outline-light'
+            }`}
           >
-            <div
-              className="px-2 py-1 text-uppercase fw-bold text-muted"
-              style={{ fontSize: '10px', letterSpacing: '0.5px' }}
-            >
-              Switch Workspace Module
-            </div>
+            📝 Merged Worksheets ({mergedWorksheets.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('live')}
+            className={`btn btn-sm rounded-pill px-3 fw-bold ${
+              activeTab === 'live' ? 'btn-warning text-dark' : 'btn-outline-light'
+            }`}
+          >
+            🔴 Flagship Live Room
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('phases')}
+            className={`btn btn-sm rounded-pill px-3 fw-bold ${
+              activeTab === 'phases' ? 'btn-warning text-dark' : 'btn-outline-light'
+            }`}
+          >
+            📚 Phase Blueprints ({phases.length})
+          </button>
+        </div>
+      </div>
 
-            <div className="d-flex flex-column gap-1 my-1">
-              {navItems.map((item) => {
-                const isActive = activeTab === item.id;
-                return (
+      {statusMsg && (
+        <div className="alert alert-success py-2 px-3 small rounded-3 d-flex justify-content-between align-items-center">
+          <span>✅ {statusMsg}</span>
+          <button type="button" className="btn-close btn-sm" onClick={() => setStatusMsg('')} />
+        </div>
+      )}
+      {errMsg && (
+        <div className="alert alert-danger py-2 px-3 small rounded-3 d-flex justify-content-between align-items-center">
+          <span>⚠️ {errMsg}</span>
+          <button type="button" className="btn-close btn-sm" onClick={() => setErrMsg('')} />
+        </div>
+      )}
+
+      {activeTab === 'worksheets' && (
+        <div>
+          {selectedWorksheet ? (
+            <div className="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white">
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                <div>
+                  <span className="badge bg-primary-subtle text-primary rounded-pill mb-1">
+                    {selectedWorksheet.grade} • {selectedWorksheet.subject}
+                  </span>
+                  <h5 className="fw-bold mb-0">{selectedWorksheet.title}</h5>
+                </div>
+                <div className="d-flex gap-2">
+                  <Link className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold" to="{selectedWorksheet.routePath}">
+                    Open Full Page ↗
+                  </Link>
                   <button
-                    key={item.id}
                     type="button"
-                    onClick={() => handleSelectTab(item.id)}
-                    className={`btn btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center justify-content-between ${
-                      isActive ? 'btn-primary text-white fw-bold' : 'btn-light text-dark border-0'
-                    }`}
+                    onClick={() => setActiveWorksheetSlug('')}
+                    className="btn btn-dark btn-sm rounded-pill px-3 fw-bold"
                   >
-                    <div className="d-flex align-items-center gap-2">
-                      <span style={{ fontSize: '1.05rem' }}>{item.icon}</span>
-                      <div>
-                        <div style={{ fontSize: '0.86rem', lineHeight: 1.15 }}>{item.label}</div>
-                        <div
-                          className={isActive ? 'opacity-75' : 'text-muted'}
-                          style={{ fontSize: '10.5px', fontWeight: 400 }}
-                        >
-                          {item.desc}
+                    ← All Merged Worksheets
+                  </button>
+                </div>
+              </div>
+              {React.createElement(selectedWorksheet.Component, {
+                currentUser: effectiveUser
+              })}
+            </div>
+          ) : (
+            <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                  <h5 className="fw-bold mb-1">
+                    📝 Existing Worksheets Merged into Knowledge Base ({filteredWorksheets.length})
+                  </h5>
+                  <p className="small text-muted mb-0">
+                    Run any existing worksheet directly inside Knowledge Base or open its standalone route.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={syncingLibrary}
+                  onClick={handleSyncExistingWorksheets}
+                  className="btn btn-primary btn-sm rounded-pill px-3 fw-bold"
+                >
+                  {syncingLibrary ? 'Syncing...' : '🔄 Sync All to Database'}
+                </button>
+              </div>
+
+              <div className="mb-3">
+                <input
+                  type="text"
+                  className="form-control form-control-sm rounded-3"
+                  placeholder="Search worksheet by title, class, or subject..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+
+              {filteredWorksheets.length === 0 ? (
+                <p className="small text-muted mb-0">No worksheets found matching your filter.</p>
+              ) : (
+                <div className="row g-3">
+                  {filteredWorksheets.map((ws) => (
+                    <div className="col-md-6" key={ws.slug}>
+                      <div className="p-3 rounded-4 border h-100 bg-light d-flex flex-column justify-content-between">
+                        <div>
+                          <div className="d-flex justify-content-between align-items-center mb-1">
+                            <span className="badge bg-primary-subtle text-primary rounded-pill">
+                              {ws.grade}
+                            </span>
+                            <span className="text-muted small">{ws.type}</span>
+                          </div>
+                          <h6 className="fw-bold mb-1">{ws.title}</h6>
+                          <div className="text-muted small mb-2">{ws.subject}</div>
+                          <p className="small text-secondary mb-2">{ws.description}</p>
+                        </div>
+                        <div className="d-flex gap-2 mt-2">
+                          <button
+                            type="button"
+                            onClick={() => setActiveWorksheetSlug(ws.slug)}
+                            className="btn btn-primary btn-sm rounded-pill px-3 fw-bold flex-fill"
+                          >
+                            ▶ Run Here
+                          </button>
+                          <Link className="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold" to="{ws.routePath}">
+                            Route ↗
+                          </Link>
                         </div>
                       </div>
                     </div>
-                    {isActive && <span style={{ fontSize: '12px' }}>✓</span>}
-                  </button>
-                );
-              })}
+                  ))}
+                </div>
+              )}
             </div>
+          )}
+        </div>
+      )}
 
-            <hr className="my-2" />
-
-            <div className="d-flex gap-2 px-1 pb-1">
-              <button
-                type="button"
-                onClick={handleGoHome}
-                className="btn btn-outline-secondary btn-sm fw-semibold rounded-pill flex-fill"
-                style={{ fontSize: '0.78rem' }}
-              >
-                ← Home
-              </button>
-              <button
-                type="button"
-                onClick={handleLockWorkspace}
-                className="btn btn-outline-danger btn-sm fw-semibold rounded-pill flex-fill"
-                style={{ fontSize: '0.78rem' }}
-              >
-                🔒 Lock Lab
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Active Workspace Module */}
-      {activeTab === 'study' && React.createElement(StudySpace, studyProps)}
-      {activeTab === 'courses' && React.createElement(CourseManager, courseProps)}
-      {activeTab === 'library' && React.createElement(OpenLibrary, libraryProps)}
-      {activeTab === 'creator' && React.createElement(SafeCreator, creatorProps)}
       {activeTab === 'live' && React.createElement(LiveRoom, liveRoomProps)}
-      {activeTab === 'admin' && React.createElement(AdminPanel, adminProps)}
 
       {activeTab === 'phases' && (
         <div className="row g-3">
