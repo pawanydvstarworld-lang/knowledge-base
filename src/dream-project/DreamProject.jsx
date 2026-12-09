@@ -9,6 +9,8 @@ import { subscribeDreamAuth, syncDreamUser } from './services/dreamBackend';
 import LiveRoom from './modules/LiveRoom';
 import OpenLibrary from './modules/OpenLibrary';
 import SafeCreator from './modules/SafeCreator';
+import StudySpace from './modules/StudySpace';
+import CourseManager from './modules/CourseManager';
 
 // Automatically loads all .md files placed inside src/dream-project/phases/
 const phaseFiles = import.meta.glob('./phases/*.md', {
@@ -140,7 +142,7 @@ export default function DreamProject() {
   const [busy, setBusy] = useState(false);
 
   const [dreamUser, setDreamUser] = useState(null);
-  const [activeTab, setActiveTab] = useState(invitedRoomId ? 'live' : 'library');
+  const [activeTab, setActiveTab] = useState(invitedRoomId ? 'live' : 'study');
   const [launchedRoomId, setLaunchedRoomId] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -214,6 +216,14 @@ export default function DreamProject() {
 
   const handleOpenCreator = () => {
     handleSelectTab('creator');
+  };
+
+  const handleOpenLibrary = () => {
+    handleSelectTab('library');
+  };
+
+  const handleOpenCourseManager = () => {
+    handleSelectTab('courses');
   };
 
   // Direct Student Invite Link View (Bypasses Admin Lock for Students)
@@ -385,6 +395,8 @@ export default function DreamProject() {
 
   // Navigation Menu Items
   const navItems = [
+    { id: 'study', icon: '🌟', label: 'Study Space', desc: '1–5 stars, learning & routine' },
+    { id: 'courses', icon: '🎓', label: 'Courses & Batches', desc: 'Create batches, tasks & notices' },
     { id: 'library', icon: '📚', label: 'Open Library', desc: 'Browse, search & practice' },
     { id: 'creator', icon: '✍️', label: 'Safe Creator', desc: 'Create quizzes & worksheets' },
     { id: 'live', icon: '🔴', label: 'Flagship Live Room', desc: 'YouTube + Fastest-Finger quiz' },
@@ -397,6 +409,17 @@ export default function DreamProject() {
   ];
 
   const currentNav = navItems.find((item) => item.id === activeTab) || navItems[0];
+
+  const studyProps = {
+    currentUser: effectiveUser,
+    onLaunchLiveRoom: handleLaunchLiveRoom,
+    onOpenLibrary: handleOpenLibrary,
+    onOpenCourseManager: handleOpenCourseManager
+  };
+
+  const courseProps = {
+    currentUser: effectiveUser
+  };
 
   const libraryProps = {
     currentUser: effectiveUser,
@@ -538,6 +561,8 @@ export default function DreamProject() {
       </div>
 
       {/* Active Workspace Module */}
+      {activeTab === 'study' && React.createElement(StudySpace, studyProps)}
+      {activeTab === 'courses' && React.createElement(CourseManager, courseProps)}
       {activeTab === 'library' && React.createElement(OpenLibrary, libraryProps)}
       {activeTab === 'creator' && React.createElement(SafeCreator, creatorProps)}
       {activeTab === 'live' && React.createElement(LiveRoom, liveRoomProps)}
