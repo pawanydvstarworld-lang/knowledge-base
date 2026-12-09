@@ -109,6 +109,46 @@ const WORKSHEETS = Object.entries(worksheetModules)
   })
   .filter((ws) => ws.Component);
 
+class HubErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, errorMsg: '' };
+  }
+
+  static getDerivedStateFromError(error) {
+    return {
+      hasError: true,
+      errorMsg: error?.message || 'Unable to render Knowledge Base Hub.'
+    };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="container py-4" style={{ maxWidth: '640px' }}>
+          <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
+            <h5 className="fw-bold text-danger mb-2">⚠️ Knowledge Base Hub Error</h5>
+            <p className="small text-secondary mb-3">{this.state.errorMsg}</p>
+            <div className="d-flex gap-2">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm rounded-pill px-3 fw-bold"
+                onClick={() => this.setState({ hasError: false, errorMsg: '' })}
+              >
+                Retry
+              </button>
+              <Link to="/" className="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                ← Home
+              </Link>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function SeoHead({ title, description, path = '/', schema = null }) {
   useEffect(() => {
     const fullUrl = `${SITE_URL}${path}`;
@@ -1657,8 +1697,22 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/hub/*" element={<DreamProject openForAll={true} />} />
-          <Route path="/dream-project/*" element={<DreamProject openForAll={true} />} />
+          <Route
+            path="/hub/*"
+            element={
+              <HubErrorBoundary>
+                <DreamProject openForAll={true} />
+              </HubErrorBoundary>
+            }
+          />
+          <Route
+            path="/dream-project/*"
+            element={
+              <HubErrorBoundary>
+                <DreamProject openForAll={true} />
+              </HubErrorBoundary>
+            }
+          />
           <Route path="/admin" element={<AdminPanel />} />
           {WORKSHEETS.map((ws) => (
             <Route key={ws.id} path={ws.path} element={<WorksheetPage ws={ws} />} />
