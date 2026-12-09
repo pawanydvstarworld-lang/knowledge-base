@@ -10,17 +10,17 @@ export const META = {
   grade: 'Class 7',
   topic: 'Life Processes in Animals (Nutrition, Digestion & Respiration)',
   description:
-    'Play the gamified 25-minute NCERT Class 7 Science Chapter 9 Life Processes in Animals quiz with sound effects, confetti celebration, streak XP, 1-25 question palette, instant green/red checking, and explanations.',
+    'Play the gamified 25-minute NCERT Class 7 Science Chapter 9 Life Processes in Animals quiz with sound effects, confetti celebration, streak XP, 1-25 question palette, portrait/landscape toggle, and explanations.',
   highlights: [
-    'Gamified 25-Minute Quiz with Sound Effects, Streak XP & Confetti Celebration',
-    '25 Balanced-Option NCERT Curiosity (2026–27) Chapter 9 MCQs',
+    'One-Tap Portrait ↔ Landscape Toggle Switch with No-Scroll Landscape Fit',
+    'Gamified Audio & Visual Assets (Sounds, 3D Badges, Pulse & Confetti)',
     'Unstoppable 25-Minute Real-Time Countdown Timer (No Pause)',
-    'Landscape Split-Screen UI: Question on Left, 1–25 Palette on Right'
+    '25 Balanced-Option NCERT Curiosity (2026–27) Chapter 9 MCQs'
   ]
 };
 
 const QUIZ_DURATION_MS = 25 * 60 * 1000; // 25 Minutes
-const STORAGE_KEY = 'kb_class7_sci_ch9_life_processes_gamified_v4';
+const STORAGE_KEY = 'kb_class7_sci_ch9_life_processes_gamified_v5';
 const MUTE_KEY = 'kb_class7_quiz_sfx_muted';
 
 const SOUND_FILES = {
@@ -34,9 +34,16 @@ const SOUND_FILES = {
 
 const IMAGE_FILES = {
   trophyPodium: '/assets/images/trophy-podium.webp',
+  fastestBolt: '/assets/images/fastest-bolt.webp',
+  liveWaiting: '/assets/images/live-waiting.webp',
   starFull: '/assets/images/star-full.webp',
   starHalf: '/assets/images/star-half.webp',
   starEmpty: '/assets/images/star-empty.webp'
+};
+
+const ANIMATION_FILES = {
+  confetti: '/assets/animations/confetti.json',
+  livePulse: '/assets/animations/live-pulse.json'
 };
 
 // ============================================================================
@@ -391,16 +398,16 @@ function generateShuffledOptionOrders(count) {
 }
 
 // ============================================================================
-// 3. GAMIFIED SOUND & ANIMATION ENGINE (WAV + Web Audio Fallback + Confetti)
+// 3. GAMIFIED VISUAL & ANIMATION HELPERS (Images + Lottie JSON + Confetti)
 // ============================================================================
-const CONFETTI_PIECES = Array.from({ length: 28 }, (_, i) => ({
+const CONFETTI_PIECES = Array.from({ length: 30 }, (_, i) => ({
   id: i,
-  left: `${(i * 19 + 7) % 96}%`,
-  delay: `${(i % 7) * 0.12}s`,
-  duration: `${1.8 + (i % 5) * 0.35}s`,
+  left: `${(i * 17 + 5) % 96}%`,
+  delay: `${(i % 7) * 0.11}s`,
+  duration: `${1.7 + (i % 5) * 0.32}s`,
   color: ['#7c3aed', '#db2777', '#06b6d4', '#f59e0b', '#10b981'][i % 5],
   size: i % 3 === 0 ? 10 : 7,
-  rotate: (i * 47) % 360
+  rotate: (i * 53) % 360
 }));
 
 function ConfettiBurst({ active }) {
@@ -432,7 +439,13 @@ function SafeImage({ src, alt, fallback, width, height, className = '' }) {
     return (
       <span
         className={className}
-        style={{ fontSize: `${Math.max(16, Math.round((width || 24) * 0.75))}px`, lineHeight: 1 }}
+        style={{
+          fontSize: `${Math.max(15, Math.round((width || 22) * 0.78))}px`,
+          lineHeight: 1,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center'
+        }}
       >
         {fallback}
       </span>
@@ -448,6 +461,37 @@ function SafeImage({ src, alt, fallback, width, height, className = '' }) {
       className={className}
       style={{ objectFit: 'contain' }}
     />
+  );
+}
+
+// Live pulse indicator that uses /assets/animations/live-pulse.json if available + CSS pulse ring
+function LivePulseBadge({ label = 'LIVE' }) {
+  const [hasLottie, setHasLottie] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    fetch(ANIMATION_FILES.livePulse)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (mounted && json && Array.isArray(json.layers)) {
+          setHasLottie(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  return (
+    <span
+      className="d-inline-flex align-items-center gap-1 badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1"
+      data-lottie={hasLottie ? 'loaded' : 'css-fallback'}
+      style={{ fontSize: '0.7rem' }}
+    >
+      <span className="kb-pulse-dot" />
+      <span>{label}</span>
+    </span>
   );
 }
 
@@ -473,6 +517,14 @@ export default function Class7ScienceCh9LifeProcesses() {
     return Math.max(0, Math.ceil((target - Date.now()) / 1000));
   });
 
+  // Explicit Portrait <-> Landscape Toggle ('landscape' | 'portrait')
+  const [viewMode, setViewMode] = useState(() => {
+    if (saved?.viewMode === 'portrait' || saved?.viewMode === 'landscape') {
+      return saved.viewMode;
+    }
+    return typeof window !== 'undefined' && window.innerWidth >= 560 ? 'landscape' : 'landscape';
+  });
+
   const [studentName, setStudentName] = useState(saved?.studentName || '');
   const [currentIdx, setCurrentIdx] = useState(
     typeof saved?.currentIdx === 'number' ? saved.currentIdx : 0
@@ -484,7 +536,7 @@ export default function Class7ScienceCh9LifeProcesses() {
   const [showSummary, setShowSummary] = useState(false);
   const [confirmRestart, setConfirmRestart] = useState(false);
 
-  // Gamification states: Sound toggle, XP pop, Confetti burst & card transition key
+  // Gamification states
   const [sfxMuted, setSfxMuted] = useState(() => {
     try {
       return localStorage.getItem(MUTE_KEY) === 'true';
@@ -492,22 +544,19 @@ export default function Class7ScienceCh9LifeProcesses() {
       return false;
     }
   });
-  const [xpPop, setXpPop] = useState(null); // { id, text, good }
+  const [xpPop, setXpPop] = useState(null);
   const [confettiActive, setConfettiActive] = useState(false);
   const [animKey, setAnimKey] = useState(0);
-  const [isPortraitPhone, setIsPortraitPhone] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.innerWidth < 560 && window.innerHeight > window.innerWidth
-      : false
-  );
 
   const audioCtxRef = useRef(null);
   const decodedBuffersRef = useRef({});
   const preloadedRef = useRef(false);
+  const lastTickSecRef = useRef(null);
 
   const timeExpired = secondsLeft <= 0;
+  const isLandscapeLayout = viewMode === 'landscape';
 
-  // Web Audio API + .WAV buffer engine with safe mobile gesture unlock
+  // Web Audio + .WAV engine with safe fallback
   const getCtx = () => {
     if (typeof window === 'undefined') return null;
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -529,9 +578,7 @@ export default function Class7ScienceCh9LifeProcesses() {
         .then((decoded) => {
           decodedBuffersRef.current[key] = decoded;
         })
-        .catch(() => {
-          // Fallback synth tone handles playback if .wav file is not present yet
-        });
+        .catch(() => {});
     });
   };
 
@@ -559,7 +606,7 @@ export default function Class7ScienceCh9LifeProcesses() {
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const now = ctx.currentTime;
 
-    const tone = (freq, offset, dur, type = 'sine', vol = 0.14) => {
+    const tone = (freq, offset, dur, type = 'sine', vol = 0.13) => {
       try {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -577,19 +624,21 @@ export default function Class7ScienceCh9LifeProcesses() {
     };
 
     if (soundKey === 'questionPop') {
-      tone(540, 0, 0.09, 'triangle', 0.13);
-      tone(760, 0.06, 0.11, 'triangle', 0.12);
+      tone(540, 0, 0.08, 'triangle', 0.12);
+      tone(760, 0.06, 0.1, 'triangle', 0.11);
+    } else if (soundKey === 'tick') {
+      tone(920, 0, 0.045, 'sine', 0.07);
     } else if (soundKey === 'correct') {
-      tone(587.33, 0, 0.11, 'sine', 0.16);
-      tone(880, 0.09, 0.2, 'sine', 0.16);
+      tone(587.33, 0, 0.1, 'sine', 0.15);
+      tone(880, 0.08, 0.18, 'sine', 0.15);
     } else if (soundKey === 'wrong') {
-      tone(230, 0, 0.14, 'sawtooth', 0.09);
-      tone(175, 0.11, 0.18, 'sawtooth', 0.08);
+      tone(230, 0, 0.13, 'sawtooth', 0.08);
+      tone(175, 0.1, 0.16, 'sawtooth', 0.07);
     } else if (soundKey === 'victory') {
-      tone(523.25, 0, 0.12, 'triangle', 0.15);
-      tone(659.25, 0.11, 0.12, 'triangle', 0.15);
-      tone(783.99, 0.22, 0.12, 'triangle', 0.15);
-      tone(1046.5, 0.34, 0.32, 'triangle', 0.18);
+      tone(523.25, 0, 0.11, 'triangle', 0.15);
+      tone(659.25, 0.1, 0.11, 'triangle', 0.15);
+      tone(783.99, 0.2, 0.11, 'triangle', 0.15);
+      tone(1046.5, 0.31, 0.28, 'triangle', 0.17);
     }
   };
 
@@ -621,7 +670,6 @@ export default function Class7ScienceCh9LifeProcesses() {
       return;
     }
 
-    // Try direct HTMLAudio if buffer hasn't finished decoding yet
     const url = SOUND_FILES[soundKey];
     if (url) {
       try {
@@ -641,19 +689,7 @@ export default function Class7ScienceCh9LifeProcesses() {
     preloadWavSounds();
   }, []);
 
-  useEffect(() => {
-    const onResize = () => {
-      setIsPortraitPhone(window.innerWidth < 560 && window.innerHeight > window.innerWidth);
-    };
-    window.addEventListener('resize', onResize);
-    window.addEventListener('orientationchange', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('orientationchange', onResize);
-    };
-  }, []);
-
-  // Auto-save progress
+  // Save state
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -663,19 +699,24 @@ export default function Class7ScienceCh9LifeProcesses() {
           currentIdx,
           answersMap,
           optionOrders,
-          endTimestamp
+          endTimestamp,
+          viewMode
         })
       );
     } catch {
       // ignore
     }
-  }, [studentName, currentIdx, answersMap, optionOrders, endTimestamp]);
+  }, [studentName, currentIdx, answersMap, optionOrders, endTimestamp, viewMode]);
 
-  // Unstoppable 25-minute countdown timer
+  // Unstoppable 25-minute timer + last-5-seconds tick sound
   useEffect(() => {
     const tick = () => {
       const rem = Math.max(0, Math.ceil((endTimestamp - Date.now()) / 1000));
       setSecondsLeft(rem);
+      if (rem > 0 && rem <= 5 && lastTickSecRef.current !== rem) {
+        lastTickSecRef.current = rem;
+        playGameSound('tick');
+      }
       if (rem <= 0) {
         setShowSummary(true);
         setConfettiActive(true);
@@ -684,16 +725,41 @@ export default function Class7ScienceCh9LifeProcesses() {
     tick();
     const timer = setInterval(tick, 250);
     return () => clearInterval(timer);
-  }, [endTimestamp]);
+  }, [endTimestamp, sfxMuted]);
 
-  // Trigger confetti celebration when entering Result Summary
+  // Trigger confetti on Result Summary
   useEffect(() => {
     if (!showSummary) return;
     playGameSound('victory');
     setConfettiActive(true);
-    const timeout = setTimeout(() => setConfettiActive(false), 2800);
-    return () => clearTimeout(timeout);
+    const t = setTimeout(() => setConfettiActive(false), 2800);
+    return () => clearTimeout(t);
   }, [showSummary]);
+
+  // Portrait <-> Landscape Toggle Switch handler
+  const handleToggleOrientationView = async () => {
+    unlockAndPreloadAudio();
+    const targetMode = isLandscapeLayout ? 'portrait' : 'landscape';
+    setViewMode(targetMode);
+    playGameSound('questionPop');
+
+    try {
+      if (targetMode === 'landscape') {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen().catch(() => {});
+        }
+        if (window.screen?.orientation?.lock) {
+          await window.screen.orientation.lock('landscape').catch(() => {});
+        }
+      } else {
+        if (window.screen?.orientation?.lock) {
+          await window.screen.orientation.lock('portrait').catch(() => {});
+        }
+      }
+    } catch {
+      // Layout still switches cleanly even when OS locks orientation
+    }
+  };
 
   const navigateToQuestion = (nextIndex) => {
     const clamped = Math.max(0, Math.min(QUESTIONS.length - 1, nextIndex));
@@ -737,21 +803,6 @@ export default function Class7ScienceCh9LifeProcesses() {
     }
   };
 
-  const handleEnterLandscapeFullscreen = async () => {
-    unlockAndPreloadAudio();
-    try {
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen();
-      }
-      if (window.screen?.orientation?.lock) {
-        await window.screen.orientation.lock('landscape');
-      }
-    } catch {
-      // ignore if locked by browser/OS
-    }
-  };
-
-  // Compute score, accuracy & current streak
   const stats = useMemo(() => {
     let attempted = 0;
     let correct = 0;
@@ -823,6 +874,7 @@ export default function Class7ScienceCh9LifeProcesses() {
   const handleRestartQuiz = () => {
     const freshOrders = generateShuffledOptionOrders(QUESTIONS.length);
     const newEnd = Date.now() + QUIZ_DURATION_MS;
+    lastTickSecRef.current = null;
     setAnswersMap({});
     setOptionOrders(freshOrders);
     setCurrentIdx(0);
@@ -850,24 +902,22 @@ export default function Class7ScienceCh9LifeProcesses() {
     65 + (correctDisplaySlot >= 0 ? correctDisplaySlot : 0)
   );
 
-  // Star rating out of 5 based on percentage
-  const starScore = Math.round((stats.percentage / 100) * 10) / 2; // e.g. 3.5, 4.0, 4.5
+  const starScore = Math.round((stats.percentage / 100) * 10) / 2;
 
   return (
     <section
-      className="kb-gamified-quiz py-2 py-md-3 px-2 px-md-3 mx-auto position-relative"
-      style={{ maxWidth: '1240px' }}
+      className="kb-gamified-quiz py-2 px-2 px-md-3 mx-auto position-relative"
+      style={{ maxWidth: '1260px' }}
       itemScope
       itemType="https://schema.org/Quiz"
     >
-      {/* Gamified Animations & Responsive Landscape Split CSS */}
       <style>{`
         @keyframes kbCardEnter {
-          from { opacity: 0; transform: translateY(10px) scale(0.99); }
+          from { opacity: 0; transform: translateY(8px) scale(0.99); }
           to { opacity: 1; transform: translateY(0) scale(1); }
         }
         @keyframes kbExplainSlide {
-          from { opacity: 0; transform: translateY(8px); }
+          from { opacity: 0; transform: translateY(6px); }
           to { opacity: 1; transform: translateY(0); }
         }
         @keyframes kbXpFloat {
@@ -880,11 +930,24 @@ export default function Class7ScienceCh9LifeProcesses() {
           0% { transform: translateY(-15vh) rotate(0deg); opacity: 1; }
           100% { transform: translateY(95vh) rotate(540deg); opacity: 0; }
         }
+        @keyframes kbLiveDot {
+          0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.65); }
+          70% { box-shadow: 0 0 0 7px rgba(220, 53, 69, 0); }
+          100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+        }
+        .kb-pulse-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #dc3545;
+          display: inline-block;
+          animation: kbLiveDot 1.5s infinite;
+        }
         .kb-card-anim {
-          animation: kbCardEnter 0.24s ease-out;
+          animation: kbCardEnter 0.2s ease-out;
         }
         .kb-explain-anim {
-          animation: kbExplainSlide 0.25s ease-out;
+          animation: kbExplainSlide 0.22s ease-out;
         }
         .kb-xp-toast {
           animation: kbXpFloat 1.5s ease-out forwards;
@@ -902,62 +965,109 @@ export default function Class7ScienceCh9LifeProcesses() {
           border-radius: 3px;
           animation: kbConfettiFall linear forwards;
         }
-        .kb-split-grid {
+
+        /* Layout Modes controlled by Portrait <-> Landscape Toggle Switch */
+        .kb-workspace-grid.mode-landscape {
+          display: grid;
+          grid-template-columns: minmax(0, 1.72fr) minmax(250px, 1fr);
+          gap: 12px;
+          align-items: start;
+        }
+        .kb-workspace-grid.mode-landscape .kb-right-panel {
+          position: sticky;
+          top: 6px;
+        }
+        .kb-workspace-grid.mode-portrait {
           display: grid;
           grid-template-columns: 1fr;
           gap: 14px;
           align-items: start;
+          max-width: 680px;
+          margin: 0 auto;
         }
-        @media (orientation: landscape), (min-width: 600px) {
-          .kb-split-grid {
-            grid-template-columns: minmax(0, 1.65fr) minmax(265px, 1fr);
-            gap: 16px;
-          }
-          .kb-right-sidebar {
-            position: sticky;
-            top: 10px;
-          }
+
+        /* Compact Landscape Spacing so Question + 4 Options fit without scrolling */
+        .mode-landscape .kb-q-card {
+          padding: 12px 16px;
         }
+        .mode-landscape .kb-q-title {
+          font-size: 0.98rem;
+          line-height: 1.42;
+          margin-bottom: 10px;
+        }
+        .mode-landscape .kb-opt-list {
+          gap: 7px;
+        }
+        .mode-landscape .kb-opt-btn {
+          padding: 8px 12px;
+          font-size: 0.9rem;
+          line-height: 1.32;
+          border-radius: 10px;
+        }
+        .mode-landscape .kb-nav-bar {
+          margin-top: 10px;
+          padding-top: 9px;
+        }
+        .mode-landscape .kb-explain-box {
+          margin-top: 10px;
+          padding: 10px 12px;
+          font-size: 0.86rem;
+          line-height: 1.45;
+        }
+
+        /* Spacious Portrait Spacing */
+        .mode-portrait .kb-q-card {
+          padding: 18px 20px;
+        }
+        .mode-portrait .kb-q-title {
+          font-size: 1.08rem;
+          line-height: 1.58;
+          margin-bottom: 14px;
+        }
+        .mode-portrait .kb-opt-list {
+          gap: 11px;
+        }
+        .mode-portrait .kb-opt-btn {
+          padding: 13px 15px;
+          font-size: 0.98rem;
+          line-height: 1.45;
+          border-radius: 12px;
+        }
+        .mode-portrait .kb-nav-bar {
+          margin-top: 16px;
+          padding-top: 12px;
+        }
+        .mode-portrait .kb-explain-box {
+          margin-top: 14px;
+          padding: 14px 16px;
+          font-size: 0.94rem;
+          line-height: 1.58;
+        }
+
         .kb-palette-grid {
           display: grid;
           grid-template-columns: repeat(5, 1fr);
-          gap: 7px;
+          gap: 6px;
         }
         .kb-palette-btn {
-          height: 36px;
-          border-radius: 9px;
+          height: 32px;
+          border-radius: 8px;
           padding: 0;
-          font-size: 0.85rem;
+          font-size: 0.8rem;
           font-weight: 700;
           display: flex;
           align-items: center;
           justify-content: center;
-          transition: transform 0.12s ease;
+          transition: transform 0.1s ease;
         }
         .kb-palette-btn:active {
           transform: scale(0.92);
-        }
-        .kb-opt-btn {
-          padding: 12px 15px;
-          font-size: 0.96rem;
-          line-height: 1.45;
-          border-radius: 12px;
-          transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
-        }
-        .kb-opt-btn:not(:disabled):active {
-          transform: scale(0.985);
-        }
-        @media (min-width: 992px) {
-          .kb-opt-btn {
-            padding: 15px 18px;
-            font-size: 1.02rem;
-          }
         }
       `}</style>
 
       <ConfettiBurst active={confettiActive} />
 
-      {/* Floating XP / Streak Animation Toast */}
+      {/* Floating XP / Streak Toast */}
       {xpPop && (
         <div
           key={xpPop.id}
@@ -965,12 +1075,12 @@ export default function Class7ScienceCh9LifeProcesses() {
             xpPop.good ? 'bg-success text-white' : 'bg-danger text-white'
           }`}
           style={{
-            bottom: '22px',
+            bottom: '16px',
             left: '50%',
             marginLeft: '-115px',
             width: '230px',
             textAlign: 'center',
-            fontSize: '0.88rem',
+            fontSize: '0.85rem',
             zIndex: 1050
           }}
         >
@@ -983,24 +1093,6 @@ export default function Class7ScienceCh9LifeProcesses() {
       <meta itemProp="about" content={META.topic} />
       <meta itemProp="educationalLevel" content={META.grade} />
 
-      {/* Portrait Phone Prompt Banner */}
-      {isPortraitPhone && !showSummary && (
-        <div className="alert alert-primary border-0 shadow-sm rounded-4 py-2 px-3 mb-2 d-flex justify-content-between align-items-center gap-2">
-          <div className="small fw-semibold">
-            🔄 <strong>Landscape Mode Recommended:</strong> Rotate sideways for wide Question +
-            Palette view.
-          </div>
-          <button
-            type="button"
-            onClick={handleEnterLandscapeFullscreen}
-            className="btn btn-primary btn-sm fw-bold rounded-pill px-3 flex-shrink-0"
-          >
-            ⛶ Landscape
-          </button>
-        </div>
-      )}
-
-      {/* Time Expired Banner */}
       {timeExpired && (
         <div className="alert alert-danger rounded-4 fw-semibold small py-2 px-3 mb-2" role="alert">
           ⏰ 25 Minutes Completed! Your quiz session has ended. Review your score and NCERT
@@ -1009,7 +1101,7 @@ export default function Class7ScienceCh9LifeProcesses() {
       )}
 
       {/* ====================================================================
-          MAIN VIEW: GAMIFIED RESULT REPORT OR LANDSCAPE 2-COLUMN SPLIT QUIZ
+          MAIN VIEW: GAMIFIED RESULT REPORT OR TOGGLEABLE LANDSCAPE/PORTRAIT QUIZ
          ==================================================================== */}
       {showSummary ? (
         <div className="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white kb-card-anim">
@@ -1019,8 +1111,8 @@ export default function Class7ScienceCh9LifeProcesses() {
                 src={IMAGE_FILES.trophyPodium}
                 alt="Quiz Trophy"
                 fallback="🏆"
-                width={68}
-                height={68}
+                width={64}
+                height={64}
               />
               <div>
                 <span className="badge bg-primary mb-1">Class 7 Science • Chapter 9</span>
@@ -1037,7 +1129,7 @@ export default function Class7ScienceCh9LifeProcesses() {
 
             <div className="text-end">
               <div className="fs-2 fw-bold text-primary">{stats.percentage}%</div>
-              <div className="d-flex justify-content-end gap-1 mb-1" aria-label={`${starScore} out of 5 stars`}>
+              <div className="d-flex justify-content-end gap-1 mb-1">
                 {[1, 2, 3, 4, 5].map((starNum) => {
                   if (starScore >= starNum) {
                     return (
@@ -1175,16 +1267,15 @@ export default function Class7ScienceCh9LifeProcesses() {
           </div>
         </div>
       ) : (
-        /* ==================================================================
-           LANDSCAPE 2-COLUMN SPLIT WORKSPACE:
-           - LEFT: Question + Shuffled Balanced Options + Red/Green Explanation
-           - RIGHT: Unstoppable 25-Min Timer + Streak/XP/Score + 1–25 Palette
-           ================================================================== */
-        <div className="kb-split-grid">
-          {/* LEFT PANEL: ACTIVE QUESTION & OPTIONS */}
+        <div
+          className={`kb-workspace-grid ${
+            isLandscapeLayout ? 'mode-landscape' : 'mode-portrait'
+          }`}
+        >
+          {/* QUESTION CARD PANEL */}
           <article
             key={animKey}
-            className={`card shadow-sm rounded-4 p-3 p-md-4 bg-white kb-card-anim ${
+            className={`card shadow-sm rounded-4 bg-white kb-q-card kb-card-anim ${
               !isAnswered
                 ? 'border-0'
                 : isCorrect
@@ -1192,54 +1283,53 @@ export default function Class7ScienceCh9LifeProcesses() {
                 : 'border border-2 border-danger'
             }`}
           >
-            {/* Question Header Metadata */}
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
-              <div className="d-flex flex-wrap align-items-center gap-2">
-                <span className="badge bg-primary rounded-pill px-3 py-1">
-                  Q{currentIdx + 1} / {QUESTIONS.length}
+            {/* Compact Question Header + Orientation Switch */}
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-2 border-bottom">
+              <div className="d-flex align-items-center gap-2">
+                <LivePulseBadge label="25-MIN QUIZ" />
+                <span className="badge bg-primary rounded-pill px-2 py-1" style={{ fontSize: '0.76rem' }}>
+                  Q{currentIdx + 1}/{QUESTIONS.length}
                 </span>
-                <span className="badge bg-light text-secondary border px-2 py-1">
+                <span className="badge bg-light text-secondary border px-2 py-1 d-none d-sm-inline" style={{ fontSize: '0.74rem' }}>
                   {currentQuestion.topic}
                 </span>
               </div>
 
               <div className="d-flex align-items-center gap-2">
                 {stats.streak >= 2 && (
-                  <span className="badge bg-warning text-dark rounded-pill px-2 py-1">
-                    🔥 {stats.streak} Streak
+                  <span className="badge bg-warning text-dark rounded-pill px-2 py-1" style={{ fontSize: '0.74rem' }}>
+                    🔥 {stats.streak}
                   </span>
                 )}
                 {isAnswered && (
                   <span
-                    className={`badge rounded-pill px-3 py-1 ${
+                    className={`badge rounded-pill px-2 py-1 ${
                       isCorrect ? 'bg-success' : 'bg-danger'
                     }`}
+                    style={{ fontSize: '0.74rem' }}
                   >
                     {isCorrect ? '✓ +10 XP' : '✕ Wrong'}
                   </span>
                 )}
+
+                {/* Portrait <-> Landscape Toggle Switch */}
                 <button
                   type="button"
-                  onClick={handleEnterLandscapeFullscreen}
-                  title="Fullscreen Landscape"
-                  className="btn btn-outline-secondary btn-sm py-0 px-2 rounded-pill"
-                  style={{ fontSize: '12px' }}
+                  onClick={handleToggleOrientationView}
+                  aria-label="Toggle Portrait and Landscape View"
+                  className="btn btn-outline-primary btn-sm fw-bold rounded-pill px-2 py-0"
+                  style={{ fontSize: '0.74rem', height: '24px' }}
                 >
-                  ⛶
+                  {isLandscapeLayout ? '📱 Portrait View' : '🖥️ Landscape View'}
                 </button>
               </div>
             </div>
 
-            {/* Question Statement */}
-            <h1
-              className="fw-bold text-dark mb-3"
-              style={{ fontSize: '1.08rem', lineHeight: '1.6' }}
-            >
-              {currentQuestion.q}
-            </h1>
+            {/* Question Prompt */}
+            <h1 className="fw-bold text-dark kb-q-title">{currentQuestion.q}</h1>
 
             {/* 4 Shuffled Balanced-Length Options */}
-            <div className="d-grid gap-2 gap-md-3">
+            <div className="d-grid kb-opt-list">
               {currentOrder.map((origOptIdx, displayIdx) => {
                 const letter = String.fromCharCode(65 + displayIdx);
                 const optText = currentQuestion.options[origOptIdx];
@@ -1275,14 +1365,13 @@ export default function Class7ScienceCh9LifeProcesses() {
                     onClick={() => handleSelectOption(currentIdx, origOptIdx)}
                     className={btnClasses}
                   >
-                    <div className="d-flex align-items-start gap-2 gap-md-3">
+                    <div className="d-flex align-items-center gap-2">
                       <span
                         className={badgeClasses}
                         style={{
-                          width: '28px',
-                          height: '28px',
-                          fontSize: '0.85rem',
-                          marginTop: '1px'
+                          width: '24px',
+                          height: '24px',
+                          fontSize: '0.78rem'
                         }}
                       >
                         {letter}
@@ -1291,12 +1380,12 @@ export default function Class7ScienceCh9LifeProcesses() {
                     </div>
 
                     {isAnswered && isThisCorrect && (
-                      <span className="badge bg-white text-success fw-bold flex-shrink-0">
+                      <span className="badge bg-white text-success fw-bold flex-shrink-0" style={{ fontSize: '0.72rem' }}>
                         ✓ Right
                       </span>
                     )}
                     {isAnswered && isThisPicked && !isThisCorrect && (
-                      <span className="badge bg-white text-danger fw-bold flex-shrink-0">
+                      <span className="badge bg-white text-danger fw-bold flex-shrink-0" style={{ fontSize: '0.72rem' }}>
                         ✕ Wrong
                       </span>
                     )}
@@ -1305,157 +1394,137 @@ export default function Class7ScienceCh9LifeProcesses() {
               })}
             </div>
 
-            {/* Instant Red/Green Feedback & Detailed NCERT Explanation */}
+            {/* Instant Red/Green Feedback & Explanation */}
             {isAnswered && (
               <div
                 role="status"
                 aria-live="polite"
-                className={`mt-3 p-3 rounded-4 border kb-explain-anim ${
+                className={`rounded-3 border kb-explain-box kb-explain-anim ${
                   isCorrect
                     ? 'bg-success-subtle border-success text-success-emphasis'
                     : 'bg-danger-subtle border-danger text-danger-emphasis'
                 }`}
               >
-                <div className="fw-bold mb-1" style={{ fontSize: '0.96rem' }}>
+                <div className="fw-bold mb-1">
                   {isCorrect
-                    ? '✅ Correct Answer! +10 XP earned.'
-                    : `❌ Incorrect! Correct option is (${correctDisplayLetter}) ${
+                    ? '✅ Correct! +10 XP earned.'
+                    : `❌ Wrong! Answer: (${correctDisplayLetter}) ${
                         currentQuestion.options[currentQuestion.answer]
-                      }.`}
+                      }`}
                 </div>
-                <div className="text-dark" style={{ fontSize: '0.92rem', lineHeight: '1.6' }}>
+                <div className="text-dark">
                   <strong>📘 Explanation:</strong> {currentQuestion.explanation}
                 </div>
               </div>
             )}
 
             {/* Previous / Next Navigation Bar */}
-            <div className="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+            <div className="d-flex justify-content-between align-items-center border-top kb-nav-bar">
               <button
                 type="button"
                 disabled={currentIdx === 0}
                 onClick={() => navigateToQuestion(currentIdx - 1)}
-                className="btn btn-outline-secondary btn-sm fw-semibold px-3 py-2 rounded-3"
+                className="btn btn-outline-secondary btn-sm fw-semibold px-3 py-1 rounded-3"
               >
-                ← Previous
+                ← Prev
               </button>
 
-              <span className="small text-muted fw-semibold">
-                {stats.attempted} / {QUESTIONS.length} Answered • {stats.xp} XP
+              <span className="small text-muted fw-semibold d-inline-flex align-items-center gap-1" style={{ fontSize: '0.78rem' }}>
+                <SafeImage
+                  src={IMAGE_FILES.fastestBolt}
+                  alt="XP"
+                  fallback="⚡"
+                  width={16}
+                  height={16}
+                />
+                <span>
+                  {stats.attempted}/{QUESTIONS.length} • {stats.xp} XP
+                </span>
               </span>
 
               {currentIdx < QUESTIONS.length - 1 ? (
                 <button
                   type="button"
                   onClick={() => navigateToQuestion(currentIdx + 1)}
-                  className="btn btn-primary btn-sm fw-bold px-4 py-2 rounded-3"
+                  className="btn btn-primary btn-sm fw-bold px-3 py-1 rounded-3"
                 >
-                  Next Question →
+                  Next →
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => setShowSummary(true)}
-                  className="btn btn-success btn-sm fw-bold px-4 py-2 rounded-3"
+                  className="btn btn-success btn-sm fw-bold px-3 py-1 rounded-3"
                 >
-                  Finish &amp; Result →
+                  Result →
                 </button>
               )}
             </div>
           </article>
 
-          {/* RIGHT SIDEBAR PANEL: UNSTOPPABLE TIMER + GAMIFIED STATS + 1–25 PALETTE */}
-          <aside className="kb-right-sidebar">
-            <div className="card border-0 shadow-sm rounded-4 p-3 bg-white">
-              {/* Row 1: Unstoppable 25-Min Timer + Live Score + Sound Toggle */}
+          {/* SIDE / BOTTOM PANEL: UNSTOPPABLE TIMER + SCORE + SOUND + 1–25 PALETTE */}
+          <aside className="kb-right-panel">
+            <div className="card border-0 shadow-sm rounded-4 p-2 p-md-3 bg-white">
+              {/* Unstoppable Timer + Score Row */}
               <div className="row g-2 mb-2">
                 <div className="col-6">
                   <div
-                    className={`p-2 rounded-3 border text-center h-100 d-flex flex-column justify-content-center ${
+                    className={`p-2 rounded-3 border text-center ${
                       secondsLeft <= 180
                         ? 'bg-danger-subtle border-danger text-danger'
                         : 'bg-light border-secondary-subtle text-dark'
                     }`}
                   >
-                    <div className="fw-bold" style={{ fontSize: '0.7rem', opacity: 0.8 }}>
+                    <div className="fw-bold" style={{ fontSize: '0.66rem', opacity: 0.8 }}>
                       ⏱ 25:00 TIMER
                     </div>
-                    <div className="fs-4 fw-bold lh-1 my-1">{formatMMSS(secondsLeft)}</div>
-                    <div style={{ fontSize: '0.66rem' }} className="text-muted fw-semibold">
+                    <div className="fs-5 fw-bold lh-1 my-1">{formatMMSS(secondsLeft)}</div>
+                    <div style={{ fontSize: '0.62rem' }} className="text-muted fw-semibold">
                       {timeExpired ? 'Time Up' : 'Live • No Pause'}
                     </div>
                   </div>
                 </div>
 
                 <div className="col-6">
-                  <div className="p-2 rounded-3 bg-success-subtle border border-success text-center h-100 d-flex flex-column justify-content-center">
-                    <div
-                      className="fw-bold text-success-emphasis"
-                      style={{ fontSize: '0.7rem' }}
-                    >
+                  <div className="p-2 rounded-3 bg-success-subtle border border-success text-center">
+                    <div className="fw-bold text-success-emphasis" style={{ fontSize: '0.66rem' }}>
                       🎯 SCORE &amp; XP
                     </div>
-                    <div className="fs-4 fw-bold text-success lh-1 my-1">
+                    <div className="fs-5 fw-bold text-success lh-1 my-1">
                       {stats.correct} / {stats.total}
                     </div>
-                    <div style={{ fontSize: '0.7rem' }} className="fw-bold text-dark">
+                    <div style={{ fontSize: '0.66rem' }} className="fw-bold text-dark">
                       ⚡ {stats.xp} XP • 🔥 {stats.streak}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Sound Effects Toggle Strip */}
-              <div className="d-flex justify-content-between align-items-center bg-light rounded-3 px-2 py-1 mb-2 border">
-                <span className="small fw-semibold text-muted" style={{ fontSize: '0.75rem' }}>
-                  🎵 Sound Effects
-                </span>
-                <button
-                  type="button"
-                  onClick={handleToggleMute}
-                  className={`btn btn-sm py-0 px-2 rounded-pill fw-bold ${
-                    sfxMuted ? 'btn-outline-secondary' : 'btn-dark'
-                  }`}
-                  style={{ fontSize: '0.74rem' }}
-                >
-                  {sfxMuted ? '🔇 Muted' : '🔊 Sound ON'}
-                </button>
-              </div>
-
-              {/* Student Name Input */}
-              <div className="mb-3">
+              {/* Sound Toggle + Name Strip */}
+              <div className="d-flex align-items-center gap-2 mb-2">
                 <input
                   type="text"
                   value={studentName}
                   onChange={(e) => setStudentName(e.target.value)}
-                  placeholder="Enter Student Name..."
+                  placeholder="Student Name..."
                   aria-label="Student Name"
                   className="form-control form-control-sm rounded-3"
+                  style={{ fontSize: '0.78rem' }}
                 />
+                <button
+                  type="button"
+                  onClick={handleToggleMute}
+                  className={`btn btn-sm py-1 px-2 rounded-3 fw-bold flex-shrink-0 ${
+                    sfxMuted ? 'btn-outline-secondary' : 'btn-dark'
+                  }`}
+                  style={{ fontSize: '0.72rem' }}
+                >
+                  {sfxMuted ? '🔇' : '🔊'}
+                </button>
               </div>
 
-              {/* Progress Bar */}
-              <div className="mb-2">
-                <div className="d-flex justify-content-between small fw-bold mb-1">
-                  <span className="text-primary" style={{ fontSize: '0.78rem' }}>
-                    Question Palette (Click to Jump)
-                  </span>
-                  <span className="text-muted" style={{ fontSize: '0.78rem' }}>
-                    {stats.attempted}/25
-                  </span>
-                </div>
-                <div className="progress" style={{ height: '6px' }}>
-                  <div
-                    className="progress-bar bg-primary"
-                    style={{
-                      width: `${Math.round((stats.attempted / QUESTIONS.length) * 100)}%`
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* 5x5 Clickable Question Palette (1 to 25) */}
-              <div className="kb-palette-grid mb-3">
+              {/* 5x5 Question Palette (1 to 25) */}
+              <div className="kb-palette-grid mb-2">
                 {QUESTIONS.map((q, idx) => {
                   const ans = answersMap[idx];
                   const isCurrent = idx === currentIdx;
@@ -1467,7 +1536,7 @@ export default function Class7ScienceCh9LifeProcesses() {
                     btnStyle += 'btn-outline-secondary bg-white text-dark';
                   }
                   if (isCurrent) {
-                    btnStyle += ' border-3 border-dark shadow-sm';
+                    btnStyle += ' border-2 border-dark shadow-sm';
                   }
 
                   return (
@@ -1487,8 +1556,8 @@ export default function Class7ScienceCh9LifeProcesses() {
 
               {/* Legend */}
               <div
-                className="d-flex justify-content-between small text-muted pb-2 mb-2 border-bottom"
-                style={{ fontSize: '0.74rem' }}
+                className="d-flex justify-content-between text-muted pb-2 mb-2 border-bottom"
+                style={{ fontSize: '0.7rem' }}
               >
                 <span>
                   <strong className="text-success">■</strong> Right ({stats.correct})
@@ -1501,14 +1570,22 @@ export default function Class7ScienceCh9LifeProcesses() {
                 </span>
               </div>
 
-              {/* Result Card & Reset Buttons */}
+              {/* Result & Reset Controls */}
               <div className="d-flex gap-2">
                 <button
                   type="button"
                   onClick={() => setShowSummary(true)}
-                  className="btn btn-primary btn-sm fw-bold flex-fill rounded-3"
+                  className="btn btn-primary btn-sm fw-bold flex-fill rounded-3 d-flex align-items-center justify-content-center gap-1"
+                  style={{ fontSize: '0.78rem' }}
                 >
-                  🎉 Result Card
+                  <SafeImage
+                    src={IMAGE_FILES.trophyPodium}
+                    alt="Result"
+                    fallback="🎉"
+                    width={16}
+                    height={16}
+                  />
+                  <span>Result Card</span>
                 </button>
 
                 {!confirmRestart ? (
@@ -1516,6 +1593,7 @@ export default function Class7ScienceCh9LifeProcesses() {
                     type="button"
                     onClick={() => setConfirmRestart(true)}
                     className="btn btn-outline-danger btn-sm fw-semibold rounded-3"
+                    style={{ fontSize: '0.76rem' }}
                   >
                     ↻ Reset
                   </button>
@@ -1524,8 +1602,9 @@ export default function Class7ScienceCh9LifeProcesses() {
                     type="button"
                     onClick={handleRestartQuiz}
                     className="btn btn-danger btn-sm fw-bold rounded-3"
+                    style={{ fontSize: '0.76rem' }}
                   >
-                    Confirm Reset
+                    Confirm
                   </button>
                 )}
               </div>
