@@ -10,27 +10,29 @@ export const META = {
   grade: 'Class 7',
   topic: 'Life Processes in Animals (Nutrition, Digestion & Respiration)',
   description:
-    'Practice 25 NCERT Class 7 Science Chapter 9 Life Processes in Animals MCQs in a mobile-friendly 25-minute student-paced quiz with clickable question palette, instant red/green checking, and detailed explanations.',
+    'Practice 25 NCERT Class 7 Science Chapter 9 Life Processes in Animals MCQs in a 25-minute student-paced interactive quiz with clickable question palette, instant red/green checking, and step-by-step explanations.',
   highlights: [
-    '25 NCERT Curiosity (2026–27) Chapter 9 Balanced-Option MCQs',
-    'Mobile Portrait-First Layout with Question-First Screen & 5×5 Palette Drawer',
-    '25-Minute Student-Paced Timer with Auto-Save Progress',
+    '25 Balanced-Option NCERT Curiosity (2026–27) Chapter 9 MCQs',
+    '25-Minute Countdown Timer with Auto-Save & Option Shuffling',
+    'Responsive Portrait & Landscape Split View with 1–25 Question Palette',
     'Instant Green/Red Checking & NCERT Explanation After Every Question'
   ]
 };
 
 const QUIZ_DURATION_SECONDS = 25 * 60; // 25 Minutes
-const STORAGE_KEY = 'kb_class7_sci_ch9_life_processes_v2';
+const STORAGE_KEY = 'kb_class7_sci_ch9_life_processes_25m_v2';
 
-// Balanced, equal-length options so students cannot guess by option length
+// ============================================================================
+// 2. 25 BALANCED-LENGTH QUESTIONS (No visual length clue for correct option)
+// ============================================================================
 export const QUESTIONS = [
   {
-    q: 'Which set correctly lists four essential life processes required for the survival of living beings?',
+    q: 'Which group correctly lists the four essential life processes required for the survival of living beings?',
     options: [
-      'Nutrition, respiration, excretion, reproduction',
-      'Germination, pollination, dispersal, sprouting',
-      'Digestion, rumination, egestion, mastication',
-      'Inhalation, exhalation, diffusion, filtration'
+      'Nutrition, respiration, excretion, and reproduction',
+      'Photosynthesis, germination, pollination, and growth',
+      'Digestion, rumination, egestion, and absorption',
+      'Inhalation, exhalation, circulation, and mastication'
     ],
     answer: 0,
     topic: 'Introduction to Life Processes',
@@ -38,38 +40,38 @@ export const QUESTIONS = [
       'Processes essential for the survival of living beings—such as nutrition, respiration, excretion, and reproduction—are collectively called life processes.'
   },
   {
-    q: 'Different animals have specialised ways of taking in food. Which pair correctly matches the animal and its feeding mode?',
+    q: 'Different animals obtain food in specialised ways. Which pair correctly matches the animal with its mode of feeding?',
     options: [
-      'Python — filters tiny food particles in water',
-      'Sunbird — sucks sweet nectar from the flowers',
+      'Python — filters tiny floating food particles',
+      'Sunbird — sucks sweet nectar from flowers',
       'Honeybee — swallows whole prey without chewing',
       'Human infant — chews solid grains from birth'
     ],
     answer: 1,
     topic: '9.1 Nutrition in Animals',
     explanation:
-      'Bees and sunbirds suck flower nectar, human infants feed on mother’s milk, pythons swallow prey whole, and some aquatic animals filter tiny floating food particles.'
+      'Bees and sunbirds suck the nectar of flowers, human and mammal infants feed on mother’s milk, pythons swallow whole prey, and some aquatic animals filter floating particles.'
   },
   {
-    q: 'Arrange the parts of the human alimentary canal in the exact sequence through which food passes:',
+    q: 'Identify the exact sequence of organs in the human alimentary canal through which food passes from entry to exit:',
     options: [
-      'Mouth → Stomach → Food pipe → Small intestine → Anus',
-      'Mouth → Food pipe → Stomach → Large intestine → Anus',
-      'Mouth → Food pipe → Stomach → Small intestine → Anus',
-      'Mouth → Liver → Pancreas → Stomach → Small intestine'
+      'Mouth → Stomach → Oesophagus → Small intestine → Large intestine → Anus',
+      'Mouth → Oesophagus → Stomach → Large intestine → Small intestine → Anus',
+      'Mouth → Oesophagus → Stomach → Small intestine → Large intestine → Anus',
+      'Mouth → Liver → Pancreas → Stomach → Small intestine → Large intestine'
     ],
     answer: 2,
     topic: '9.1.1 Human Alimentary Canal',
     explanation:
-      'Food travels sequentially from the mouth through the food pipe (oesophagus), stomach, small intestine, large intestine, and rectum before waste exits through the anus.'
+      'Food enters through the mouth and travels sequentially through the oesophagus (food pipe), stomach, small intestine, large intestine, rectum, and exits through the anus.'
   },
   {
-    q: 'When you chew a piece of chapati or boiled rice for 30–60 seconds, it begins to taste sweet because:',
+    q: 'When boiled rice or a piece of chapati is chewed for 30–60 seconds, it begins to taste sweet. What causes this change?',
     options: [
-      'Teeth release sweet sugar crystals while crushing food',
-      'Saliva breaks down complex starch into simple sugars',
-      'Tongue absorbs all bitter salts present in the chapati',
-      'Stomach acid rises up into the mouth during chewing'
+      'Teeth release stored glucose crystals while crushing grains',
+      'Saliva contains a digestive juice that breaks starch into sugar',
+      'The tongue absorbs salty minerals out of the chewed food',
+      'Mild acid from the stomach moves upward during chewing'
     ],
     answer: 1,
     topic: 'Mouth Cavity & Saliva',
@@ -77,25 +79,25 @@ export const QUESTIONS = [
       'Chapati and rice contain starch (a carbohydrate). Saliva in the mouth contains a digestive juice that breaks down starch into simple sugars, giving a sweet taste.'
   },
   {
-    q: 'In Activity 9.1, iodine solution is added to Tube A (boiled rice) and Tube B (chewed boiled rice). What happens?',
+    q: 'In Activity 9.1, iodine drops are added to Test Tube A (unchewed boiled rice) and Test Tube B (chewed boiled rice). What happens?',
     options: [
-      'Tube A turns blue-black; Tube B shows little or no change',
+      'Tube A turns blue-black; Tube B shows little or no colour change',
       'Tube A stays colourless; Tube B turns dark blue-black',
-      'Both Tube A and Tube B turn dark blue-black together',
-      'Both Tube A and Tube B turn milky white on mixing'
+      'Both Tube A and Tube B turn dark blue-black immediately',
+      'Both Tube A and Tube B turn milky white on shaking'
     ],
     answer: 0,
     topic: 'Activity 9.1 • Starch Test',
     explanation:
-      'Iodine turns blue-black with starch. Tube A has unchewed rice (starch present → blue-black), whereas in Tube B saliva has already broken down most or all starch into sugars.'
+      'Iodine gives a blue-black colour with starch. Tube A has unchewed rice containing starch (turns blue-black), while in Tube B saliva has already broken down most starch into sugar.'
   },
   {
-    q: 'How does chewed food move downward through the food pipe (oesophagus) into the stomach?',
+    q: 'How is softened, chewed food pushed downward through the food pipe (oesophagus) into the stomach?',
     options: [
-      'By the downward pull of gravity when standing upright',
-      'By wave-like contraction and relaxation of pipe walls',
-      'By gentle suction created inside lungs while breathing',
-      'By strong stomach acids dissolving solid food pieces'
+      'By downward pull of gravity when a person stands upright',
+      'By wave-like contraction and relaxation of food pipe walls',
+      'By suction pressure created inside the lungs during breathing',
+      'By strong acid dissolving solid food into liquid drops'
     ],
     answer: 1,
     topic: 'Oesophagus (Food Pipe)',
@@ -103,251 +105,251 @@ export const QUESTIONS = [
       'The muscular walls of the food pipe gently contract and relax in a wave-like motion throughout the alimentary canal to push food forward into the stomach.'
   },
   {
-    q: 'The stomach lining secretes digestive juice, acid, and mucus. What is the specific function of mucus?',
+    q: 'The inner lining of the stomach secretes digestive juice, acid, and mucus. What is the main function of mucus?',
     options: [
-      'It breaks down dietary fats into tiny liquid droplets',
-      'It kills harmful bacteria entering along with the food',
-      'It protects the inner stomach lining from strong acid',
-      'It converts complex starch directly into simple sugar'
+      'It breaks complex fats into tiny digestible droplets',
+      'It kills harmful bacteria entering along with swallowed food',
+      'It protects the inner stomach lining from damage by acid',
+      'It converts chewed starch directly into simple sugars'
     ],
     answer: 2,
     topic: 'Stomach Secretions',
     explanation:
-      'In the stomach, digestive juice breaks down proteins, acid helps protein breakdown and kills bacteria, and mucus protects the inner stomach wall from acid damage.'
+      'In the stomach, digestive juice breaks down proteins, acid helps protein breakdown and kills harmful bacteria, and mucus protects the stomach wall from the acid.'
   },
   {
-    q: 'In 1822, how did Dr. William Beaumont study digestion inside a living human stomach?',
+    q: 'In 1822, how did Dr. William Beaumont study the process of digestion inside a living human stomach?',
     options: [
-      'By scanning healthy volunteers using an X-ray machine',
-      'By observing food through Alexis St. Martin’s wound',
-      'By dissecting bird gizzards under a light microscope',
-      'By testing iodine drops on boiled rice in test tubes'
+      'By scanning healthy volunteers with early X-ray plates',
+      'By observing food breakdown through Alexis St. Martin’s wound',
+      'By examining the muscular gizzard of birds under lenses',
+      'By testing iodine drops on boiled rice inside glass tubes'
     ],
     answer: 1,
     topic: 'History of Science • Stomach Digestion',
     explanation:
-      'Alexis St. Martin survived an accidental shotgun wound in 1822 that left a permanent small opening into his stomach, letting Dr. William Beaumont observe digestion directly.'
+      'In 1822, Alexis St. Martin survived a gunshot wound that healed with a small permanent opening into his stomach, allowing Dr. William Beaumont to observe digestion directly.'
   },
   {
-    q: 'Which part of the human alimentary canal is the longest when stretched out end-to-end?',
+    q: 'Which part of the human alimentary canal is the longest, measuring nearly 6 metres when stretched out?',
     options: [
-      'Oesophagus (nearly 2.5 metres long)',
-      'Large intestine (nearly 1.5 metres)',
-      'Small intestine (nearly 6.0 metres)',
-      'Rectum and anus (nearly 3.0 metres)'
+      'Oesophagus (Food pipe)',
+      'Large intestine',
+      'Small intestine',
+      'Stomach chamber'
     ],
     answer: 2,
     topic: 'Small Intestine',
     explanation:
-      'Although narrower in width than the large intestine, the small intestine is nearly 6 metres long—making it the longest part of the human alimentary canal.'
+      'Although called the "small" intestine because it is narrower in width, it is nearly 6 metres long—making it the longest part of the human alimentary canal.'
   },
   {
-    q: 'The liver secretes mildly basic bile into the small intestine. What does bile do during digestion?',
+    q: 'Bile secreted by the liver enters the small intestine. Which statement accurately describes its two actions?',
     options: [
-      'Neutralises stomach acid and breaks fats into droplets',
-      'Digests starch into sugar and absorbs excess water',
-      'Secretes strong acid and kills bacteria in the stomach',
-      'Stores semi-solid waste and expels it through the anus'
+      'It neutralises stomach acid and breaks fats into tiny droplets',
+      'It digests starch into sugar and absorbs water from waste',
+      'It produces strong acid and kills bacteria inside the stomach',
+      'It stores semi-solid waste and expels it through the anus'
     ],
     answer: 0,
     topic: 'Role of Liver & Bile',
     explanation:
-      'Bile is mildly basic—it neutralises the acidic food coming from the stomach and breaks down fats into tiny droplets so digestive juices can act easily.'
+      'Bile is mildly basic in nature—it neutralises the acidic food coming from the stomach and breaks down fats into tiny droplets so enzymes can digest them easily.'
   },
   {
-    q: 'Which basic secretion enters the small intestine and breaks down carbohydrates, proteins, and fats?',
+    q: 'Which digestive juice is basic in nature and breaks down carbohydrates, proteins, and fats in the small intestine?',
     options: [
-      'Salivary juice secreted inside the mouth cavity',
-      'Gastric mucus secreted by the stomach lining',
-      'Pancreatic juice secreted into small intestine',
-      'Hydrochloric acid released during food churning'
+      'Salivary juice',
+      'Stomach mucus',
+      'Pancreatic juice',
+      'Gastric acid'
     ],
     answer: 2,
     topic: 'Role of Pancreas',
     explanation:
-      'The pancreas secretes basic pancreatic juice into the small intestine, where it neutralises stomach acid and breaks down carbohydrates, proteins, and fats.'
+      'The pancreas secretes pancreatic juice into the small intestine; it is basic in nature, neutralises stomach acid, and breaks down carbohydrates, proteins, and fats.'
   },
   {
-    q: 'How is the inner wall of the small intestine structured for rapid absorption of digested nutrients?',
+    q: 'How is the inner wall of the small intestine structured to absorb digested nutrients rapidly into the blood?',
     options: [
-      'Covered with thick mucus to block acid damage',
-      'Lined with finger-like projections for absorption',
-      'Filled with tiny stones to grind hard food bits',
-      'Completely smooth and non-porous to hold water'
+      'It is coated with thick mucus and strong digestive acid',
+      'It has thousands of finger-like projections increasing surface area',
+      'It contains small swallowed stones to crush food particles',
+      'It is completely smooth and watertight to hold liquid food'
     ],
     answer: 1,
     topic: 'Absorption in Small Intestine',
     explanation:
-      'The thin inner lining of the small intestine has thousands of tiny finger-like projections that increase the surface area so nutrients pass efficiently into blood vessels.'
+      'The thin inner lining of the small intestine has thousands of finger-like projections that greatly increase the surface area for efficient absorption of nutrients into blood vessels.'
   },
   {
-    q: 'People with celiac disease must avoid gluten (in wheat, barley, rye). Which foods are naturally gluten-free?',
+    q: 'People with celiac disease must avoid gluten found in wheat, barley, and rye. Which grains are naturally gluten-free?',
     options: [
-      'Whole wheat chapati and roasted barley',
-      'Refined wheat flour (maida) and rye',
-      'Millets such as jowar, bajra, and ragi',
-      'Barley porridge and whole wheat bread'
+      'Whole wheat, barley, and rye',
+      'Refined wheat, oats, and barley',
+      'Jowar, bajra, and ragi millets',
+      'Broken wheat, rye, and maida'
     ],
     answer: 2,
     topic: 'Science & Society • Celiac Disease',
     explanation:
-      'Gluten found in wheat, barley, and rye damages the small intestine lining in celiac disease. Millets like jowar, bajra, and ragi are naturally gluten-free alternatives.'
+      'In celiac disease, gluten (in wheat, barley, and rye) damages the small intestine lining. Millets such as jowar, bajra, and ragi are naturally gluten-free alternatives.'
   },
   {
-    q: 'Why is the 1.5-metre-long large intestine named "large" even though it is shorter than the small intestine?',
+    q: 'Why is the 1.5-metre-long large intestine called "large" even though it is shorter than the 6-metre small intestine?',
     options: [
-      'Because it is wider in diameter than small intestine',
-      'Because it is longer in length than small intestine',
-      'Because it digests large pieces of meat and protein',
-      'Because it stores digested food for several weeks'
+      'Because it is wider in diameter than the small intestine',
+      'Because it digests much larger pieces of protein and fat',
+      'Because it stores undigested food for several weeks',
+      'Because it stretches all the way from mouth to stomach'
     ],
     answer: 0,
     topic: 'Large Intestine & Egestion',
     explanation:
-      'The large intestine is about 1.5 m long (shorter than the 6 m small intestine), but it is wider in diameter. It absorbs water and some salts from undigested food.'
+      'The large intestine is about 1.5 metres long (shorter than the small intestine), but it is called "large" because it is wider in diameter. It absorbs water and some salts.'
   },
   {
-    q: 'How do beneficial bacteria living inside a healthy human large intestine support digestion?',
+    q: 'What useful role do the beneficial bacteria living inside a healthy human large intestine perform?',
     options: [
-      'They secrete strong acid to digest complex proteins',
-      'They break down undigested fibre and make nutrients',
-      'They pump oxygen directly from intestine into heart',
-      'They convert simple sugars back into stored starch'
+      'They secrete strong acid to break down meat proteins',
+      'They break down undigested fibre and make vital nutrients',
+      'They carry inhaled oxygen directly into blood vessels',
+      'They convert simple sugars back into complex starch'
     ],
     answer: 1,
     topic: 'Gut Health & Fermented Foods',
     explanation:
-      'Helpful bacteria in the large intestine break down undigested food (especially dietary fibre) and produce essential nutrients. Fermented foods like curd support them.'
+      'Helpful bacteria in the large intestine break down undigested food (especially fibre) and produce essential nutrients. Fibre-rich and fermented foods keep them healthy.'
   },
   {
-    q: 'Grass-eating animals like cows keep chewing even when not grazing. What is this process called?',
+    q: 'Cows and buffaloes bring partially digested grass back from the stomach to the mouth for gradual chewing. This process is:',
     options: [
-      'Egestion — expelling undigested waste from body',
-      'Rumination — chewing returned partially digested food',
-      'Emulsification — breaking dietary fats into droplets',
-      'Absorption — passing digested nutrients into blood'
+      'Egestion',
+      'Rumination',
+      'Absorption',
+      'Inhalation'
     ],
     answer: 1,
     topic: '9.1.2 Digestion in Ruminants',
     explanation:
-      'Ruminants (cows, buffaloes, goats) swallow partially chewed grass into the rumen and later bring the partially digested food back to the mouth for gradual chewing (rumination).'
+      'Grass-eating ruminants (cows, buffaloes, goats) swallow partially chewed grass into the rumen and later return it to the mouth for thorough chewing—called rumination.'
   },
   {
-    q: 'Birds lack teeth to chew food. Which specialised organ grinds food using swallowed grit (small stones)?',
+    q: 'Birds lack teeth to chew food. Which muscular organ grinds food in birds with the help of swallowed grit (small stones)?',
     options: [
-      'Rumen — a large sac that stores partially chewed grass',
-      'Gizzard — a muscular chamber that crushes food with grit',
-      'Alveoli — tiny balloon-like sacs inside the bird lungs',
-      'Rectum — the lower chamber that stores semi-solid waste'
+      'Rumen',
+      'Gizzard',
+      'Alveoli',
+      'Rectum'
     ],
     answer: 1,
     topic: 'Digestion in Birds',
     explanation:
-      'Birds have a muscular chamber called the gizzard whose walls contract and relax—often with swallowed grit (small stones)—to grind food in place of teeth.'
+      'Birds do not have teeth; instead, they have a muscular chamber called the gizzard that contracts and relaxes—often with swallowed grit (small stones)—to grind food.'
   },
   {
-    q: 'Which statement accurately distinguishes between breathing and respiration in humans?',
+    q: 'Which statement accurately explains the difference between breathing and respiration in humans?',
     options: [
-      'Breathing is physical air exchange; respiration releases energy',
-      'Breathing happens inside blood cells; respiration happens in nose',
+      'Breathing is a physical air exchange; respiration is a chemical energy release',
+      'Breathing occurs inside blood vessels; respiration occurs only in nostrils',
       'Breathing produces glucose sugar; respiration produces oxygen gas',
-      'Breathing occurs only in green plants; respiration occurs in animals'
+      'Breathing happens only in plants; respiration happens only in animals'
     ],
     answer: 0,
     topic: '9.2 Breathing vs Respiration',
     explanation:
-      'Breathing is the physical movement of air into and out of the lungs, whereas respiration is the chemical breakdown of glucose using oxygen inside cells to release energy.'
+      'Breathing is the physical process of inhaling and exhaling air, whereas respiration is the chemical process inside cells where oxygen breaks down glucose to release energy.'
   },
   {
-    q: 'Which word equation correctly represents the chemical process of respiration inside the body?',
+    q: 'Select the correct word equation representing the chemical process of respiration inside the body:',
     options: [
       'Carbon dioxide + Water + Energy → Glucose + Oxygen',
       'Glucose + Oxygen → Carbon dioxide + Water + Energy',
-      'Complex Starch + Saliva → Glucose + Carbon dioxide',
-      'Glucose + Nitrogen → Oxygen + Water + Heat Energy'
+      'Starch + Saliva → Glucose + Carbon dioxide + Water',
+      'Glucose + Nitrogen → Oxygen + Carbon dioxide + Energy'
     ],
     answer: 1,
     topic: 'Word Equation of Respiration',
     explanation:
-      'Inside cells, oxygen breaks down sugar (glucose) to release energy along with carbon dioxide and water: Glucose + Oxygen → Carbon dioxide + Water + Energy.'
+      'During respiration, oxygen breaks down simple sugar (glucose) into carbon dioxide and water while releasing usable energy: Glucose + Oxygen → Carbon dioxide + Water + Energy.'
   },
   {
-    q: 'Where in the human respiratory system does gas exchange between inhaled air and blood occur?',
+    q: 'Where inside the human lungs does the exchange of oxygen and carbon dioxide with the blood take place?',
     options: [
-      'Inside nostrils lined with fine hair and sticky mucus',
-      'Inside the windpipe tube leading down into the chest',
-      'Across thin walls of balloon-like sacs called alveoli',
-      'Inside the dome-shaped muscular sheet called diaphragm'
+      'Across the nasal passages and tiny nostril hair',
+      'Inside the upper windpipe cartilage rings',
+      'Across the thin walls of balloon-like sacs called alveoli',
+      'Inside the dome-shaped diaphragm muscle sheet'
     ],
     answer: 2,
     topic: 'Alveoli & Gas Exchange',
     explanation:
-      'Fine air passages inside the lungs end in thin-walled balloon-like sacs called alveoli surrounded by blood vessels, where oxygen enters blood and carbon dioxide exits.'
+      'Fine air branches in the lungs end in balloon-like sacs called alveoli surrounded by fine blood vessels, where oxygen enters the blood and carbon dioxide is released.'
   },
   {
-    q: 'In Activity 9.2 (bottle, Y-tube, balloons, and rubber sheet model), what happens when you pull the rubber sheet down?',
+    q: 'In Activity 9.2 (bottle, Y-tube, two balloons, and rubber sheet model), what happens when the rubber sheet is pulled down?',
     options: [
-      'Bottle space shrinks and balloons deflate (exhalation)',
-      'Bottle space expands and balloons inflate (inhalation)',
-      'Rubber sheet acts as rib cage and blocks air movement',
-      'Balloons represent diaphragm and fill with lime water'
+      'Space inside the bottle shrinks and balloons deflate (exhalation)',
+      'Space inside the bottle increases and balloons inflate (inhalation)',
+      'The rubber sheet blocks the Y-tube and stops air movement',
+      'The balloons fill with carbon dioxide and turn milky white'
     ],
     answer: 1,
     topic: 'Activity 9.2 • Mechanism of Breathing',
     explanation:
-      'Pulling the rubber sheet (diaphragm) downwards increases space inside the bottle (chest cavity), drawing air in so the balloons (lungs) inflate—representing inhalation.'
+      'Pulling the rubber sheet (diaphragm) downward increases space inside the bottle (chest cavity), drawing air in so the balloons (lungs) inflate—demonstrating inhalation.'
   },
   {
-    q: 'Compare the approximate percentages of oxygen and carbon dioxide in inhaled air versus exhaled air:',
+    q: 'Which option shows the correct approximate percentages of oxygen and carbon dioxide in inhaled versus exhaled air?',
     options: [
-      'Inhaled: ~21% O₂, 0.04% CO₂ | Exhaled: ~16–17% O₂, 4–5% CO₂',
-      'Inhaled: ~16% O₂, 4–5% CO₂ | Exhaled: ~21% O₂, 0.04% CO₂',
-      'Inhaled: ~78% O₂, 0.04% CO₂ | Exhaled: ~21% O₂, 16% CO₂',
-      'Inhaled: ~21% O₂, 4–5% CO₂ | Exhaled: ~21% O₂, 0.04% CO₂'
+      'Inhaled: ~21% O₂, ~0.04% CO₂ | Exhaled: ~16–17% O₂, ~4–5% CO₂',
+      'Inhaled: ~16% O₂, ~5.00% CO₂ | Exhaled: ~21–22% O₂, ~0.04% CO₂',
+      'Inhaled: ~78% O₂, ~0.04% CO₂ | Exhaled: ~21–22% O₂, ~4–5% CO₂',
+      'Inhaled: ~21% O₂, ~4.50% CO₂ | Exhaled: ~16–17% O₂, ~0.04% CO₂'
     ],
     answer: 0,
     topic: 'Inhaled vs Exhaled Air Composition',
     explanation:
-      'Inhaled air has ~21% oxygen and ~0.04% carbon dioxide. Because not all oxygen is used up, exhaled air still contains ~16–17% oxygen alongside ~4–5% carbon dioxide.'
+      'Inhaled air contains nearly 21% oxygen and 0.04% carbon dioxide, while exhaled air contains nearly 16–17% oxygen and 4–5% carbon dioxide.'
   },
   {
     q: 'In Activity 9.3, room air is pumped into Tube A (lime water) and exhaled air is blown into Tube B (lime water). What happens?',
     options: [
-      'Tube A turns milky white while Tube B stays completely clear',
-      'Tube B turns milky white due to higher exhaled carbon dioxide',
-      'Both Tube A and Tube B turn dark blue-black within seconds',
-      'Neither Tube A nor Tube B changes colour during the experiment'
+      'Lime water in Tube A turns milky while Tube B stays clear',
+      'Lime water in Tube B turns milky due to higher carbon dioxide',
+      'Both Tube A and Tube B turn dark blue-black immediately',
+      'Neither Tube A nor Tube B changes its colour at all'
     ],
     answer: 1,
     topic: 'Activity 9.3 • Lime Water Test',
     explanation:
-      'Lime water turns milky when exposed to carbon dioxide. Tube B turns milky because exhaled air has much more carbon dioxide (4–5%) than inhaled room air (0.04%).'
+      'Lime water turns milky when it reacts with carbon dioxide. Exhaled air blown into Tube B contains 4–5% CO₂ (much more than inhaled air), turning the lime water milky.'
   },
   {
-    q: 'Which organ system transports absorbed nutrients and oxygen to every part of the body and carries away wastes?',
+    q: 'Which organ system transports absorbed nutrients and oxygen to all body parts while carrying away wastes?',
     options: [
-      'Excretory system (kidneys, ureters, and urinary bladder)',
+      'Excretory system (kidneys and urinary bladder)',
       'Circulatory system (heart, blood, and blood vessels)',
-      'Skeletal system (rib cage, skull, and vertebral column)',
-      'Digestive system (stomach, liver, and large intestine)'
+      'Respiratory system (nostrils, windpipe, and lungs)',
+      'Digestive system (stomach, liver, and intestines)'
     ],
     answer: 1,
     topic: 'Circulatory System Transport',
     explanation:
-      'The circulatory system—consisting of the heart, blood, and blood vessels—pumps blood throughout the body to deliver nutrients and oxygen and remove waste products.'
+      'The circulatory system includes the heart, blood, and blood vessels. The heart pumps blood to transport nutrients and oxygen to every cell and remove waste products.'
   },
   {
-    q: 'Which option correctly matches each animal with its primary breathing structure?',
+    q: 'Which row correctly matches three organisms with their primary breathing organs?',
     options: [
-      'Fish: lungs | Earthworm: gills | Adult frog on land: gills',
-      'Fish: gills | Earthworm: moist skin | Frog: lungs & skin',
-      'Tadpole: lungs | Snake: gills | Bird: moist outer skin',
-      'Goat: gills | Lizard: moist skin | Fish: lung alveoli'
+      'Fish — lungs; Earthworm — gills; Adult frog on land — gills',
+      'Fish — gills; Earthworm — moist skin; Adult frog on land — lungs',
+      'Tadpole — lungs; Snake — gills; Bird — moist outer skin',
+      'Goat — gills; Lizard — moist skin; Fish — lung alveoli'
     ],
     answer: 1,
     topic: '9.2.2 Breathing in Other Animals',
     explanation:
-      'Fish breathe dissolved oxygen through gills, earthworms exchange gases through moist skin, and adult frogs breathe via lungs on land and moist skin in water.'
+      'Fish and tadpoles breathe through gills; earthworms exchange gases through moist skin; birds, snakes, lizards, and goats use lungs; adult frogs use lungs on land and skin in water.'
   }
 ];
 
@@ -358,18 +360,18 @@ function formatMMSS(seconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-// Create a reproducible per-session shuffled option order for all 25 questions
-function generateOptionOrders(seed) {
-  return QUESTIONS.map((_, qIdx) => {
+// Create deterministic shuffled option indices [0,1,2,3] for all 25 questions
+function generateShuffledOptionOrders(count) {
+  const orders = {};
+  for (let i = 0; i < count; i++) {
     const arr = [0, 1, 2, 3];
-    let s = (seed + (qIdx + 1) * 97) % 2147483647;
-    for (let i = arr.length - 1; i > 0; i--) {
-      s = (s * 16807) % 2147483647;
-      const j = s % (i + 1);
-      [arr[i], arr[j]] = [arr[j], arr[i]];
+    for (let j = arr.length - 1; j > 0; j--) {
+      const k = Math.floor(Math.random() * (j + 1));
+      [arr[j], arr[k]] = [arr[k], arr[j]];
     }
-    return arr;
-  });
+    orders[i] = arr;
+  }
+  return orders;
 }
 
 export default function Class7ScienceCh9LifeProcesses() {
@@ -384,48 +386,57 @@ export default function Class7ScienceCh9LifeProcesses() {
 
   const saved = useMemo(() => loadSaved(), []);
 
-  const [sessionSeed, setSessionSeed] = useState(() =>
-    typeof saved?.sessionSeed === 'number'
-      ? saved.sessionSeed
-      : Math.floor(Date.now() % 100000) + 17
-  );
-  const optionOrders = useMemo(() => generateOptionOrders(sessionSeed), [sessionSeed]);
-
   const [studentName, setStudentName] = useState(saved?.studentName || '');
   const [currentIdx, setCurrentIdx] = useState(
     typeof saved?.currentIdx === 'number' ? saved.currentIdx : 0
   );
-  const [slideDir, setSlideDir] = useState('next'); // 'next' | 'prev'
-  // answersMap stores ORIGINAL option index: { [qIndex]: originalOptIndex }
+  // answersMap stores ORIGINAL option index: { [qIndex]: originalOptionIndex }
   const [answersMap, setAnswersMap] = useState(saved?.answersMap || {});
+  const [optionOrders, setOptionOrders] = useState(
+    saved?.optionOrders || (() => generateShuffledOptionOrders(QUESTIONS.length))
+  );
   const [secondsLeft, setSecondsLeft] = useState(
     typeof saved?.secondsLeft === 'number' ? saved.secondsLeft : QUIZ_DURATION_SECONDS
   );
   const [timerRunning, setTimerRunning] = useState(true);
   const [timeExpired, setTimeExpired] = useState(false);
-
-  // Portrait Palette Drawer & Summary Report toggles
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
+
+  // Portrait-specific compact drawers so question stays above the fold on mobile
+  const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmRestart, setConfirmRestart] = useState(false);
 
-  // Auto-save progress for Android App & Mobile Browser reliability
+  // Detect landscape vs portrait dynamically
+  const [isLandscape, setIsLandscape] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsLandscape(window.innerWidth >= 768);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Auto-save progress for browser & Android App reliability
   useEffect(() => {
     try {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
-          sessionSeed,
           studentName,
           currentIdx,
           answersMap,
+          optionOrders,
           secondsLeft
         })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [sessionSeed, studentName, currentIdx, answersMap, secondsLeft]);
+  }, [studentName, currentIdx, answersMap, optionOrders, secondsLeft]);
 
   // 25-Minute Countdown Timer
   useEffect(() => {
@@ -445,6 +456,29 @@ export default function Class7ScienceCh9LifeProcesses() {
     return () => clearInterval(timer);
   }, [timerRunning, timeExpired, showSummary]);
 
+  // Keyboard shortcuts for Desktop / Landscape convenience (1-4 / A-D & Left/Right arrows)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (showSummary || e.target.tagName === 'INPUT') return;
+      const key = e.key.toUpperCase();
+      const order = optionOrders[currentIdx] || [0, 1, 2, 3];
+      if (['1', '2', '3', '4'].includes(key)) {
+        const displaySlot = Number(key) - 1;
+        handleSelectOption(currentIdx, order[displaySlot]);
+      } else if (['A', 'B', 'C', 'D'].includes(key)) {
+        const displaySlot = key.charCodeAt(0) - 65;
+        handleSelectOption(currentIdx, order[displaySlot]);
+      } else if (e.key === 'ArrowRight' && currentIdx < QUESTIONS.length - 1) {
+        setCurrentIdx((prev) => prev + 1);
+      } else if (e.key === 'ArrowLeft' && currentIdx > 0) {
+        setCurrentIdx((prev) => prev - 1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [currentIdx, showSummary, answersMap, optionOrders, timeExpired]);
+
+  // Live Score & Palette Statistics
   const stats = useMemo(() => {
     let attempted = 0;
     let correct = 0;
@@ -469,14 +503,6 @@ export default function Class7ScienceCh9LifeProcesses() {
     return { total, attempted, unattempted, correct, wrong, percentage, accuracy };
   }, [answersMap]);
 
-  const navigateToQuestion = (targetIdx) => {
-    const bounded = Math.max(0, Math.min(QUESTIONS.length - 1, targetIdx));
-    setSlideDir(bounded >= currentIdx ? 'next' : 'prev');
-    setCurrentIdx(bounded);
-    setShowSummary(false);
-    setPaletteOpen(false);
-  };
-
   const handleSelectOption = (qIndex, originalOptIndex) => {
     if (answersMap[qIndex] !== undefined || timeExpired) return;
     setAnswersMap((prev) => ({
@@ -486,15 +512,16 @@ export default function Class7ScienceCh9LifeProcesses() {
   };
 
   const handleRestartQuiz = () => {
-    setSessionSeed(Math.floor(Date.now() % 100000) + 31);
+    const freshOrders = generateShuffledOptionOrders(QUESTIONS.length);
     setAnswersMap({});
+    setOptionOrders(freshOrders);
     setCurrentIdx(0);
     setSecondsLeft(QUIZ_DURATION_SECONDS);
     setTimerRunning(true);
     setTimeExpired(false);
     setShowSummary(false);
-    setPaletteOpen(false);
     setConfirmRestart(false);
+    setMobilePaletteOpen(false);
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -504,324 +531,251 @@ export default function Class7ScienceCh9LifeProcesses() {
 
   const currentQuestion = QUESTIONS[currentIdx];
   const currentOrder = optionOrders[currentIdx] || [0, 1, 2, 3];
-  const selectedOrigOpt = answersMap[currentIdx];
-  const isAnswered = selectedOrigOpt !== undefined;
-  const isCorrect = isAnswered && selectedOrigOpt === currentQuestion.answer;
+  const selectedOriginalOpt = answersMap[currentIdx];
+  const isAnswered = selectedOriginalOpt !== undefined;
+  const isCorrect = isAnswered && selectedOriginalOpt === currentQuestion.answer;
 
-  // Find which displayed letter (A/B/C/D) corresponds to the correct answer
-  const correctDisplayPos = currentOrder.indexOf(currentQuestion.answer);
-  const correctDisplayLetter = String.fromCharCode(65 + correctDisplayPos);
+  // Find which displayed letter (A/B/C/D) corresponds to the correct answer for this student
+  const correctDisplaySlot = currentOrder.indexOf(currentQuestion.answer);
+  const correctDisplayLetter = String.fromCharCode(65 + (correctDisplaySlot >= 0 ? correctDisplaySlot : 0));
+
+  // Reusable 5x5 Question Palette Grid
+  const renderPaletteGrid = (closeDrawerOnClick = false) => (
+    <div>
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <span className="fw-bold small text-dark">🧭 Question Palette (1–25)</span>
+        <div className="d-flex flex-wrap gap-1">
+          <span className="badge bg-success-subtle text-success-emphasis border border-success">
+            ✓ {stats.correct}
+          </span>
+          <span className="badge bg-danger-subtle text-danger-emphasis border border-danger">
+            ✕ {stats.wrong}
+          </span>
+          <span className="badge bg-light text-secondary border">
+            • {stats.unattempted}
+          </span>
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(5, 1fr)',
+          gap: '8px'
+        }}
+      >
+        {QUESTIONS.map((q, idx) => {
+          const ans = answersMap[idx];
+          const isCurrent = !showSummary && idx === currentIdx;
+
+          let btnStyle = 'btn btn-sm fw-bold ';
+          if (ans !== undefined) {
+            btnStyle += ans === q.answer ? 'btn-success' : 'btn-danger';
+          } else {
+            btnStyle += 'btn-outline-secondary bg-white text-dark';
+          }
+          if (isCurrent) {
+            btnStyle += ' border-3 border-dark shadow-sm';
+          }
+
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => {
+                setShowSummary(false);
+                setCurrentIdx(idx);
+                if (closeDrawerOnClick) setMobilePaletteOpen(false);
+              }}
+              aria-label={`Jump to Question ${idx + 1}`}
+              aria-current={isCurrent ? 'step' : undefined}
+              className={btnStyle}
+              style={{
+                height: '38px',
+                borderRadius: '10px',
+                padding: 0,
+                fontSize: '0.88rem'
+              }}
+            >
+              {idx + 1}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-3 pt-2 border-top d-flex flex-wrap justify-content-between gap-2 small text-muted">
+        <span>
+          <strong className="text-success">■</strong> Right
+        </span>
+        <span>
+          <strong className="text-danger">■</strong> Wrong
+        </span>
+        <span>
+          <strong className="text-dark">□</strong> Current / Pending
+        </span>
+      </div>
+    </div>
+  );
 
   return (
     <section
-      className="kb-portrait-quiz-shell py-2 py-md-4 px-2 px-sm-3"
+      className="container py-2 py-md-4 px-2 px-sm-3"
+      style={{ maxWidth: '1160px' }}
       itemScope
       itemType="https://schema.org/Quiz"
     >
-      {/* Scoped Portrait-First Styles with Generous Spacing & Smooth Slide */}
-      <style>{`
-        .kb-portrait-quiz-shell {
-          max-width: 1080px;
-          margin: 0 auto;
-        }
-        .kb-sticky-hud {
-          position: sticky;
-          top: 8px;
-          z-index: 20;
-          background: rgba(255, 255, 255, 0.96);
-          backdrop-filter: blur(8px);
-          border: 1px solid #e2e8f0;
-          border-radius: 16px;
-          padding: 10px 14px;
-          box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
-        }
-        .kb-q-card {
-          background: #ffffff;
-          border-radius: 20px;
-          padding: 20px 18px;
-          box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-        }
-        @media (min-width: 576px) {
-          .kb-q-card {
-            padding: 26px 28px;
-          }
-        }
-        .kb-slide-next {
-          animation: kbSlideFromRight 0.22s ease-out;
-        }
-        .kb-slide-prev {
-          animation: kbSlideFromLeft 0.22s ease-out;
-        }
-        @keyframes kbSlideFromRight {
-          from { opacity: 0.35; transform: translateX(18px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes kbSlideFromLeft {
-          from { opacity: 0.35; transform: translateX(-18px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-        .kb-opt-tile {
-          min-height: 54px;
-          padding: 13px 16px;
-          border-radius: 14px;
-          border: 1.5px solid #cbd5e1;
-          background: #ffffff;
-          color: #0f172a;
-          text-align: left;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          line-height: 1.45;
-          transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
-        }
-        .kb-opt-tile:hover:not(:disabled) {
-          border-color: #2563eb;
-          background: #eff6ff;
-          transform: translateY(-1px);
-        }
-        .kb-opt-tile.kb-opt-right {
-          background: #dcfce7;
-          border-color: #16a34a;
-          color: #14532d;
-          font-weight: 700;
-        }
-        .kb-opt-tile.kb-opt-wrong {
-          background: #fee2e2;
-          border-color: #dc2626;
-          color: #7f1d1d;
-          font-weight: 700;
-        }
-        .kb-opt-tile.kb-opt-dim {
-          background: #f8fafc;
-          border-color: #e2e8f0;
-          color: #64748b;
-        }
-        .kb-opt-badge {
-          width: 30px;
-          height: 30px;
-          border-radius: 9px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          font-weight: 800;
-          font-size: 0.85rem;
-          flex-shrink: 0;
-          background: #f1f5f9;
-          color: #1e293b;
-          border: 1px solid #cbd5e1;
-        }
-        .kb-opt-right .kb-opt-badge {
-          background: #16a34a;
-          color: #ffffff;
-          border-color: #16a34a;
-        }
-        .kb-opt-wrong .kb-opt-badge {
-          background: #dc2626;
-          color: #ffffff;
-          border-color: #dc2626;
-        }
-        .kb-palette-grid {
-          display: grid;
-          grid-template-columns: repeat(5, 1fr);
-          gap: 10px;
-        }
-        .kb-palette-num {
-          height: 42px;
-          border-radius: 12px;
-          font-weight: 700;
-          font-size: 0.92rem;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border: 1.5px solid #cbd5e1;
-          background: #ffffff;
-          color: #1e293b;
-          transition: transform 0.12s ease;
-        }
-        .kb-palette-num:active {
-          transform: scale(0.95);
-        }
-        .kb-palette-num.is-right {
-          background: #16a34a;
-          border-color: #15803d;
-          color: #ffffff;
-        }
-        .kb-palette-num.is-wrong {
-          background: #dc2626;
-          border-color: #b91c1c;
-          color: #ffffff;
-        }
-        .kb-palette-num.is-current {
-          box-shadow: 0 0 0 3px #1e293b;
-        }
-      `}</style>
-
       {/* Semantic SEO Metadata */}
       <meta itemProp="name" content={META.title} />
       <meta itemProp="about" content={META.topic} />
       <meta itemProp="educationalLevel" content={META.grade} />
 
-      {/* 1. COMPACT STICKY HUD BAR (So Question 1 is immediately visible in Portrait!) */}
-      <header className="kb-sticky-hud mb-3">
-        <div className="d-flex align-items-center justify-content-between gap-2">
-          {/* Left: Chapter + Question Counter */}
-          <div className="d-flex flex-column">
-            <div className="d-flex align-items-center gap-2">
-              <span className="badge bg-primary rounded-pill px-2 py-1">
-                Q {currentIdx + 1}/{QUESTIONS.length}
-              </span>
-              <span className="fw-bold text-dark small d-none d-sm-inline">
-                Class 7 Science • Ch 9: Life Processes in Animals
-              </span>
-              <span className="fw-bold text-dark small d-inline d-sm-none">
-                Cl 7 Sci • Ch 9
-              </span>
-            </div>
-            {/* Slim Progress Bar */}
-            <div
-              className="progress mt-1"
-              style={{ height: '5px', width: '120px', backgroundColor: '#e2e8f0' }}
-            >
-              <div
-                className="progress-bar bg-success"
-                style={{ width: `${Math.round((stats.attempted / stats.total) * 100)}%` }}
-              />
-            </div>
+      {/* ====================================================================
+          ULTRA-COMPACT STICKY TOP BAR (Keeps Question Visible Immediately)
+         ==================================================================== */}
+      <header
+        className="card border-0 shadow-sm rounded-4 px-3 py-2 mb-3 sticky-top bg-white"
+        style={{ top: '6px', zIndex: 30 }}
+      >
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          {/* Left: Compact Chapter Title */}
+          <div className="d-flex align-items-center gap-2">
+            <span className="badge bg-primary rounded-pill px-2 py-1">Class 7 Sci • Ch 9</span>
+            <h1 className="h6 fw-bold text-dark mb-0 text-truncate" style={{ maxWidth: '230px' }}>
+              Life Processes in Animals
+            </h1>
           </div>
 
-          {/* Right: Compact Timer + Score + Portrait Palette Drawer Toggle */}
+          {/* Right: Compact Timer + Score + Mobile Palette Toggle */}
           <div className="d-flex align-items-center gap-2">
-            {/* Timer Pill */}
+            {/* Compact 25m Timer Pill */}
             <button
               type="button"
               disabled={timeExpired}
               onClick={() => setTimerRunning((prev) => !prev)}
-              title="Tap to Pause or Resume 25-Minute Timer"
-              className={`btn btn-sm rounded-pill fw-bold px-2 px-sm-3 border ${
+              title="Tap to Pause / Resume Timer"
+              className={`btn btn-sm fw-bold rounded-pill px-2 px-sm-3 d-flex align-items-center gap-1 border ${
                 secondsLeft <= 180
-                  ? 'btn-danger'
-                  : 'btn-light text-dark'
+                  ? 'btn-danger text-white'
+                  : 'btn-light text-dark border-secondary-subtle'
               }`}
             >
-              ⏱ {formatMMSS(secondsLeft)}
+              <span>⏱</span>
+              <span>{formatMMSS(secondsLeft)}</span>
+              <span className="small opacity-75">{timerRunning ? '⏸' : '▶'}</span>
             </button>
 
-            {/* Score Pill */}
+            {/* Compact Live Score Pill */}
             <button
               type="button"
-              onClick={() => {
-                setShowSummary((prev) => !prev);
-                setPaletteOpen(false);
-              }}
-              title="Tap to Open Result Card"
-              className="btn btn-sm rounded-pill fw-bold px-2 px-sm-3 bg-success-subtle text-success-emphasis border border-success"
+              onClick={() => setShowSummary((prev) => !prev)}
+              className="btn btn-sm btn-success-subtle text-success-emphasis border border-success fw-bold rounded-pill px-2 px-sm-3"
             >
-              ✓ {stats.correct}/{stats.total}
+              Score: {stats.correct}/{stats.total}
             </button>
 
-            {/* Mobile Portrait Palette Drawer Toggle */}
+            {/* Portrait-Only Palette Toggle Button */}
+            {!isLandscape && !showSummary && (
+              <button
+                type="button"
+                onClick={() => setMobilePaletteOpen((prev) => !prev)}
+                className="btn btn-sm btn-primary fw-bold rounded-pill px-2 px-sm-3"
+                aria-expanded={mobilePaletteOpen}
+              >
+                🧭 {currentIdx + 1}/25 {mobilePaletteOpen ? '▲' : '▼'}
+              </button>
+            )}
+
+            {/* Settings / Name / Reset Toggle */}
             <button
               type="button"
-              onClick={() => {
-                setPaletteOpen((prev) => !prev);
-                setShowSummary(false);
-              }}
-              aria-expanded={paletteOpen}
-              className={`btn btn-sm rounded-pill fw-bold px-3 d-lg-none ${
-                paletteOpen ? 'btn-dark' : 'btn-outline-primary bg-white'
-              }`}
+              onClick={() => setSettingsOpen((prev) => !prev)}
+              className="btn btn-sm btn-outline-secondary rounded-pill px-2"
+              aria-label="Student Info and Reset"
             >
-              {paletteOpen ? '✕ Close' : '🧭 Grid'}
+              ⚙️
             </button>
           </div>
         </div>
 
-        {/* Collapsible Mobile Portrait Question Palette Drawer (Well-Paced 5×5 Grid) */}
-        {paletteOpen && (
-          <div className="mt-3 pt-3 border-top d-lg-none">
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <span className="small fw-bold text-dark">
-                Jump to Any Question (5×5 Grid):
-              </span>
-              <div className="d-flex align-items-center gap-2 small">
-                <span className="badge bg-success">✓ {stats.correct}</span>
-                <span className="badge bg-danger">✕ {stats.wrong}</span>
-                <span className="badge bg-light text-dark border">Left {stats.unattempted}</span>
-              </div>
-            </div>
+        {/* Collapsible Student Info & Reset Strip (Hidden by default to save space) */}
+        {settingsOpen && (
+          <div className="mt-2 pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <input
+              type="text"
+              value={studentName}
+              onChange={(e) => setStudentName(e.target.value)}
+              placeholder="Enter Student Name..."
+              className="form-control form-control-sm"
+              style={{ maxWidth: '210px' }}
+            />
 
-            <div className="kb-palette-grid mb-3">
-              {QUESTIONS.map((q, idx) => {
-                const ans = answersMap[idx];
-                let cls = 'kb-palette-num ';
-                if (ans !== undefined) {
-                  cls += ans === q.answer ? 'is-right' : 'is-wrong';
-                }
-                if (idx === currentIdx) {
-                  cls += ' is-current';
-                }
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => navigateToQuestion(idx)}
-                    className={cls}
-                  >
-                    {idx + 1}
-                  </button>
-                );
-              })}
-            </div>
+            <div className="d-flex align-items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSummary((prev) => !prev);
+                  setSettingsOpen(false);
+                }}
+                className="btn btn-primary btn-sm fw-semibold"
+              >
+                {showSummary ? '← Back to Quiz' : '📊 Result Card'}
+              </button>
 
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
-              <input
-                type="text"
-                value={studentName}
-                onChange={(e) => setStudentName(e.target.value)}
-                placeholder="Student Name..."
-                className="form-control form-control-sm"
-                style={{ maxWidth: '175px' }}
-              />
-              <div className="d-flex gap-2">
+              {!confirmRestart ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowSummary(true);
-                    setPaletteOpen(false);
-                  }}
-                  className="btn btn-primary btn-sm fw-bold"
-                >
-                  📊 Result
-                </button>
-                <button
-                  type="button"
-                  onClick={handleRestartQuiz}
+                  onClick={() => setConfirmRestart(true)}
                   className="btn btn-outline-danger btn-sm fw-semibold"
                 >
                   ↻ Reset
                 </button>
-              </div>
+              ) : (
+                <div className="d-flex align-items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={handleRestartQuiz}
+                    className="btn btn-danger btn-sm fw-bold"
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmRestart(false)}
+                    className="btn btn-light btn-sm border"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
             </div>
+          </div>
+        )}
+
+        {/* Portrait Expandable 5x5 Question Palette Drawer */}
+        {!isLandscape && mobilePaletteOpen && !showSummary && (
+          <div className="mt-2 pt-3 pb-1 border-top">
+            {renderPaletteGrid(true)}
           </div>
         )}
       </header>
 
-      {/* Time Expired Notice */}
+      {/* Time Expired Alert */}
       {timeExpired && (
         <div className="alert alert-danger rounded-4 fw-semibold small mb-3" role="alert">
-          ⏰ 25 Minutes Completed! Review your score and explanations below or restart the quiz.
+          ⏰ 25 Minutes Completed! Your quiz session has ended. Review your score and explanations
+          below or tap ⚙️ → Reset to practice again.
         </div>
       )}
 
-      {/* 2. MAIN CONTENT: SUMMARY REPORT OR SPLIT/PORTRAIT WORKSPACE */}
+      {/* ====================================================================
+          MAIN CONTENT: SUMMARY REPORT OR RESPONSIVE PORTRAIT/LANDSCAPE QUIZ
+         ==================================================================== */}
       {showSummary ? (
-        <div className="kb-q-card border">
+        <div className="card border-0 shadow-sm rounded-4 p-3 p-md-4">
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
             <div>
-              <span className="badge bg-primary mb-1">Class 7 Science • Chapter 9</span>
               <h2 className="h4 fw-bold text-dark mb-1">
-                Life Processes in Animals — Result Card
+                Class 7 Science Ch 9 — Quiz Performance Report
               </h2>
               <p className="text-muted small mb-0">
                 Student: <strong>{studentName || 'Student'}</strong> • Time Remaining:{' '}
@@ -839,19 +793,19 @@ export default function Class7ScienceCh9LifeProcesses() {
           <div className="row g-3 mb-4">
             <div className="col-6 col-md-3">
               <div className="p-3 rounded-4 bg-success-subtle border border-success text-center">
-                <div className="small fw-bold text-success-emphasis">Correct</div>
+                <div className="small fw-bold text-success-emphasis">Correct (Green)</div>
                 <div className="fs-3 fw-bold text-success">{stats.correct}</div>
               </div>
             </div>
             <div className="col-6 col-md-3">
               <div className="p-3 rounded-4 bg-danger-subtle border border-danger text-center">
-                <div className="small fw-bold text-danger-emphasis">Incorrect</div>
+                <div className="small fw-bold text-danger-emphasis">Incorrect (Red)</div>
                 <div className="fs-3 fw-bold text-danger">{stats.wrong}</div>
               </div>
             </div>
             <div className="col-6 col-md-3">
               <div className="p-3 rounded-4 bg-light border text-center">
-                <div className="small fw-bold text-muted">Skipped</div>
+                <div className="small fw-bold text-muted">Unattempted</div>
                 <div className="fs-3 fw-bold text-dark">{stats.unattempted}</div>
               </div>
             </div>
@@ -864,7 +818,7 @@ export default function Class7ScienceCh9LifeProcesses() {
           </div>
 
           <h3 className="h6 fw-bold text-dark mb-3">
-            All 25 Questions &amp; Explanations Review:
+            Complete 25-Question Answer Key &amp; NCERT Explanations:
           </h3>
           <div className="d-flex flex-column gap-3 mb-4">
             {QUESTIONS.map((q, idx) => {
@@ -888,7 +842,7 @@ export default function Class7ScienceCh9LifeProcesses() {
                       Q{idx + 1}. {q.q}
                     </span>
                     <span
-                      className={`badge flex-shrink-0 ${
+                      className={`badge shrink-0 ${
                         !attempted ? 'bg-secondary' : right ? 'bg-success' : 'bg-danger'
                       }`}
                     >
@@ -899,12 +853,12 @@ export default function Class7ScienceCh9LifeProcesses() {
                     <strong>Correct Answer:</strong>{' '}
                     <span className="text-success fw-bold">{q.options[q.answer]}</span>
                     {attempted && !right && (
-                      <span className="d-block d-sm-inline ms-sm-2 text-danger fw-semibold">
+                      <span className="ms-2 text-danger fw-semibold">
                         | Your Choice: {q.options[userPick]}
                       </span>
                     )}
                   </div>
-                  <div className="small text-dark mt-1">
+                  <div className="small text-dark">
                     <strong>Explanation:</strong> {q.explanation}
                   </div>
                 </div>
@@ -915,53 +869,50 @@ export default function Class7ScienceCh9LifeProcesses() {
           <div className="d-flex flex-wrap justify-content-between gap-2 pt-3 border-top">
             <button
               type="button"
-              onClick={() => setShowSummary(false)}
-              className="btn btn-outline-primary fw-bold"
+              onClick={handleRestartQuiz}
+              className="btn btn-primary fw-bold"
             >
-              ← Back to Questions
+              ↻ Restart 25-Minute Quiz
             </button>
-            <div className="d-flex gap-2">
-              <button
-                type="button"
-                onClick={handleRestartQuiz}
-                className="btn btn-outline-danger fw-bold"
-              >
-                ↻ Restart
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="btn btn-dark fw-bold"
-              >
-                🖨️ Print / PDF
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="btn btn-dark fw-bold"
+            >
+              🖨️ Print / Save PDF
+            </button>
           </div>
         </div>
       ) : (
-        /* RESPONSIVE LAYOUT: Full-Width Question First on Portrait | Side-by-Side Split on Wide Screens */
-        <div className="row g-4 align-items-start">
-          {/* LEFT / PRIMARY COLUMN: Active Question Card (Appears immediately at top in Portrait!) */}
-          <div className="col-12 col-lg-8">
+        /* ==================================================================
+           RESPONSIVE WORKSPACE:
+           - Portrait (<768px): Single Spacious Card + Horizontal Number Strip
+           - Landscape (>=768px): Left = Question Card | Right = Sticky Palette
+           ================================================================== */
+        <div className="row g-3 g-lg-4 align-items-start">
+          {/* LEFT COLUMN: ACTIVE QUESTION & OPTIONS */}
+          <div className="col-12 col-md-7 col-lg-8">
             <article
-              key={currentIdx}
-              className={`kb-q-card border ${
-                slideDir === 'next' ? 'kb-slide-next' : 'kb-slide-prev'
-              } ${
+              className={`card shadow-sm rounded-4 p-3 p-sm-4 p-lg-5 bg-white ${
                 !isAnswered
-                  ? ''
+                  ? 'border-0'
                   : isCorrect
-                  ? 'border-2 border-success'
-                  : 'border-2 border-danger'
+                  ? 'border border-2 border-success'
+                  : 'border border-2 border-danger'
               }`}
             >
-              {/* Question Topic & Status Header */}
+              {/* Question Header Metadata */}
               <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
-                <span className="badge rounded-pill bg-primary-subtle text-primary-emphasis border px-3 py-2">
-                  {currentQuestion.topic}
-                </span>
+                <div className="d-flex flex-wrap align-items-center gap-2">
+                  <span className="badge rounded-pill bg-primary px-3 py-2" style={{ fontSize: '0.85rem' }}>
+                    Question {currentIdx + 1} of {QUESTIONS.length}
+                  </span>
+                  <span className="badge rounded-pill bg-light text-secondary border px-3 py-2">
+                    {currentQuestion.topic}
+                  </span>
+                </div>
 
-                {isAnswered ? (
+                {isAnswered && (
                   <span
                     className={`badge rounded-pill px-3 py-2 ${
                       isCorrect ? 'bg-success' : 'bg-danger'
@@ -969,39 +920,43 @@ export default function Class7ScienceCh9LifeProcesses() {
                   >
                     {isCorrect ? '✓ Correct (+1)' : '✕ Incorrect (0)'}
                   </span>
-                ) : (
-                  <span className="small text-muted fw-semibold">
-                    Tap an option to check
-                  </span>
                 )}
               </div>
 
-              {/* Question Text with Comfortable Line Height */}
-              <h1
+              {/* Question Text with Generous Line Spacing */}
+              <h2
                 className="fw-bold text-dark mb-4"
                 style={{ fontSize: '1.12rem', lineHeight: '1.65' }}
               >
-                <span className="text-primary me-2">Q{currentIdx + 1}.</span>
                 {currentQuestion.q}
-              </h1>
+              </h2>
 
-              {/* 4 Balanced, Shuffled Options with Generous Spacing */}
-              <div className="d-flex flex-column gap-3">
-                {currentOrder.map((origOptIdx, displayPos) => {
-                  const letter = String.fromCharCode(65 + displayPos);
+              {/* Shuffled Balanced-Length Options */}
+              <div className="d-grid gap-3">
+                {currentOrder.map((origOptIdx, displayIdx) => {
+                  const letter = String.fromCharCode(65 + displayIdx);
                   const optText = currentQuestion.options[origOptIdx];
                   const isThisCorrect = origOptIdx === currentQuestion.answer;
-                  const isThisPicked = origOptIdx === selectedOrigOpt;
+                  const isThisPicked = origOptIdx === selectedOriginalOpt;
 
-                  let tileClass = 'kb-opt-tile ';
+                  let btnClasses =
+                    'btn text-start rounded-4 d-flex align-items-center justify-content-between gap-3 border ';
+                  let badgeClasses = 'badge rounded-circle d-inline-flex align-items-center justify-content-center ';
+
                   if (isAnswered) {
                     if (isThisCorrect) {
-                      tileClass += 'kb-opt-right';
-                    } else if (isThisPicked) {
-                      tileClass += 'kb-opt-wrong';
+                      btnClasses += 'btn-success fw-bold shadow-sm';
+                      badgeClasses += 'bg-white text-success';
+                    } else if (isThisPicked && !isThisCorrect) {
+                      btnClasses += 'btn-danger fw-bold shadow-sm';
+                      badgeClasses += 'bg-white text-danger';
                     } else {
-                      tileClass += 'kb-opt-dim';
+                      btnClasses += 'btn-light text-muted';
+                      badgeClasses += 'bg-secondary-subtle text-secondary';
                     }
+                  } else {
+                    btnClasses += 'btn-outline-secondary bg-white text-dark fw-semibold';
+                    badgeClasses += 'bg-light text-dark border';
                   }
 
                   return (
@@ -1010,25 +965,45 @@ export default function Class7ScienceCh9LifeProcesses() {
                       type="button"
                       disabled={isAnswered || timeExpired}
                       onClick={() => handleSelectOption(currentIdx, origOptIdx)}
-                      className={tileClass}
+                      className={btnClasses}
+                      style={{
+                        padding: '14px 16px',
+                        fontSize: '0.98rem',
+                        lineHeight: '1.5'
+                      }}
                     >
-                      <div className="d-flex align-items-center gap-3">
-                        <span className="kb-opt-badge">{letter}</span>
-                        <span style={{ fontSize: '0.98rem' }}>{optText}</span>
+                      <div className="d-flex align-items-start gap-3">
+                        <span
+                          className={badgeClasses}
+                          style={{
+                            width: '30px',
+                            height: '30px',
+                            minWidth: '30px',
+                            fontSize: '0.88rem',
+                            marginTop: '1px'
+                          }}
+                        >
+                          {letter}
+                        </span>
+                        <span>{optText}</span>
                       </div>
 
                       {isAnswered && isThisCorrect && (
-                        <span className="badge bg-success text-white flex-shrink-0">✓ Right</span>
+                        <span className="badge bg-white text-success fw-bold shrink-0">
+                          ✓ Right
+                        </span>
                       )}
                       {isAnswered && isThisPicked && !isThisCorrect && (
-                        <span className="badge bg-danger text-white flex-shrink-0">✕ Wrong</span>
+                        <span className="badge bg-white text-danger fw-bold shrink-0">
+                          ✕ Wrong
+                        </span>
                       )}
                     </button>
                   );
                 })}
               </div>
 
-              {/* Instant Red/Green Feedback & NCERT Explanation */}
+              {/* Instant Red/Green Feedback & Detailed NCERT Explanation */}
               {isAnswered && (
                 <div
                   role="status"
@@ -1041,39 +1016,41 @@ export default function Class7ScienceCh9LifeProcesses() {
                 >
                   <div className="fw-bold mb-2" style={{ fontSize: '1rem' }}>
                     {isCorrect
-                      ? '✅ Sahi Jawab! (+1 Mark)'
-                      : `❌ Galat Jawab! Sahi option hai (${correctDisplayLetter}) ${
+                      ? '✅ Correct Answer! Well done.'
+                      : `❌ Incorrect! Correct option is (${correctDisplayLetter}) ${
                           currentQuestion.options[currentQuestion.answer]
-                        }`}
+                        }.`}
                   </div>
                   <div
                     className="text-dark"
-                    style={{ fontSize: '0.94rem', lineHeight: '1.65' }}
+                    style={{ fontSize: '0.95rem', lineHeight: '1.65' }}
                   >
                     <strong>📘 Explanation:</strong> {currentQuestion.explanation}
                   </div>
                 </div>
               )}
 
-              {/* Bottom Student-Paced Navigation Bar */}
-              <div className="d-flex justify-content-between align-items-center gap-2 mt-4 pt-3 border-top">
+              {/* Bottom Navigation Controls */}
+              <div className="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
                 <button
                   type="button"
                   disabled={currentIdx === 0}
-                  onClick={() => navigateToQuestion(currentIdx - 1)}
+                  onClick={() => setCurrentIdx((prev) => Math.max(0, prev - 1))}
                   className="btn btn-outline-secondary fw-semibold px-3 py-2 rounded-3"
                 >
-                  ← Prev
+                  ← Previous
                 </button>
 
-                <span className="small text-muted fw-semibold">
-                  {stats.attempted} / {QUESTIONS.length} Done
+                <span className="small text-muted fw-semibold d-none d-sm-inline">
+                  {stats.attempted} / {QUESTIONS.length} Answered
                 </span>
 
                 {currentIdx < QUESTIONS.length - 1 ? (
                   <button
                     type="button"
-                    onClick={() => navigateToQuestion(currentIdx + 1)}
+                    onClick={() =>
+                      setCurrentIdx((prev) => Math.min(QUESTIONS.length - 1, prev + 1))
+                    }
                     className="btn btn-primary fw-bold px-4 py-2 rounded-3"
                   >
                     Next →
@@ -1089,98 +1066,83 @@ export default function Class7ScienceCh9LifeProcesses() {
                 )}
               </div>
             </article>
+
+            {/* Portrait-Only Compact Horizontal Scroll Quick-Jump Strip */}
+            {!isLandscape && (
+              <div className="card border-0 shadow-sm rounded-4 p-2 mt-3 bg-white">
+                <div
+                  className="d-flex align-items-center gap-2 overflow-auto pb-1"
+                  style={{ scrollbarWidth: 'thin' }}
+                >
+                  {QUESTIONS.map((q, idx) => {
+                    const ans = answersMap[idx];
+                    const isCurrent = idx === currentIdx;
+                    let pillClass = 'btn btn-sm fw-bold shrink-0 ';
+                    if (ans !== undefined) {
+                      pillClass += ans === q.answer ? 'btn-success' : 'btn-danger';
+                    } else {
+                      pillClass += 'btn-outline-secondary bg-light text-dark';
+                    }
+                    if (isCurrent) pillClass += ' border-2 border-dark';
+
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setCurrentIdx(idx)}
+                        className={pillClass}
+                        style={{ width: '36px', height: '36px', borderRadius: '10px', padding: 0 }}
+                      >
+                        {idx + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* RIGHT SIDEBAR (Desktop / Landscape Split View — Always visible beside Question) */}
-          <aside className="col-lg-4 d-none d-lg-block">
-            <div className="kb-q-card border" style={{ position: 'sticky', top: '86px' }}>
-              <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-                <span className="fw-bold text-dark">🧭 Question Palette</span>
-                <span className="small fw-bold text-muted">
-                  {stats.attempted}/{stats.total} Done
-                </span>
-              </div>
+          {/* RIGHT COLUMN (LANDSCAPE / DESKTOP STICKY SIDEBAR): PALETTE & STATS */}
+          {isLandscape && (
+            <aside className="col-md-5 col-lg-4">
+              <div
+                className="card border-0 shadow-sm rounded-4 p-3 p-lg-4 bg-white sticky-top"
+                style={{ top: '76px' }}
+              >
+                {/* Live Progress Bar */}
+                <div className="mb-3 pb-3 border-bottom">
+                  <div className="d-flex justify-content-between align-items-center small fw-bold mb-1">
+                    <span className="text-primary">Quiz Progress</span>
+                    <span className="text-dark">
+                      {stats.attempted} / {QUESTIONS.length} Attempted
+                    </span>
+                  </div>
+                  <div className="progress" style={{ height: '8px' }}>
+                    <div
+                      className="progress-bar bg-primary"
+                      style={{
+                        width: `${Math.round((stats.attempted / QUESTIONS.length) * 100)}%`
+                      }}
+                    />
+                  </div>
+                </div>
 
-              {/* 5×5 Spacious Grid */}
-              <div className="kb-palette-grid mb-3">
-                {QUESTIONS.map((q, idx) => {
-                  const ans = answersMap[idx];
-                  let cls = 'kb-palette-num ';
-                  if (ans !== undefined) {
-                    cls += ans === q.answer ? 'is-right' : 'is-wrong';
-                  }
-                  if (idx === currentIdx) {
-                    cls += ' is-current';
-                  }
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => navigateToQuestion(idx)}
-                      className={cls}
-                    >
-                      {idx + 1}
-                    </button>
-                  );
-                })}
-              </div>
+                {/* 5x5 Question Palette */}
+                {renderPaletteGrid(false)}
 
-              {/* Color Legend */}
-              <div className="d-flex flex-wrap gap-2 small mb-3 pb-3 border-bottom">
-                <span className="badge bg-success">Green: Right ({stats.correct})</span>
-                <span className="badge bg-danger">Red: Wrong ({stats.wrong})</span>
-                <span className="badge bg-light text-dark border">
-                  Left: {stats.unattempted}
-                </span>
-              </div>
-
-              {/* Student Name & Actions */}
-              <input
-                type="text"
-                value={studentName}
-                onChange={(e) => setStudentName(e.target.value)}
-                placeholder="Enter Student Name..."
-                className="form-control form-control-sm mb-3"
-              />
-
-              <div className="d-grid gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowSummary(true)}
-                  className="btn btn-primary btn-sm fw-bold py-2"
-                >
-                  📊 View Full Result Card
-                </button>
-
-                {!confirmRestart ? (
+                {/* Quick Result Card Button */}
+                <div className="mt-4 pt-3 border-top d-grid gap-2">
                   <button
                     type="button"
-                    onClick={() => setConfirmRestart(true)}
-                    className="btn btn-outline-danger btn-sm fw-semibold"
+                    onClick={() => setShowSummary(true)}
+                    className="btn btn-primary fw-bold rounded-3"
                   >
-                    ↻ Restart Quiz
+                    📊 View Full Result Card
                   </button>
-                ) : (
-                  <div className="d-flex gap-2">
-                    <button
-                      type="button"
-                      onClick={handleRestartQuiz}
-                      className="btn btn-danger btn-sm fw-bold flex-fill"
-                    >
-                      Confirm Reset
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmRestart(false)}
-                      className="btn btn-light btn-sm border flex-fill"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                )}
+                </div>
               </div>
-            </div>
-          </aside>
+            </aside>
+          )}
         </div>
       )}
     </section>
