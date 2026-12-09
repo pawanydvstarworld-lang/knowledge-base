@@ -11,6 +11,7 @@ import OpenLibrary from './modules/OpenLibrary';
 import SafeCreator from './modules/SafeCreator';
 import StudySpace from './modules/StudySpace';
 import CourseManager from './modules/CourseManager';
+import AdminPanel from './modules/AdminPanel';
 
 // Automatically loads all .md files placed inside src/dream-project/phases/
 const phaseFiles = import.meta.glob('./phases/*.md', {
@@ -400,6 +401,7 @@ export default function DreamProject() {
     { id: 'library', icon: '📚', label: 'Open Library', desc: 'Browse, search & practice' },
     { id: 'creator', icon: '✍️', label: 'Safe Creator', desc: 'Create quizzes & worksheets' },
     { id: 'live', icon: '🔴', label: 'Flagship Live Room', desc: 'YouTube + Fastest-Finger quiz' },
+    { id: 'admin', icon: '🛡️', label: 'Admin & Safety', desc: 'Moderation, Top 20, reports & logs' },
     {
       id: 'phases',
       icon: '📄',
@@ -437,6 +439,10 @@ export default function DreamProject() {
     key: `live-${activeRoomId || 'lobby'}`,
     currentUser: effectiveUser,
     initialRoomId: activeRoomId
+  };
+
+  const adminProps = {
+    currentUser: effectiveUser
   };
 
   return (
@@ -566,6 +572,7 @@ export default function DreamProject() {
       {activeTab === 'library' && React.createElement(OpenLibrary, libraryProps)}
       {activeTab === 'creator' && React.createElement(SafeCreator, creatorProps)}
       {activeTab === 'live' && React.createElement(LiveRoom, liveRoomProps)}
+      {activeTab === 'admin' && React.createElement(AdminPanel, adminProps)}
 
       {activeTab === 'phases' && (
         <div className="row g-3">
