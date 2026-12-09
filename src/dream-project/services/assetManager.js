@@ -1,4 +1,4 @@
-// assetManager.js — Mobile-Safe Web Audio Buffer Engine (Fixes Student Autoplay Block)
+// assetManager.js — Mobile-Safe Web Audio Buffer Engine + Full 3D Visual Asset Registry
 
 const MUTE_STORAGE_KEY = 'kb_dream_sfx_muted';
 
@@ -16,7 +16,14 @@ export const ASSET_PATHS = {
     medalSilver: '/assets/images/medal-silver.webp',
     medalBronze: '/assets/images/medal-bronze.webp',
     verifiedEducator: '/assets/images/verified-educator.svg',
-    emptyLibrary: '/assets/images/empty-library.webp'
+    emptyLibrary: '/assets/images/empty-library.webp',
+    fastestBolt: '/assets/images/fastest-bolt.webp',
+    liveWaiting: '/assets/images/live-waiting.webp',
+    trophyPodium: '/assets/images/trophy-podium.webp',
+    starFull: '/assets/images/star-full.webp',
+    starHalf: '/assets/images/star-half.webp',
+    starEmpty: '/assets/images/star-empty.webp',
+    studyDashboard: '/assets/images/study-dashboard.webp'
   },
   animations: {
     confetti: '/assets/animations/confetti.json'
