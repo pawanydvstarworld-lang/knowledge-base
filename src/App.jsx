@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
-import { ref, set } from 'firebase/database';
-import { db } from './firebase';
 import { AuthProvider, useAuth } from './AuthContext';
 import AdminPanel from './AdminPanel';
 import DreamProject from './dream-project/DreamProject';
@@ -110,35 +108,6 @@ const WORKSHEETS = Object.entries(worksheetModules)
     };
   })
   .filter((ws) => ws.Component);
-
-async function mergeWorksheetsToLibrary(worksheetsList) {
-  if (!Array.isArray(worksheetsList) || worksheetsList.length === 0) return;
-  const sessionKey = 'kb_ws_merged_v1';
-  if (sessionStorage.getItem(sessionKey) === 'done') return;
-
-  try {
-    for (const ws of worksheetsList) {
-      const itemId = `legacy_${ws.id.toLowerCase()}`;
-      await set(ref(db, `dreamProject/content/${itemId}`), {
-        id: itemId,
-        legacySlug: ws.id,
-        routePath: ws.path,
-        title: ws.title,
-        subject: ws.subject,
-        classGrade: ws.grade,
-        contentType: 'worksheet',
-        questionCount: Array.isArray(ws.questions) ? ws.questions.length : 0,
-        source: 'worksheets_folder',
-        visibility: ws.hidden ? 'hidden' : 'public',
-        moderationStatus: 'published',
-        mergedAt: Date.now()
-      });
-    }
-    sessionStorage.setItem(sessionKey, 'done');
-  } catch (_) {
-    // Ignore permission errors when unauthenticated; merge runs once signed in
-  }
-}
 
 function SeoHead({ title, description, path = '/', schema = null }) {
   useEffect(() => {
@@ -1009,7 +978,11 @@ function WorksheetPage({ ws }) {
               Your account has been blocked by the Knowledge Base Admin. Contact your teacher for
               assistance.
             </p>
-            <button type="button" onClick={logoutUser} className="btn btn-outline-dark btn-sm rounded-pill">
+            <button
+              type="button"
+              onClick={logoutUser}
+              className="btn btn-outline-dark btn-sm rounded-pill"
+            >
               Logout
             </button>
           </div>
@@ -1034,7 +1007,11 @@ function WorksheetPage({ ws }) {
               <Link to="/" className="btn kb-btn-primary btn-sm px-3">
                 ← Back to Home
               </Link>
-              <button type="button" onClick={logoutUser} className="btn btn-outline-danger btn-sm rounded-3">
+              <button
+                type="button"
+                onClick={logoutUser}
+                className="btn btn-outline-danger btn-sm rounded-3"
+              >
                 Logout
               </button>
             </div>
@@ -1207,12 +1184,6 @@ function HomePage() {
 
   const visibleWorksheets = WORKSHEETS.filter((ws) => !ws.hidden);
 
-  useEffect(() => {
-    if (currentUser?.id) {
-      mergeWorksheetsToLibrary(WORKSHEETS);
-    }
-  }, [currentUser?.id]);
-
   const gradeOptions = [
     'All',
     ...Array.from(new Set(visibleWorksheets.map((ws) => ws.grade).filter(Boolean)))
@@ -1298,6 +1269,14 @@ function HomePage() {
           </div>
 
           <div className="d-flex align-items-center gap-2 flex-shrink-0">
+            <Link
+              to="/hub"
+              className="btn btn-warning btn-sm fw-bold rounded-pill px-3 py-1 shadow-sm"
+              style={{ fontSize: '0.78rem' }}
+            >
+              📚 Hub
+            </Link>
+
             {!currentUser ? (
               <button
                 type="button"
@@ -1305,8 +1284,8 @@ function HomePage() {
                   setMenuOpen(false);
                   setShowAuthModal(!showAuthModal);
                 }}
-                className="btn btn-warning btn-sm fw-bold rounded-pill px-3 py-1 shadow-sm"
-                style={{ fontSize: '0.78rem' }}
+                className="btn btn-light btn-sm fw-bold rounded-pill px-3 py-1 shadow-sm"
+                style={{ fontSize: '0.78rem', color: '#6b21a8' }}
               >
                 🔐 Login
               </button>
@@ -1370,14 +1349,14 @@ function HomePage() {
             <div className="d-flex flex-column gap-1 my-1">
               <button
                 type="button"
-                onClick={() => handleNavTo('/dream-project')}
+                onClick={() => handleNavTo('/hub')}
                 className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
               >
                 <span>📚</span>
                 <div>
                   <div style={{ fontSize: '0.85rem', lineHeight: 1.15 }}>Knowledge Base Hub</div>
                   <div className="text-muted" style={{ fontSize: '10.5px', fontWeight: 400 }}>
-                    Merged Worksheets &amp; Live Room
+                    Open for all • Merged Worksheets &amp; Live
                   </div>
                 </div>
               </button>
@@ -1659,7 +1638,11 @@ function HomePage() {
 
       <footer className="text-center py-2">
         <span className="text-muted small">© 2026 Knowledge Base • </span>
-        <Link to="/admin" className="text-muted small text-decoration-none">
+        <Link to="/hub" className="text-muted small text-decoration-none me-2">
+          Knowledge Base Hub
+        </Link>
+        <span className="text-muted small">• </span>
+        <Link to="/admin" className="text-muted small text-decoration-none ms-2">
           Admin Panel
         </Link>
       </footer>
@@ -1674,8 +1657,9 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/hub/*" element={<DreamProject openForAll={true} />} />
+          <Route path="/dream-project/*" element={<DreamProject openForAll={true} />} />
           <Route path="/admin" element={<AdminPanel />} />
-          <Route path="/dream-project/*" element={<DreamProject />} />
           {WORKSHEETS.map((ws) => (
             <Route key={ws.id} path={ws.path} element={<WorksheetPage ws={ws} />} />
           ))}
