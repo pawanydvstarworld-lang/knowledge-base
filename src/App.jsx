@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
+import { ref, set } from 'firebase/database';
+import { db } from './firebase';
 import { AuthProvider, useAuth } from './AuthContext';
 import AdminPanel from './AdminPanel';
 import DreamProject from './dream-project/DreamProject';
@@ -108,6 +110,35 @@ const WORKSHEETS = Object.entries(worksheetModules)
     };
   })
   .filter((ws) => ws.Component);
+
+async function mergeWorksheetsToLibrary(worksheetsList) {
+  if (!Array.isArray(worksheetsList) || worksheetsList.length === 0) return;
+  const sessionKey = 'kb_ws_merged_v1';
+  if (sessionStorage.getItem(sessionKey) === 'done') return;
+
+  try {
+    for (const ws of worksheetsList) {
+      const itemId = `legacy_${ws.id.toLowerCase()}`;
+      await set(ref(db, `dreamProject/content/${itemId}`), {
+        id: itemId,
+        legacySlug: ws.id,
+        routePath: ws.path,
+        title: ws.title,
+        subject: ws.subject,
+        classGrade: ws.grade,
+        contentType: 'worksheet',
+        questionCount: Array.isArray(ws.questions) ? ws.questions.length : 0,
+        source: 'worksheets_folder',
+        visibility: ws.hidden ? 'hidden' : 'public',
+        moderationStatus: 'published',
+        mergedAt: Date.now()
+      });
+    }
+    sessionStorage.setItem(sessionKey, 'done');
+  } catch (_) {
+    // Ignore permission errors when unauthenticated; merge runs once signed in
+  }
+}
 
 function SeoHead({ title, description, path = '/', schema = null }) {
   useEffect(() => {
@@ -1171,13 +1202,17 @@ function HomePage() {
   const [showProfile, setShowProfile] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Search & Class Filter States
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('All');
 
   const visibleWorksheets = WORKSHEETS.filter((ws) => !ws.hidden);
 
-  // Dynamically generate Class Filter buttons from available worksheets
+  useEffect(() => {
+    if (currentUser?.id) {
+      mergeWorksheetsToLibrary(WORKSHEETS);
+    }
+  }, [currentUser?.id]);
+
   const gradeOptions = [
     'All',
     ...Array.from(new Set(visibleWorksheets.map((ws) => ws.grade).filter(Boolean)))
@@ -1239,7 +1274,6 @@ function HomePage() {
         schema={homeSchema}
       />
 
-      {/* Compact Single-Line Brand Header + Dropdown Menu */}
       <header className="position-relative mb-3">
         <div className="px-3 py-2 text-white rounded-4 shadow-sm kb-gradient-bg d-flex justify-content-between align-items-center gap-2">
           <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
@@ -1309,7 +1343,6 @@ function HomePage() {
           </div>
         </div>
 
-        {/* Click-Outside Backdrop */}
         {menuOpen && (
           <div
             onClick={() => setMenuOpen(false)}
@@ -1322,7 +1355,6 @@ function HomePage() {
           />
         )}
 
-        {/* Dropdown Menu */}
         {menuOpen && (
           <div
             className="card border-0 shadow-lg rounded-4 p-2 bg-white position-absolute end-0 mt-2"
@@ -1341,11 +1373,11 @@ function HomePage() {
                 onClick={() => handleNavTo('/dream-project')}
                 className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
               >
-                <span>🚀</span>
+                <span>📚</span>
                 <div>
-                  <div style={{ fontSize: '0.85rem', lineHeight: 1.15 }}>Dream Project</div>
+                  <div style={{ fontSize: '0.85rem', lineHeight: 1.15 }}>Knowledge Base Hub</div>
                   <div className="text-muted" style={{ fontSize: '10.5px', fontWeight: 400 }}>
-                    Open Library, Creator &amp; Live Room
+                    Merged Worksheets &amp; Live Room
                   </div>
                 </div>
               </button>
@@ -1417,7 +1449,6 @@ function HomePage() {
         )}
       </header>
 
-      {/* Inline Login / Sign-Up Card */}
       {!currentUser && showAuthModal && (
         <div className="mb-3">
           <AuthCard
@@ -1427,10 +1458,8 @@ function HomePage() {
         </div>
       )}
 
-      {/* User Profile & Follow Teachers Panel */}
       {currentUser && showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
 
-      {/* Compact Search Bar + Class Filter Pills */}
       <section className="card border-0 shadow-sm rounded-4 p-3 mb-3 bg-white">
         <div className="position-relative mb-2">
           <input
@@ -1481,7 +1510,6 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Available Interactive Worksheets */}
       <section aria-labelledby="ws-heading">
         <div className="d-flex justify-content-between align-items-center mb-2 px-1">
           <h2 id="ws-heading" className="h6 fw-bold mb-0" style={{ color: '#1e1b4b' }}>
@@ -1573,7 +1601,6 @@ function HomePage() {
         )}
       </section>
 
-      {/* Approved Teachers Directory */}
       {approvedTeachers.length > 0 && (
         <section className="card border-0 shadow-sm rounded-4 p-3 p-md-4 mb-3 bg-white">
           <h2 className="h6 fw-bold mb-3" style={{ color: '#1e1b4b' }}>
@@ -1630,7 +1657,6 @@ function HomePage() {
         </section>
       )}
 
-      {/* Compact Footer */}
       <footer className="text-center py-2">
         <span className="text-muted small">© 2026 Knowledge Base • </span>
         <Link to="/admin" className="text-muted small text-decoration-none">
