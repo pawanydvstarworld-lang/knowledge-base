@@ -2,8 +2,39 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { ref, onValue, update, push, set } from 'firebase/database';
 import { db } from '../../firebase';
+import StudySpace from './StudySpace';
+import CourseManager from './CourseManager';
 
-export default function AdminPanel({ currentUser }) {
+const TEST_ACCOUNTS = [
+  {
+    key: 'alka_teacher',
+    name: 'Alka Yadav',
+    email: 'alkaydv94@gmail.com',
+    username: 'alkayadav_teacher',
+    role: 'teacher',
+    isVerifiedEducator: true,
+    mentorTier: 'full_mentor',
+    subject: 'Science & Maths',
+    classGrade: 'Class 10'
+  },
+  {
+    key: 'sanvi_student',
+    name: 'Sanvi',
+    email: 'knowledgebase406@gmail.com',
+    username: 'sanvi_learner',
+    role: 'student',
+    isVerifiedEducator: false,
+    mentorTier: 'none',
+    subject: 'General Studies',
+    classGrade: 'Class 6'
+  }
+];
+
+function sanitizeUidFromEmail(email = '') {
+  return `test_${String(email).toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+}
+
+export default function AdminPanel({ currentUser, onLaunchLiveRoom }) {
   const uid = currentUser?.uid || '';
   const actorName = currentUser?.name || currentUser?.username || 'Admin';
 
@@ -15,12 +46,13 @@ export default function AdminPanel({ currentUser }) {
   const [supportMap, setSupportMap] = useState({});
   const [auditMap, setAuditMap] = useState({});
 
-  const [section, setSection] = useState('overview');
+  const [section, setSection] = useState('users');
   const [statusMsg, setStatusMsg] = useState('');
   const [errMsg, setErrMsg] = useState('');
   const [newHashInput, setNewHashInput] = useState('');
   const [newHashReason, setNewHashReason] = useState('');
   const [replyDrafts, setReplyDrafts] = useState({});
+  const [testingTarget, setTestingTarget] = useState(null); // { uid, name, email, role }
 
   useEffect(() => {
     const subs = [
@@ -59,6 +91,28 @@ export default function AdminPanel({ currentUser }) {
     () => Object.entries(usersMap).map(([id, v]) => ({ id, ...(v || {}) })),
     [usersMap]
   );
+
+  // Focus test entries for Alka Yadav (Teacher) & Sanvi (Student)
+  const testEntries = useMemo(() => {
+    return TEST_ACCOUNTS.map((preset) => {
+      const matched = usersList.find(
+        (u) => (u.email || '').toLowerCase() === preset.email.toLowerCase()
+      );
+      const targetUid = matched?.id || sanitizeUidFromEmail(preset.email);
+      return {
+        ...preset,
+        id: targetUid,
+        existsInDb: Boolean(matched),
+        role: matched?.role || preset.role,
+        name: matched?.name || preset.name,
+        email: matched?.email || preset.email,
+        isVerifiedEducator:
+          matched?.isVerifiedEducator !== undefined
+            ? matched.isVerifiedEducator
+            : preset.isVerifiedEducator
+      };
+    });
+  }, [usersList]);
 
   const contentList = useMemo(
     () =>
@@ -100,6 +154,79 @@ export default function AdminPanel({ currentUser }) {
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
     [auditMap]
   );
+
+  const handleSeedTestAccounts = async () => {
+    setErrMsg('');
+    setStatusMsg('');
+    if (!uid) return;
+    try {
+      for (const preset of TEST_ACCOUNTS) {
+        const matched = usersList.find(
+          (u) => (u.email || '').toLowerCase() === preset.email.toLowerCase()
+        );
+        const targetUid = matched?.id || sanitizeUidFromEmail(preset.email);
+        await update(ref(db, `dreamProject/users/${targetUid}`), {
+          uid: targetUid,
+          name: matched?.name || preset.name,
+          email: preset.email,
+          username: matched?.username || preset.username,
+          role: preset.role,
+          mentorTier: preset.mentorTier,
+          isVerifiedEducator: preset.isVerifiedEducator,
+          subject: preset.subject,
+          classGrade: preset.classGrade,
+          isTestAccount: true,
+          updatedAt: Date.now(),
+          createdAt: matched?.createdAt || Date.now()
+        });
+      }
+      await appendAuditLog({
+        action: 'seed_test_roles',
+        targetType: 'users',
+        targetId: 'alka_and_sanvi',
+        oldValue: null,
+        newValue: 'teacher:alkaydv94@gmail.com, student:knowledgebase406@gmail.com'
+      });
+      setStatusMsg(
+        'Test entries ready: Alka Yadav as Teacher & Sanvi as Student.'
+      );
+    } catch (err) {
+      setErrMsg(err.message || 'Could not seed test accounts.');
+    }
+  };
+
+  const handleUserRoleChange = async (targetUser, nextRole) => {
+    setErrMsg('');
+    setStatusMsg('');
+    if (!uid || !targetUser?.id) return;
+    const prevRole = targetUser.role || 'student';
+    const verifiedFlag = nextRole === 'teacher' || nextRole === 'super_admin';
+    try {
+      await update(ref(db, `dreamProject/users/${targetUser.id}`), {
+        uid: targetUser.id,
+        name: targetUser.name || 'Test User',
+        email: targetUser.email || '',
+        role: nextRole,
+        isVerifiedEducator: verifiedFlag,
+        mentorTier: nextRole === 'teacher' ? 'full_mentor' : 'none',
+        isTestAccount: true,
+        updatedAt: Date.now()
+      });
+      if (testingTarget?.uid === targetUser.id) {
+        setTestingTarget((prev) => (prev ? { ...prev, role: nextRole } : null));
+      }
+      await appendAuditLog({
+        action: 'user_role_update',
+        targetType: 'user',
+        targetId: targetUser.id,
+        oldValue: prevRole,
+        newValue: nextRole
+      });
+      setStatusMsg(`Updated ${targetUser.name || targetUser.id} role to ${nextRole}.`);
+    } catch (err) {
+      setErrMsg(err.message || 'Could not update user role (check Firebase rules).');
+    }
+  };
 
   const handleModerateContent = async (item, nextStatus) => {
     setErrMsg('');
@@ -219,30 +346,6 @@ export default function AdminPanel({ currentUser }) {
     setStatusMsg('Hash removed from copyright blocklist.');
   };
 
-  const handleUserRoleChange = async (targetUser, nextRole) => {
-    setErrMsg('');
-    setStatusMsg('');
-    if (!uid || !targetUser?.id) return;
-    const prevRole = targetUser.role || 'student';
-    const verifiedFlag = nextRole === 'teacher' || nextRole === 'super_admin';
-    try {
-      await update(ref(db, `dreamProject/users/${targetUser.id}`), {
-        role: nextRole,
-        isVerifiedEducator: verifiedFlag
-      });
-      await appendAuditLog({
-        action: 'user_role_update',
-        targetType: 'user',
-        targetId: targetUser.id,
-        oldValue: prevRole,
-        newValue: nextRole
-      });
-      setStatusMsg(`Updated ${targetUser.name || targetUser.id} role to ${nextRole}.`);
-    } catch (err) {
-      setErrMsg(err.message || 'Could not update user role (check Firebase rules).');
-    }
-  };
-
   const handleSendSupportReply = async (threadUid) => {
     const text = (replyDrafts[threadUid] || '').trim();
     if (!uid || !threadUid || !text) return;
@@ -301,10 +404,10 @@ export default function AdminPanel({ currentUser }) {
       <div className="card border-0 shadow-sm rounded-4 p-3 bg-white">
         <div className="d-flex flex-wrap gap-2">
           {[
+            { id: 'users', label: '👥 Test Roles (Alka & Sanvi)' },
             { id: 'overview', label: '📊 Overview' },
             { id: 'content', label: `📚 Content & Top 20 (${contentList.length})` },
             { id: 'reports', label: `🚨 Reports & Copyright (${pendingReportsCount})` },
-            { id: 'users', label: `👥 Users (${usersList.length})` },
             { id: 'support', label: `💬 Support (${supportThreads.length})` },
             { id: 'audit', label: `📜 Audit Log (${auditEntries.length})` }
           ].map((tab) => (
@@ -322,7 +425,146 @@ export default function AdminPanel({ currentUser }) {
         </div>
       </div>
 
-      {/* 1. Overview */}
+      {/* 1. Test Roles (Alka Yadav as Teacher & Sanvi as Student) + Role Features Sandbox */}
+      {section === 'users' && (
+        <div className="d-flex flex-column gap-3">
+          <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h6 className="fw-bold mb-1">🎯 Teacher &amp; Student Test Entries</h6>
+                <p className="small text-muted mb-0">
+                  Manage Alka Yadav (Teacher) and Sanvi (Student) roles and open their role-specific features right here.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleSeedTestAccounts}
+                className="btn btn-sm btn-primary rounded-pill px-3 fw-bold"
+              >
+                + Sync Alka &amp; Sanvi Roles
+              </button>
+            </div>
+
+            <div className="d-flex flex-column gap-2">
+              {testEntries.map((entry) => {
+                const isSelected = testingTarget?.uid === entry.id;
+                return (
+                  <div
+                    key={entry.id}
+                    className={`p-3 rounded-3 border d-flex flex-wrap justify-content-between align-items-center gap-2 ${
+                      isSelected ? 'bg-primary-subtle border-primary' : 'bg-light'
+                    }`}
+                  >
+                    <div>
+                      <div className="fw-bold small">
+                        {entry.name}{' '}
+                        <span className="badge bg-dark rounded-pill ms-1">{entry.role}</span>
+                      </div>
+                      <div className="text-muted" style={{ fontSize: '12px' }}>
+                        {entry.email} • {entry.subject}
+                      </div>
+                    </div>
+
+                    <div className="d-flex flex-wrap align-items-center gap-2">
+                      <select
+                        className="form-select form-select-sm rounded-3 bg-white"
+                        style={{ maxWidth: '140px' }}
+                        value={entry.role}
+                        onChange={(e) => handleUserRoleChange(entry, e.target.value)}
+                      >
+                        <option value="teacher">teacher</option>
+                        <option value="student">student</option>
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTestingTarget(
+                            isSelected
+                              ? null
+                              : {
+                                  uid: entry.id,
+                                  name: entry.name,
+                                  email: entry.email,
+                                  role: entry.role
+                                }
+                          )
+                        }
+                        className={`btn btn-sm rounded-pill px-3 fw-bold ${
+                          isSelected ? 'btn-success' : 'btn-outline-primary'
+                        }`}
+                      >
+                        {isSelected
+                          ? 'Testing Active'
+                          : entry.role === 'teacher'
+                          ? 'Open Teacher Features'
+                          : 'Open Student Features'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Active Role Testing Workspace Inside Admin Panel */}
+          {testingTarget && (
+            <div className="card border-primary border-2 shadow-sm rounded-4 p-4 bg-white">
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                <div>
+                  <span className="badge bg-warning text-dark rounded-pill px-3 mb-1">
+                    Admin Role Testing Mode
+                  </span>
+                  <h6 className="fw-bold mb-0">
+                    Testing as <strong>{testingTarget.name}</strong> ({testingTarget.role.toUpperCase()})
+                  </h6>
+                </div>
+                <div className="d-flex gap-2">
+                  {testingTarget.role === 'teacher' && onLaunchLiveRoom && (
+                    <button
+                      type="button"
+                      onClick={() => onLaunchLiveRoom('')}
+                      className="btn btn-sm btn-danger rounded-pill px-3 fw-bold"
+                    >
+                      🔴 Host Live Room
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setTestingTarget(null)}
+                    className="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                  >
+                    Close Test View
+                  </button>
+                </div>
+              </div>
+
+              {testingTarget.role === 'teacher' ? (
+                <CourseManager
+                  currentUser={{
+                    uid: testingTarget.uid,
+                    name: testingTarget.name,
+                    email: testingTarget.email,
+                    role: 'teacher'
+                  }}
+                />
+              ) : (
+                <StudySpace
+                  currentUser={{
+                    uid: testingTarget.uid,
+                    name: testingTarget.name,
+                    email: testingTarget.email,
+                    role: 'student'
+                  }}
+                  onLaunchLiveRoom={onLaunchLiveRoom}
+                />
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 2. Overview */}
       {section === 'overview' && (
         <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
           <h5 className="fw-bold mb-3">🛡️ Admin &amp; Safety Control Overview</h5>
@@ -355,7 +597,7 @@ export default function AdminPanel({ currentUser }) {
         </div>
       )}
 
-      {/* 2. Content Moderation & Admin Top 20 */}
+      {/* 3. Content Moderation & Admin Top 20 */}
       {section === 'content' && (
         <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
           <h6 className="fw-bold mb-3">
@@ -429,7 +671,7 @@ export default function AdminPanel({ currentUser }) {
         </div>
       )}
 
-      {/* 3. Reports & Copyright Blocklist */}
+      {/* 4. Reports & Copyright Blocklist */}
       {section === 'reports' && (
         <div className="d-flex flex-column gap-3">
           <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
@@ -532,47 +774,6 @@ export default function AdminPanel({ currentUser }) {
               </div>
             )}
           </div>
-        </div>
-      )}
-
-      {/* 4. Users & Educator Verification */}
-      {section === 'users' && (
-        <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
-          <h6 className="fw-bold mb-3">👥 User Directory &amp; Role Controls ({usersList.length})</h6>
-          {usersList.length === 0 ? (
-            <p className="small text-muted mb-0">No users found in dreamProject/users.</p>
-          ) : (
-            <div className="d-flex flex-column gap-2">
-              {usersList.map((u) => (
-                <div
-                  key={u.id}
-                  className="p-3 rounded-3 border d-flex flex-wrap justify-content-between align-items-center gap-2"
-                >
-                  <div>
-                    <div className="fw-bold small">
-                      {u.name || 'User'}{' '}
-                      {u.username && <span className="text-muted fw-normal">@{u.username}</span>}
-                    </div>
-                    <div className="text-muted" style={{ fontSize: '12px' }}>
-                      Role: <strong>{u.role || 'student'}</strong> • Verified Educator:{' '}
-                      <strong>{u.isVerifiedEducator ? 'Yes' : 'No'}</strong>
-                    </div>
-                  </div>
-                  <select
-                    className="form-select form-select-sm rounded-3"
-                    style={{ maxWidth: '175px' }}
-                    value={u.role || 'student'}
-                    onChange={(e) => handleUserRoleChange(u, e.target.value)}
-                  >
-                    <option value="student">student</option>
-                    <option value="moderator">moderator</option>
-                    <option value="teacher">teacher</option>
-                    <option value="super_admin">super_admin</option>
-                  </select>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       )}
 
