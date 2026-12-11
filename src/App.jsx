@@ -165,7 +165,7 @@ const BRAND_STYLES = `
     border-bottom: 1px solid #f1f5f9;
   }
   .kb-gradient-bg {
-    background: linear-gradient(135deg, #3b0764 0%, #6b21a8 48%, #be185d 100%);
+    background: linear-gradient(135deg, #3b0764 0%, #6b21a8 45%, #be185d 100%);
   }
   .kb-btn-primary {
     background: linear-gradient(135deg, #581c87 0%, #be185d 100%);
@@ -175,13 +175,13 @@ const BRAND_STYLES = `
     padding: 10px 16px;
     font-weight: 700;
     letter-spacing: 0.2px;
-    box-shadow: 0 6px 16px rgba(190, 24, 93, 0.22);
+    box-shadow: 0 6px 16px rgba(190, 24, 93, 0.24);
     transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
   }
   .kb-btn-primary:hover:not(:disabled) {
     color: #fff;
     transform: translateY(-1px);
-    box-shadow: 0 8px 20px rgba(190, 24, 93, 0.32);
+    box-shadow: 0 8px 20px rgba(190, 24, 93, 0.34);
   }
   .kb-btn-primary:disabled {
     opacity: 0.65;
@@ -311,7 +311,7 @@ const BRAND_STYLES = `
     font-size: 11px;
     font-weight: 600;
     color: #64748b;
-    padding: 4px 6px;
+    padding: 4px 8px;
     border-radius: 10px;
     text-decoration: none;
   }
@@ -1028,7 +1028,11 @@ function WorksheetPage({ ws }) {
               Your account has been blocked by the Knowledge Base Admin. Contact your teacher for
               assistance.
             </p>
-            <button type="button" onClick={logoutUser} className="btn btn-outline-dark btn-sm rounded-pill">
+            <button
+              type="button"
+              onClick={logoutUser}
+              className="btn btn-outline-dark btn-sm rounded-pill"
+            >
               Logout
             </button>
           </div>
@@ -1053,7 +1057,11 @@ function WorksheetPage({ ws }) {
               <Link to="/" className="btn kb-btn-primary btn-sm px-3">
                 ← Back to Home
               </Link>
-              <button type="button" onClick={logoutUser} className="btn btn-outline-danger btn-sm rounded-3">
+              <button
+                type="button"
+                onClick={logoutUser}
+                className="btn btn-outline-danger btn-sm rounded-3"
+              >
                 Logout
               </button>
             </div>
@@ -1219,25 +1227,27 @@ function BottomNavBar({ onOpenProfile, onOpenLogin }) {
   const { currentUser } = useAuth();
 
   const isHome = location.pathname === '/';
-  const isHub =
-    location.pathname.startsWith('/hub') || location.pathname.startsWith('/dream-project');
+  const isDream = location.pathname.startsWith('/dream-project');
 
   return (
     <nav className="kb-bottom-nav" aria-label="Bottom Navigation">
-      <div className="container d-flex justify-content-around align-items-center" style={{ maxWidth: '640px' }}>
+      <div
+        className="container d-flex justify-content-around align-items-center"
+        style={{ maxWidth: '640px' }}
+      >
         <Link to="/" className={`kb-bottom-btn ${isHome ? 'active' : ''}`}>
           <span style={{ fontSize: '16px' }}>🏠</span>
           <span>Home</span>
         </Link>
 
-        <Link to="/hub" className={`kb-bottom-btn ${isHub ? 'active' : ''}`}>
-          <span style={{ fontSize: '16px' }}>📚</span>
-          <span>Hub</span>
+        <Link to="/dream-project" className={`kb-bottom-btn ${isDream ? 'active' : ''}`}>
+          <span style={{ fontSize: '16px' }}>🚀</span>
+          <span>Workspace</span>
         </Link>
 
         <button
           type="button"
-          onClick={() => navigate('/hub?tab=live')}
+          onClick={() => navigate('/dream-project')}
           className="kb-bottom-btn"
         >
           <span style={{ fontSize: '16px' }}>🔴</span>
@@ -1394,7 +1404,7 @@ function HomePage() {
                   setMenuOpen(false);
                   setShowProfile(!showProfile);
                 }}
-                className="btn btn-white border btn-sm fw-bold d-flex align-items-center gap-1 rounded-pill px-2 py-1 shadow-sm flex-shrink-0"
+                className="btn btn-light border btn-sm fw-bold d-flex align-items-center gap-1 rounded-pill px-2 py-1 shadow-sm flex-shrink-0"
                 style={{ fontSize: '0.78rem', background: '#ffffff' }}
               >
                 <img
@@ -1447,14 +1457,14 @@ function HomePage() {
                 <div className="d-flex flex-column gap-1">
                   <button
                     type="button"
-                    onClick={() => handleNavTo('/hub')}
+                    onClick={() => handleNavTo('/dream-project')}
                     className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
                   >
-                    <span>📚</span>
+                    <span>🚀</span>
                     <div>
-                      <div style={{ fontSize: '0.85rem', lineHeight: 1.15 }}>Knowledge Base Hub</div>
+                      <div style={{ fontSize: '0.85rem', lineHeight: 1.15 }}>Workspace</div>
                       <div className="text-muted" style={{ fontSize: '10.5px', fontWeight: 400 }}>
-                        Worksheets, Live Room &amp; Guides
+                        Merged Worksheets &amp; Live Room
                       </div>
                     </div>
                   </button>
@@ -1536,10 +1546,12 @@ function HomePage() {
           schema={homeSchema}
         />
 
-        {/* Selected Class / Board Bar */}
         <section className="kb-class-strip d-flex justify-content-between align-items-center mb-3 shadow-sm">
           <div className="d-flex align-items-center gap-2">
-            <span className="badge rounded-pill px-2 py-1" style={{ background: '#f3e8ff', color: '#6b21a8' }}>
+            <span
+              className="badge rounded-pill px-2 py-1"
+              style={{ background: '#f3e8ff', color: '#6b21a8' }}
+            >
               🎓 Target
             </span>
             <span className="fw-bold small text-dark">{activeClassLabel}</span>
@@ -1554,7 +1566,6 @@ function HomePage() {
           </button>
         </section>
 
-        {/* Quick Class Filter Pills */}
         <section className="mb-3">
           <div className="d-flex align-items-center justify-content-between gap-2">
             <div className="kb-pill-scroll">
@@ -1566,7 +1577,7 @@ function HomePage() {
                     type="button"
                     onClick={() => setSelectedGrade(grade)}
                     className={`btn btn-sm rounded-pill px-3 py-1 flex-shrink-0 ${
-                      isSelected ? 'btn-dark fw-bold' : 'btn-white border text-secondary'
+                      isSelected ? 'btn-dark fw-bold' : 'btn-light border text-secondary'
                     }`}
                     style={{ fontSize: '12px', background: isSelected ? undefined : '#ffffff' }}
                   >
@@ -1575,13 +1586,15 @@ function HomePage() {
                 );
               })}
             </div>
-            <span className="badge rounded-pill text-bg-light border text-secondary flex-shrink-0" style={{ fontSize: '11px' }}>
+            <span
+              className="badge rounded-pill text-bg-light border text-secondary flex-shrink-0"
+              style={{ fontSize: '11px' }}
+            >
               {filteredWorksheets.length} found
             </span>
           </div>
         </section>
 
-        {/* Inline Login / Sign-Up Card */}
         {!currentUser && showAuthModal && (
           <div className="mb-3">
             <AuthCard
@@ -1591,10 +1604,8 @@ function HomePage() {
           </div>
         )}
 
-        {/* User Profile & Follow Teachers Panel */}
         {currentUser && showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
 
-        {/* Carnival / Highlight Banner Card */}
         <section className="kb-gradient-bg text-white rounded-4 p-3 p-md-4 mb-3 shadow-sm">
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
@@ -1606,33 +1617,35 @@ function HomePage() {
                 Instant feedback, board-pattern MCQs &amp; real-time classroom practice.
               </p>
             </div>
-            <div className="d-flex gap-2">
-              <Link to="/hub" className="btn btn-warning btn-sm fw-bold rounded-pill px-3 py-2">
-                Open Hub →
-              </Link>
-            </div>
+            <Link to="/dream-project" className="btn btn-warning btn-sm fw-bold rounded-pill px-3 py-2">
+              Open Workspace →
+            </Link>
           </div>
         </section>
 
-        {/* Featured Scholarship / Free Practice Callout Card */}
         {featuredWorksheet && (
           <section className="kb-promo-card p-3 p-md-4 mb-4 shadow-sm">
             <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
               <div>
-                <div className="fw-bold small text-uppercase mb-1" style={{ color: '#be185d', letterSpacing: '0.5px' }}>
+                <div
+                  className="fw-bold small text-uppercase mb-1"
+                  style={{ color: '#be185d', letterSpacing: '0.5px' }}
+                >
                   🔥 Featured Practice Set • {featuredWorksheet.grade}
                 </div>
                 <h2 className="h6 fw-bold text-dark mb-1">{featuredWorksheet.title}</h2>
                 <p className="small text-secondary mb-0">{featuredWorksheet.subject}</p>
               </div>
-              <Link to={featuredWorksheet.path} className="btn btn-dark btn-sm fw-bold rounded-pill px-4 py-2 flex-shrink-0">
+              <Link
+                to={featuredWorksheet.path}
+                className="btn btn-dark btn-sm fw-bold rounded-pill px-4 py-2 flex-shrink-0"
+              >
                 ATTEMPT FOR FREE!
               </Link>
             </div>
           </section>
         )}
 
-        {/* Popular Worksheets / Courses */}
         <section aria-labelledby="ws-heading">
           <div className="d-flex justify-content-between align-items-center mb-2 px-1">
             <h2 id="ws-heading" className="h6 fw-bold mb-0" style={{ color: '#1e1b4b' }}>
@@ -1724,7 +1737,6 @@ function HomePage() {
           )}
         </section>
 
-        {/* Approved Teachers Directory */}
         {approvedTeachers.length > 0 && (
           <section className="card border-0 shadow-sm rounded-4 p-3 p-md-4 mb-3 bg-white">
             <h2 className="h6 fw-bold mb-3" style={{ color: '#1e1b4b' }}>
@@ -1781,14 +1793,9 @@ function HomePage() {
           </section>
         )}
 
-        {/* Compact Footer */}
         <footer className="text-center py-2">
           <span className="text-muted small">© 2026 Knowledge Base • </span>
-          <Link to="/hub" className="text-muted small text-decoration-none me-2">
-            Hub
-          </Link>
-          <span className="text-muted small">• </span>
-          <Link to="/admin" className="text-muted small text-decoration-none ms-2">
+          <Link to="/admin" className="text-muted small text-decoration-none">
             Admin Panel
           </Link>
         </footer>
@@ -1809,9 +1816,8 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/hub/*" element={<DreamProject openForAll={true} />} />
-          <Route path="/dream-project/*" element={<DreamProject openForAll={true} />} />
           <Route path="/admin" element={<AdminPanel />} />
+          <Route path="/dream-project/*" element={<DreamProject />} />
           {WORKSHEETS.map((ws) => (
             <Route key={ws.id} path={ws.path} element={<WorksheetPage ws={ws} />} />
           ))}
