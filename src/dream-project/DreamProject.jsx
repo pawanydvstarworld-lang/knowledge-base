@@ -156,6 +156,16 @@ export default function DreamProject({ defaultTab = 'student' }) {
     }
   };
 
+  const handleLaunchLiveRoom = (roomId) => {
+    if (roomId) setLaunchedRoomId(roomId);
+    setActiveTab('live');
+  };
+
+  const handleOpenLibrary = () => {
+    setActiveWorksheetSlug('');
+    setActiveTab('worksheets');
+  };
+
   const selectedWorksheet = mergedWorksheets.find((w) => w.slug === activeWorksheetSlug) || null;
   const activeRoomId = launchedRoomId || invitedRoomId;
 
@@ -165,6 +175,18 @@ export default function DreamProject({ defaultTab = 'student' }) {
     { id: 'live', label: `🔴 Live Room (${liveRoomCount})` },
     ...(phases.length > 0 ? [{ id: 'phases', label: `📚 Guides (${phases.length})` }] : [])
   ];
+
+  const studentProps = {
+    currentUser: effectiveUser,
+    onLaunchLiveRoom: handleLaunchLiveRoom,
+    onOpenLibrary: handleOpenLibrary
+  };
+
+  const liveProps = {
+    key: `live-${activeRoomId || 'lobby'}`,
+    currentUser: effectiveUser,
+    initialRoomId: activeRoomId
+  };
 
   return (
     <div className="container py-3" style={{ maxWidth: '1080px' }}>
@@ -234,19 +256,7 @@ export default function DreamProject({ defaultTab = 'student' }) {
         <div className="alert alert-warning py-2 px-3 small rounded-3">⚠️ {authErr}</div>
       )}
 
-      {activeTab === 'student' && (
-        <StudentPanel
-          currentUser={effectiveUser}
-          onLaunchLiveRoom={(roomId) => {
-            if (roomId) setLaunchedRoomId(roomId);
-            setActiveTab('live');
-          }}
-          onOpenLibrary={() => {
-            setActiveWorksheetSlug('');
-            setActiveTab('worksheets');
-          }}
-        />
-      )}
+      {activeTab === 'student' && React.createElement(StudentPanel, studentProps)}
 
       {activeTab === 'worksheets' && (
         <div>
@@ -341,13 +351,7 @@ export default function DreamProject({ defaultTab = 'student' }) {
         </div>
       )}
 
-      {activeTab === 'live' && (
-        <LiveRoom
-          key={`live-${activeRoomId || 'lobby'}`}
-          currentUser={effectiveUser}
-          initialRoomId={activeRoomId}
-        />
-      )}
+      {activeTab === 'live' && React.createElement(LiveRoom, liveProps)}
 
       {activeTab === 'phases' && phases.length > 0 && (
         <div className="row g-3">
@@ -398,3 +402,4 @@ export default function DreamProject({ defaultTab = 'student' }) {
     </div>
   );
 }
+
