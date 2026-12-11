@@ -1,19 +1,21 @@
-// StudentPanel.jsx — Student Panel Core Module (Scoped Class/Course, Milestones, Trophies, Challenges & Live Rooms)
+// StudentPanel.jsx — Student Panel Core Module (Uploaded Assets + Scoped Course + Milestones + RTDB 2P/4P + Live Rooms)
 import React, { useState, useEffect, useMemo } from 'react';
-import { ref, onValue, update } from 'firebase/database';
+import { ref, onValue, update, set, remove, push } from 'firebase/database';
 import { db, auth } from '../../firebase';
 import * as assetManager from '../services/assetManager';
 
-const ASSET_PATHS = assetManager.ASSET_PATHS || {
-  images: {
-    trophyBronze: '',
-    trophySilver: '',
-    trophyGold: '',
-    trophyChampion: '',
-    avatarStudentDefault: '',
-    avatarTeacherDefault: '',
-    studyChallengeCrest: ''
-  }
+const rawImages = assetManager.ASSET_PATHS?.images || assetManager.IMAGE_PATHS || {};
+
+const IMAGES = {
+  trophyBronze: rawImages.trophyBronze || rawImages.bronzeTrophy || '/assets/trophy-bronze.png',
+  trophySilver: rawImages.trophySilver || rawImages.silverTrophy || '/assets/trophy-silver.png',
+  trophyGold: rawImages.trophyGold || rawImages.goldTrophy || '/assets/trophy-gold.png',
+  trophyChampion: rawImages.trophyChampion || rawImages.championTrophy || '/assets/trophy-champion.png',
+  avatarStudentDefault: rawImages.avatarStudentDefault || rawImages.studentAvatar || '/assets/icon-192.png',
+  avatarTeacherDefault: rawImages.avatarTeacherDefault || rawImages.teacherAvatar || '/assets/icon-192.png',
+  studyChallengeCrest: rawImages.studyChallengeCrest || rawImages.challengeCrest || '/assets/icon-192.png',
+  starBadge: rawImages.starBadge || rawImages.star || '',
+  streakBadge: rawImages.streakBadge || rawImages.streak || ''
 };
 
 function readSoundEnabled() {
@@ -59,7 +61,12 @@ function resolveAnimationPath(key) {
   if (typeof assetManager.getAnimationPath === 'function') {
     return assetManager.getAnimationPath(key) || '';
   }
-  return assetManager.ANIMATION_PATHS?.[key] || '';
+  return (
+    assetManager.ASSET_PATHS?.animations?.[key] ||
+    assetManager.ASSET_PATHS?.lotties?.[key] ||
+    assetManager.ANIMATION_PATHS?.[key] ||
+    ''
+  );
 }
 
 function triggerSound(eventName, soundOn) {
@@ -129,10 +136,10 @@ const COURSES_CATALOG = [
 ];
 
 const TROPHY_TIERS = [
-  { key: 'bronze', label: 'Bronze', minStars: 0, targetStars: 5, img: ASSET_PATHS.images?.trophyBronze },
-  { key: 'silver', label: 'Silver', minStars: 5, targetStars: 12, img: ASSET_PATHS.images?.trophySilver },
-  { key: 'gold', label: 'Gold', minStars: 12, targetStars: 22, img: ASSET_PATHS.images?.trophyGold },
-  { key: 'champion', label: 'Champion', minStars: 22, targetStars: 30, img: ASSET_PATHS.images?.trophyChampion }
+  { key: 'bronze', label: 'Bronze', minStars: 0, targetStars: 5, img: IMAGES.trophyBronze },
+  { key: 'silver', label: 'Silver', minStars: 5, targetStars: 12, img: IMAGES.trophySilver },
+  { key: 'gold', label: 'Gold', minStars: 12, targetStars: 22, img: IMAGES.trophyGold },
+  { key: 'champion', label: 'Champion', minStars: 22, targetStars: 30, img: IMAGES.trophyChampion }
 ];
 
 const DEFAULT_SCOPED_STATE = {
@@ -197,7 +204,10 @@ export default function StudentPanel({
   const [questionFormat, setQuestionFormat] = useState('mcq_only');
   const [availableForChallenge, setAvailableForChallenge] = useState(true);
   const [matchStatus, setMatchStatus] = useState('idle');
-  const [inviteBanner, setInviteBanner] = useState(null);
+  const [queueEntries, setQueueEntries] = useState({});
+  const [challengesMap, setChallengesMap] = useState({});
+  const [activeChallenge, setActiveChallenge] = useState(null);
+  const [matchBusy, setMatchBusy] = useState(false);
 
   const [liveRooms, setLiveRooms] = useState([]);
   const [soundOn, setSoundOn] = useState(() => readSoundEnabled());
@@ -222,6 +232,43 @@ export default function StudentPanel({
     });
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    const unsub = onValue(ref(db, `dreamProject/challengeQueue/${challengeMode}`), (snap) => {
+      setQueueEntries(snap.val() || {});
+    });
+    return () => unsub();
+  }, [challengeMode]);
+
+  useEffect(() => {
+    const unsub = onValue(ref(db, 'dreamProject/challenges'), (snap) => {
+      const raw = snap.val() || {};
+      setChallengesMap(raw);
+
+      if (!uid) return;
+      const now = Date.now();
+      const myChallenges = Object.entries(raw)
+        .map(([id, val]) => ({ id, ...(val || {}) }))
+        .filter(
+          (ch) =>
+            ch.players &&
+            Boolean(ch.players[uid]) &&
+            ['pending', 'active'].includes(ch.status) &&
+            (!ch.expiresAt || ch.expiresAt > now)
+        )
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      if (myChallenges.length > 0) {
+        const latest = myChallenges[0];
+        setActiveChallenge(latest);
+        setMatchStatus(latest.status === 'active' ? 'active' : 'matched');
+      } else if (matchStatus === 'matched' || matchStatus === 'active') {
+        setActiveChallenge(null);
+        setMatchStatus('idle');
+      }
+    });
+    return () => unsub();
+  }, [uid, matchStatus]);
 
   const activeCourse = useMemo(
     () => COURSES_CATALOG.find((c) => c.id === activeCourseId) || COURSES_CATALOG[0],
@@ -328,21 +375,174 @@ export default function StudentPanel({
     setFeedbackMsg(`Joined ${teacher.name} (${teacher.subject}) for Free.`);
   };
 
-  const handleStartAutoMatch = () => {
+  const handleToggleAvailability = async () => {
+    const nextVal = !availableForChallenge;
+    setAvailableForChallenge(nextVal);
+    if (!nextVal && uid) {
+      try {
+        await remove(ref(db, `dreamProject/challengeQueue/${challengeMode}/${uid}`));
+        if (matchStatus === 'searching') setMatchStatus('idle');
+      } catch (_) {}
+    }
+  };
+
+  const handleStartAutoMatch = async () => {
     if (!availableForChallenge) {
-      setFeedbackMsg('Turn ON "Ready / Available" first to enter Study Challenge matchmaking.');
+      setFeedbackMsg('Turn ON "Ready" first to enter Study Challenge matchmaking.');
       return;
     }
+    if (!uid) {
+      setFeedbackMsg('Please sign in to join live RTDB 2P/4P matchmaking.');
+      return;
+    }
+
+    setMatchBusy(true);
     setMatchStatus('searching');
     triggerSound('challengeInvite', soundOn);
-    setTimeout(() => {
-      setMatchStatus('matched');
-      setInviteBanner({
-        mode: challengeMode,
-        format: questionFormat,
-        expiresInSec: 30
+
+    const neededPeers = challengeMode === '4P' ? 3 : 1;
+    const myQueueRef = ref(db, `dreamProject/challengeQueue/${challengeMode}/${uid}`);
+    const payload = {
+      uid,
+      name: displayName,
+      courseId: activeCourse.id,
+      classLabel: activeCourse.classLabel,
+      subject: activeCourse.subject,
+      chapterIds: selectedChapterIds,
+      combinedMode,
+      questionFormat,
+      status: 'searching',
+      updatedAt: Date.now()
+    };
+
+    try {
+      await set(myQueueRef, payload);
+
+      const waitingPeers = Object.entries(queueEntries || {})
+        .filter(
+          ([peerUid, entry]) =>
+            peerUid !== uid &&
+            entry?.status === 'searching' &&
+            entry?.courseId === activeCourse.id
+        )
+        .sort((a, b) => (a[1]?.updatedAt || 0) - (b[1]?.updatedAt || 0));
+
+      if (waitingPeers.length >= neededPeers) {
+        const picked = waitingPeers.slice(0, neededPeers);
+        const players = {
+          [uid]: {
+            uid,
+            name: displayName,
+            score: 0,
+            ready: true,
+            decision: 'accepted'
+          }
+        };
+
+        for (const [peerUid, peerData] of picked) {
+          players[peerUid] = {
+            uid: peerUid,
+            name: peerData?.name || 'Peer Learner',
+            score: 0,
+            ready: false,
+            decision: 'pending'
+          };
+        }
+
+        const challengeRef = push(ref(db, 'dreamProject/challenges'));
+        const now = Date.now();
+        const challengeObj = {
+          mode: challengeMode,
+          courseId: activeCourse.id,
+          classLabel: activeCourse.classLabel,
+          subject: activeCourse.subject,
+          chapterIds: selectedChapterIds,
+          combinedMode,
+          questionFormat,
+          status: 'pending',
+          hostUid: uid,
+          players,
+          createdAt: now,
+          expiresAt: now + 30000
+        };
+
+        await set(challengeRef, challengeObj);
+        await remove(myQueueRef);
+        for (const [peerUid] of picked) {
+          await remove(ref(db, `dreamProject/challengeQueue/${challengeMode}/${peerUid}`));
+        }
+
+        setActiveChallenge({ id: challengeRef.key, ...challengeObj });
+        setMatchStatus('matched');
+        setFeedbackMsg(`Matched ${picked.length + 1}/${challengeMode === '4P' ? 4 : 2} players in RTDB!`);
+      } else {
+        setFeedbackMsg(
+          `Searching ${challengeMode} peers in ${activeCourse.classLabel} (${activeCourse.subject})...`
+        );
+      }
+    } catch (err) {
+      setMatchStatus('idle');
+      setFeedbackMsg(err?.message || 'Could not connect to challenge queue.');
+    } finally {
+      setMatchBusy(false);
+    }
+  };
+
+  const handleCancelSearch = async () => {
+    if (uid) {
+      try {
+        await remove(ref(db, `dreamProject/challengeQueue/${challengeMode}/${uid}`));
+      } catch (_) {}
+    }
+    setMatchStatus('idle');
+    setFeedbackMsg('Matchmaking search cancelled.');
+  };
+
+  const handleRespondChallenge = async (decision) => {
+    if (!activeChallenge?.id || !uid) return;
+    const chRef = ref(db, `dreamProject/challenges/${activeChallenge.id}`);
+    try {
+      if (decision === 'decline') {
+        await update(chRef, {
+          [`players/${uid}/decision`]: 'declined',
+          status: 'declined',
+          updatedAt: Date.now()
+        });
+        setActiveChallenge(null);
+        setMatchStatus('idle');
+        setFeedbackMsg('Challenge declined.');
+        return;
+      }
+
+      const nextPlayers = {
+        ...(activeChallenge.players || {}),
+        [uid]: {
+          ...(activeChallenge.players?.[uid] || {}),
+          uid,
+          name: displayName,
+          ready: true,
+          decision: 'accepted'
+        }
+      };
+
+      const allAccepted = Object.values(nextPlayers).every((p) => p?.decision === 'accepted');
+      const nextStatus = allAccepted ? 'active' : 'pending';
+
+      await update(chRef, {
+        players: nextPlayers,
+        status: nextStatus,
+        updatedAt: Date.now()
       });
-    }, 900);
+
+      setMatchStatus(nextStatus);
+      setFeedbackMsg(
+        nextStatus === 'active'
+          ? 'All players accepted! Study Challenge is now ACTIVE.'
+          : 'Accepted! Waiting for remaining players to accept...'
+      );
+    } catch (err) {
+      setFeedbackMsg(err?.message || 'Could not update challenge response.');
+    }
   };
 
   const handleJoinLiveRoom = (room) => {
@@ -365,9 +565,21 @@ export default function StudentPanel({
     setAnimOn((prev) => toggleAnimationSetting(prev));
   };
 
-  const livePeersCount = Math.max(4, liveRooms.length * 6 + 3);
+  const searchingPeersList = useMemo(() => {
+    return Object.entries(queueEntries || {})
+      .filter(([peerUid, item]) => peerUid !== uid && item?.status === 'searching')
+      .map(([peerUid, item]) => ({ uid: peerUid, ...(item || {}) }));
+  }, [queueEntries, uid]);
+
+  const livePeersCount = Math.max(
+    searchingPeersList.length + (matchStatus === 'searching' ? 1 : 0),
+    liveRooms.length * 4
+  );
   const trophyAnim = resolveAnimationPath('trophyUnlock');
   const radarAnim = resolveAnimationPath('matchmakingRadar');
+  const remainingSec = activeChallenge?.expiresAt
+    ? Math.max(0, Math.ceil((activeChallenge.expiresAt - Date.now()) / 1000))
+    : 30;
 
   return (
     <div className="d-flex flex-column gap-3 pb-5">
@@ -385,33 +597,44 @@ export default function StudentPanel({
         </div>
       )}
 
-      {inviteBanner && (
+      {activeChallenge && ['pending', 'active'].includes(activeChallenge.status) && (
         <div className="alert alert-warning py-2 px-3 small rounded-3 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <span>
-            ⚡ <strong>{inviteBanner.mode} Study Challenge</strong> matched ({inviteBanner.format === 'mcq_only' ? 'Only MCQs' : 'MCQs + T/F + FIB + One-Word'}) • Auto-expires in {inviteBanner.expiresInSec}s
-          </span>
+          <div>
+            ⚡ <strong>{activeChallenge.mode} Study Challenge</strong> ({activeChallenge.status.toUpperCase()}) •{' '}
+            {activeChallenge.questionFormat === 'mcq_only' ? 'Only MCQs' : 'MCQs + T/F + FIB + One-Word'}
+            {activeChallenge.status === 'pending' ? ` • Expires in ~${remainingSec}s` : ''}
+          </div>
           <div className="d-flex gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setInviteBanner(null);
-                setMatchStatus('idle');
-                setFeedbackMsg('Challenge lobby ready!');
-              }}
-              className="btn btn-sm btn-dark rounded-pill px-3 fw-bold"
-            >
-              Accept
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setInviteBanner(null);
-                setMatchStatus('idle');
-              }}
-              className="btn btn-sm btn-outline-dark rounded-pill px-2"
-            >
-              Dismiss
-            </button>
+            {activeChallenge.status === 'pending' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleRespondChallenge('accept')}
+                  className="btn btn-sm btn-dark rounded-pill px-3 fw-bold"
+                >
+                  Accept
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleRespondChallenge('decline')}
+                  className="btn btn-sm btn-outline-dark rounded-pill px-2"
+                >
+                  Decline
+                </button>
+              </>
+            )}
+            {activeChallenge.status === 'active' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBottomTab('challenges');
+                  setChallengeOpen(true);
+                }}
+                className="btn btn-sm btn-success rounded-pill px-3 fw-bold"
+              >
+                Open Match Lobby
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -421,10 +644,10 @@ export default function StudentPanel({
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div className="d-flex align-items-center gap-2">
               <SafeImg
-                src={photoUrl || ASSET_PATHS.images?.avatarStudentDefault}
+                src={photoUrl || IMAGES.avatarStudentDefault}
                 alt={displayName}
                 fallback="🎓"
-                size={40}
+                size={42}
                 roundedCircle
               />
               <div>
@@ -503,16 +726,22 @@ export default function StudentPanel({
               src={trophyProgress.currentTier.img}
               alt={`${trophyProgress.currentTier.label} Trophy`}
               fallback="🏆"
-              size={52}
+              size={54}
             />
             <div>
               <div className="small text-muted">{activeCourse.title}</div>
               <h6 className="fw-bold mb-1">
                 Tier: {trophyProgress.currentTier.label} → Next: {trophyProgress.nextTier.label}
               </h6>
-              <div className="d-flex flex-wrap gap-2 small">
-                <span className="badge bg-warning text-dark rounded-pill">⭐ {currentScoped.stars} Stars</span>
-                <span className="badge bg-info-subtle text-dark rounded-pill">🔥 {currentScoped.streakDays}d Streak</span>
+              <div className="d-flex flex-wrap align-items-center gap-2 small">
+                <span className="badge bg-warning text-dark rounded-pill d-inline-flex align-items-center gap-1">
+                  <SafeImg src={IMAGES.starBadge} alt="Stars" fallback="⭐" size={14} />
+                  <span>{currentScoped.stars} Stars</span>
+                </span>
+                <span className="badge bg-info-subtle text-dark rounded-pill d-inline-flex align-items-center gap-1">
+                  <SafeImg src={IMAGES.streakBadge} alt="Streak" fallback="🔥" size={14} />
+                  <span>{currentScoped.streakDays}d Streak</span>
+                </span>
               </div>
             </div>
           </div>
@@ -531,7 +760,7 @@ export default function StudentPanel({
             </div>
             {animOn && trophyAnim && (
               <div className="text-muted mt-1" style={{ fontSize: '10px' }}>
-                Lottie ready: {trophyAnim}
+                Animation asset: {trophyAnim}
               </div>
             )}
           </div>
@@ -664,10 +893,10 @@ export default function StudentPanel({
                     <div className="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center gap-2">
                       <div className="d-flex align-items-center gap-2">
                         <SafeImg
-                          src={ASSET_PATHS.images?.avatarTeacherDefault}
+                          src={IMAGES.avatarTeacherDefault}
                           alt={teacher.name}
                           fallback="👩‍🏫"
-                          size={42}
+                          size={44}
                           roundedCircle
                         />
                         <div>
@@ -700,19 +929,21 @@ export default function StudentPanel({
           <div className="d-flex justify-content-between align-items-center mb-2">
             <div className="d-flex align-items-center gap-2">
               <SafeImg
-                src={ASSET_PATHS.images?.studyChallengeCrest}
+                src={IMAGES.studyChallengeCrest}
                 alt="Study Challenge"
                 fallback="🎯"
-                size={36}
+                size={40}
               />
               <div>
-                <h6 className="fw-bold mb-0">Study Challenge (2P / 4P)</h6>
-                <span className="text-muted small">{livePeersCount} peers active in {activeCourse.classLabel}</span>
+                <h6 className="fw-bold mb-0">Study Challenge (2P / 4P) • Live RTDB</h6>
+                <span className="text-muted small">
+                  {livePeersCount} active in {activeCourse.classLabel} • {searchingPeersList.length} waiting in {challengeMode} queue
+                </span>
               </div>
             </div>
             <button
               type="button"
-              onClick={() => setAvailableForChallenge((v) => !v)}
+              onClick={handleToggleAvailability}
               className={`btn btn-sm rounded-pill px-3 fw-bold ${
                 availableForChallenge ? 'btn-success' : 'btn-outline-secondary'
               }`}
@@ -763,11 +994,25 @@ export default function StudentPanel({
           <div className="d-flex flex-wrap gap-2">
             <button
               type="button"
+              disabled={matchBusy}
               onClick={handleStartAutoMatch}
               className="btn btn-primary rounded-pill px-4 fw-bold"
             >
-              {matchStatus === 'searching' ? 'Searching Peers...' : `Auto-Match (${challengeMode})`}
+              {matchStatus === 'searching'
+                ? `Searching ${challengeMode} Peers...`
+                : `Auto-Match (${challengeMode})`}
             </button>
+
+            {matchStatus === 'searching' && (
+              <button
+                type="button"
+                onClick={handleCancelSearch}
+                className="btn btn-outline-danger rounded-pill px-3"
+              >
+                Cancel Search
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setChallengeOpen((v) => !v)}
@@ -781,10 +1026,26 @@ export default function StudentPanel({
             <div className="text-muted small mt-2">Matching radar active ({radarAnim})...</div>
           )}
 
+          {activeChallenge && (
+            <div className="mt-3 p-3 rounded-3 border bg-light small">
+              <div className="fw-bold mb-1">
+                Match ID: {activeChallenge.id} • Status: {String(activeChallenge.status || '').toUpperCase()}
+              </div>
+              <div className="d-flex flex-wrap gap-2 mt-2">
+                {Object.values(activeChallenge.players || {}).map((p) => (
+                  <span key={p.uid} className="badge bg-white text-dark border rounded-pill px-3 py-2">
+                    {p.name || 'Student'} ({p.decision || 'pending'})
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {challengeOpen && (
             <div className="mt-3 p-3 rounded-3 border bg-light small">
               <div className="fw-bold mb-1">Challenge Lobby Rules</div>
-              <div>• Pool: {activeCourse.subject} ({combinedMode ? `${selectedChapterIds.length} combined chapters` : 'selected chapter'})</div>
+              <div>• Pool: {activeCourse.subject} ({combinedMode ? `${selectedChapterIds.length} combined chapters` : `${selectedChapterIds.length || 1} selected chapter`})</div>
+              <div>• Total RTDB Challenges Logged: {Object.keys(challengesMap || {}).length}</div>
               <div>• Scoring: Base Points + Speed Bonus (teacher negative marking optional in hosted rooms)</div>
             </div>
           )}
@@ -839,7 +1100,7 @@ export default function StudentPanel({
         <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
           <div className="d-flex align-items-center gap-3 mb-3">
             <SafeImg
-              src={photoUrl || ASSET_PATHS.images?.avatarStudentDefault}
+              src={photoUrl || IMAGES.avatarStudentDefault}
               alt={displayName}
               fallback="🎓"
               size={56}
