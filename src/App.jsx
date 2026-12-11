@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './AuthContext';
 import AdminPanel from './AdminPanel';
-import DreamProject from './dream-project/DreamProject';
+import * as DreamProjectMod from './dream-project/DreamProject';
+
+const DreamProject = DreamProjectMod.default || DreamProjectMod.DreamProject;
 
 const SITE_URL = 'https://knowledge-base-eta-pink.vercel.app';
 const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
