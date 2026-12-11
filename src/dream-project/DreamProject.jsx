@@ -235,7 +235,9 @@ export default function DreamProject({ defaultTab = 'student' }) {
       )}
 
       {activeTab === 'student' && (
-        <StudentPanel currentUser="{effectiveUser}" onLaunchLiveRoom="{(roomId"> {
+        <StudentPanel
+          currentUser={effectiveUser}
+          onLaunchLiveRoom={(roomId) => {
             if (roomId) setLaunchedRoomId(roomId);
             setActiveTab('live');
           }}
@@ -258,7 +260,10 @@ export default function DreamProject({ defaultTab = 'student' }) {
                   <h5 className="fw-bold mb-0">{selectedWorksheet.title}</h5>
                 </div>
                 <div className="d-flex gap-2">
-                  <Link className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold" to="{selectedWorksheet.routePath}">
+                  <Link
+                    className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold"
+                    to={selectedWorksheet.routePath}
+                  >
                     Full Page ↗
                   </Link>
                   <button
@@ -319,7 +324,10 @@ export default function DreamProject({ defaultTab = 'student' }) {
                           >
                             ▶ Open Here
                           </button>
-                          <Link className="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold" to="{ws.routePath}">
+                          <Link
+                            className="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold"
+                            to={ws.routePath}
+                          >
                             Page ↗
                           </Link>
                         </div>
@@ -334,7 +342,11 @@ export default function DreamProject({ defaultTab = 'student' }) {
       )}
 
       {activeTab === 'live' && (
-        <LiveRoom 'lobby'}`} currentUser="{effectiveUser}" initialRoomId="{activeRoomId}" key="{`live-${activeRoomId" ||/>
+        <LiveRoom
+          key={`live-${activeRoomId || 'lobby'}`}
+          currentUser={effectiveUser}
+          initialRoomId={activeRoomId}
+        />
       )}
 
       {activeTab === 'phases' && phases.length > 0 && (
