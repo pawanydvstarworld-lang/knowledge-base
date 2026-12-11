@@ -294,7 +294,6 @@ const BRAND_STYLES = `
     inset: 0;
     z-index: 1040;
     background: rgba(15, 23, 42, 0.35);
-    backdrop-filter: blur(1px);
   }
   .kb-left-drawer {
     position: fixed;
@@ -307,17 +306,6 @@ const BRAND_STYLES = `
     z-index: 1050;
     box-shadow: 8px 0 28px rgba(15, 23, 42, 0.18);
     overflow-y: auto;
-    animation: kbSlideDownLeft 0.2s ease-out;
-  }
-  @keyframes kbSlideDownLeft {
-    from {
-      opacity: 0;
-      transform: translateY(-10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
   }
   .kb-drawer-item {
     border: none;
@@ -333,7 +321,6 @@ const BRAND_STYLES = `
     color: #1e293b;
     font-weight: 600;
     font-size: 0.9rem;
-    transition: background 0.15s ease;
   }
   .kb-drawer-item:hover {
     background: #f8fafc;
@@ -1300,7 +1287,7 @@ function LeftDrawerMenu({
               alt={currentUser?.fullName || 'Guest Learner'}
               width="48"
               height="48"
-              className="rounded-circle object-fit-cover border border-2 border-purple-200 shadow-sm"
+              className="rounded-circle object-fit-cover border shadow-sm"
             />
             <div>
               <div className="fw-bold text-dark" style={{ fontSize: '0.98rem', lineHeight: 1.2 }}>
@@ -1575,7 +1562,6 @@ function HomePage() {
       <div className="kb-top-shell pt-2 pb-3 mb-3">
         <div className="container" style={{ maxWidth: '920px' }}>
           <header className="d-flex align-items-center gap-2">
-            {/* Left 3-Bars Drawer Trigger */}
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
