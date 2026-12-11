@@ -1,81 +1,51 @@
-// StudentPanel.jsx — Student Panel Core Module (Uploaded Assets + Scoped Course + Milestones + RTDB 2P/4P + Live Rooms)
+// StudentPanel.jsx — Student Panel Core Module (Exact Uploaded Assets + Scoped Course + Milestones + RTDB 2P/4P + Live Rooms)
 import React, { useState, useEffect, useMemo } from 'react';
 import { ref, onValue, update, set, remove, push } from 'firebase/database';
 import { db, auth } from '../../firebase';
-import * as assetManager from '../services/assetManager';
 
-const rawImages = assetManager.ASSET_PATHS?.images || assetManager.IMAGE_PATHS || {};
-
-const IMAGES = {
-  trophyBronze: rawImages.trophyBronze || rawImages.bronzeTrophy || '/assets/trophy-bronze.png',
-  trophySilver: rawImages.trophySilver || rawImages.silverTrophy || '/assets/trophy-silver.png',
-  trophyGold: rawImages.trophyGold || rawImages.goldTrophy || '/assets/trophy-gold.png',
-  trophyChampion: rawImages.trophyChampion || rawImages.championTrophy || '/assets/trophy-champion.png',
-  avatarStudentDefault: rawImages.avatarStudentDefault || rawImages.studentAvatar || '/assets/icon-192.png',
-  avatarTeacherDefault: rawImages.avatarTeacherDefault || rawImages.teacherAvatar || '/assets/icon-192.png',
-  studyChallengeCrest: rawImages.studyChallengeCrest || rawImages.challengeCrest || '/assets/icon-192.png',
-  starBadge: rawImages.starBadge || rawImages.star || '',
-  streakBadge: rawImages.streakBadge || rawImages.streak || ''
+const IMAGE_ASSETS = {
+  avatarStudentDefault: '/assets/images/avatar-student-default.webp',
+  avatarTeacherDefault: '/assets/images/avatar-teacher-default.webp',
+  fastestBolt: '/assets/images/fastest-bolt.webp',
+  liveWaiting: '/assets/images/live-waiting.webp',
+  starEmpty: '/assets/images/star-empty.webp',
+  starFull: '/assets/images/star-full.webp',
+  starHalf: '/assets/images/star-half.webp',
+  studyChallengeCrest: '/assets/images/study-challenge-crest.webp',
+  studyDashboard: '/assets/images/study-dashboard.webp',
+  trophyBronze: '/assets/images/trophy-bronze.webp',
+  trophyChampion: '/assets/images/trophy-champion.webp',
+  trophyGold: '/assets/images/trophy-gold.webp',
+  trophyPodium: '/assets/images/trophy-podium.webp',
+  trophySilver: '/assets/images/trophy-silver.webp'
 };
 
-function readSoundEnabled() {
-  if (typeof assetManager.isSoundEnabled === 'function') {
-    return Boolean(assetManager.isSoundEnabled());
-  }
-  if (typeof assetManager.isSfxMuted === 'function') {
-    return !assetManager.isSfxMuted();
-  }
-  return true;
-}
+const ANIMATION_ASSETS = {
+  livePulse: '/assets/animations/live-pulse.json',
+  matchmakingRadar: '/assets/animations/matchmaking-radar.json',
+  trophyUnlock: '/assets/animations/trophy-unlock.json'
+};
 
-function toggleSoundSetting(currentOn) {
-  if (typeof assetManager.toggleSfxMute === 'function') {
-    const muted = assetManager.toggleSfxMute();
-    if (typeof muted === 'boolean') return !muted;
-  }
-  if (typeof assetManager.setSoundEnabled === 'function') {
-    assetManager.setSoundEnabled(!currentOn);
-  }
-  return !currentOn;
-}
+const SOUND_ASSETS = {
+  challengeInvite: '/assets/sounds/challenge-invite.wav',
+  correct: '/assets/sounds/correct.wav',
+  fastest: '/assets/sounds/fastest.wav',
+  questionPop: '/assets/sounds/question-pop.wav',
+  starUnlock: '/assets/sounds/star-unlock.wav',
+  taskComplete: '/assets/sounds/task-complete.wav',
+  tick: '/assets/sounds/tick.wav',
+  victory: '/assets/sounds/victory.wav',
+  wrong: '/assets/sounds/wrong.wav'
+};
 
-function readAnimationEnabled() {
-  if (typeof assetManager.isAnimationEnabled === 'function') {
-    return Boolean(assetManager.isAnimationEnabled());
-  }
-  return true;
-}
-
-function toggleAnimationSetting(currentOn) {
-  if (typeof assetManager.toggleAnimationEnabled === 'function') {
-    const next = assetManager.toggleAnimationEnabled();
-    if (typeof next === 'boolean') return next;
-  }
-  if (typeof assetManager.setAnimationEnabled === 'function') {
-    assetManager.setAnimationEnabled(!currentOn);
-  }
-  return !currentOn;
-}
-
-function resolveAnimationPath(key) {
-  if (typeof assetManager.getAnimationPath === 'function') {
-    return assetManager.getAnimationPath(key) || '';
-  }
-  return (
-    assetManager.ASSET_PATHS?.animations?.[key] ||
-    assetManager.ASSET_PATHS?.lotties?.[key] ||
-    assetManager.ANIMATION_PATHS?.[key] ||
-    ''
-  );
-}
-
-function triggerSound(eventName, soundOn) {
+function playSoundAsset(eventName, soundOn) {
   if (!soundOn) return;
-  if (typeof assetManager.playSound === 'function') {
-    try {
-      assetManager.playSound(eventName);
-    } catch (_) {}
-  }
+  const src = SOUND_ASSETS[eventName];
+  if (!src) return;
+  try {
+    const audio = new Audio(src);
+    audio.play().catch(() => {});
+  } catch (_) {}
 }
 
 const COURSES_CATALOG = [
@@ -136,10 +106,10 @@ const COURSES_CATALOG = [
 ];
 
 const TROPHY_TIERS = [
-  { key: 'bronze', label: 'Bronze', minStars: 0, targetStars: 5, img: IMAGES.trophyBronze },
-  { key: 'silver', label: 'Silver', minStars: 5, targetStars: 12, img: IMAGES.trophySilver },
-  { key: 'gold', label: 'Gold', minStars: 12, targetStars: 22, img: IMAGES.trophyGold },
-  { key: 'champion', label: 'Champion', minStars: 22, targetStars: 30, img: IMAGES.trophyChampion }
+  { key: 'bronze', label: 'Bronze', minStars: 0, targetStars: 5, img: IMAGE_ASSETS.trophyBronze },
+  { key: 'silver', label: 'Silver', minStars: 5, targetStars: 12, img: IMAGE_ASSETS.trophySilver },
+  { key: 'gold', label: 'Gold', minStars: 12, targetStars: 22, img: IMAGE_ASSETS.trophyGold },
+  { key: 'champion', label: 'Champion', minStars: 22, targetStars: 30, img: IMAGE_ASSETS.trophyChampion }
 ];
 
 const DEFAULT_SCOPED_STATE = {
@@ -210,8 +180,8 @@ export default function StudentPanel({
   const [matchBusy, setMatchBusy] = useState(false);
 
   const [liveRooms, setLiveRooms] = useState([]);
-  const [soundOn, setSoundOn] = useState(() => readSoundEnabled());
-  const [animOn, setAnimOn] = useState(() => readAnimationEnabled());
+  const [soundOn, setSoundOn] = useState(true);
+  const [animOn, setAnimOn] = useState(true);
   const [feedbackMsg, setFeedbackMsg] = useState('');
 
   useEffect(() => {
@@ -326,6 +296,7 @@ export default function StudentPanel({
         : []
     );
     setCombinedMode(false);
+    playSoundAsset('questionPop', soundOn);
     setRestoreBadge(
       hasSaved
         ? `Restored progress for ${targetCourse?.title || nextCourseId}`
@@ -348,7 +319,7 @@ export default function StudentPanel({
       return;
     }
     setCombinedMode(true);
-    triggerSound('taskComplete', soundOn);
+    playSoundAsset('taskComplete', soundOn);
     setFeedbackMsg(`Combined ${selectedChapterIds.length} chapters into unified practice session.`);
   };
 
@@ -364,14 +335,14 @@ export default function StudentPanel({
       stars: nextStars,
       completedTasks: nextTasks
     });
-    triggerSound('starUnlock', soundOn);
+    playSoundAsset('starUnlock', soundOn);
     setFeedbackMsg(`+${starReward} Star unlocked! Next step: continue milestone sequence or bonus practice.`);
   };
 
   const handleJoinTeacherFree = async (teacher) => {
     const nextJoined = { ...currentScoped.joinedTeachers, [teacher.id]: true };
     await persistCoursePatch({ joinedTeachers: nextJoined });
-    triggerSound('taskComplete', soundOn);
+    playSoundAsset('taskComplete', soundOn);
     setFeedbackMsg(`Joined ${teacher.name} (${teacher.subject}) for Free.`);
   };
 
@@ -398,7 +369,7 @@ export default function StudentPanel({
 
     setMatchBusy(true);
     setMatchStatus('searching');
-    triggerSound('challengeInvite', soundOn);
+    playSoundAsset('challengeInvite', soundOn);
 
     const neededPeers = challengeMode === '4P' ? 3 : 1;
     const myQueueRef = ref(db, `dreamProject/challengeQueue/${challengeMode}/${uid}`);
@@ -472,6 +443,7 @@ export default function StudentPanel({
           await remove(ref(db, `dreamProject/challengeQueue/${challengeMode}/${peerUid}`));
         }
 
+        playSoundAsset('victory', soundOn);
         setActiveChallenge({ id: challengeRef.key, ...challengeObj });
         setMatchStatus('matched');
         setFeedbackMsg(`Matched ${picked.length + 1}/${challengeMode === '4P' ? 4 : 2} players in RTDB!`);
@@ -534,6 +506,7 @@ export default function StudentPanel({
         updatedAt: Date.now()
       });
 
+      playSoundAsset(nextStatus === 'active' ? 'victory' : 'tick', soundOn);
       setMatchStatus(nextStatus);
       setFeedbackMsg(
         nextStatus === 'active'
@@ -552,17 +525,10 @@ export default function StudentPanel({
       setFeedbackMsg(`Live Quiz is full (${participantsCount}/${cap}).`);
       return;
     }
+    playSoundAsset('questionPop', soundOn);
     if (onLaunchLiveRoom) {
       onLaunchLiveRoom(room.id);
     }
-  };
-
-  const handleSoundToggle = () => {
-    setSoundOn((prev) => toggleSoundSetting(prev));
-  };
-
-  const handleAnimToggle = () => {
-    setAnimOn((prev) => toggleAnimationSetting(prev));
   };
 
   const searchingPeersList = useMemo(() => {
@@ -575,8 +541,6 @@ export default function StudentPanel({
     searchingPeersList.length + (matchStatus === 'searching' ? 1 : 0),
     liveRooms.length * 4
   );
-  const trophyAnim = resolveAnimationPath('trophyUnlock');
-  const radarAnim = resolveAnimationPath('matchmakingRadar');
   const remainingSec = activeChallenge?.expiresAt
     ? Math.max(0, Math.ceil((activeChallenge.expiresAt - Date.now()) / 1000))
     : 30;
@@ -644,7 +608,7 @@ export default function StudentPanel({
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div className="d-flex align-items-center gap-2">
               <SafeImg
-                src={photoUrl || IMAGES.avatarStudentDefault}
+                src={photoUrl || IMAGE_ASSETS.avatarStudentDefault}
                 alt={displayName}
                 fallback="🎓"
                 size={42}
@@ -661,7 +625,7 @@ export default function StudentPanel({
             <div className="d-flex flex-wrap gap-1">
               <button
                 type="button"
-                onClick={handleSoundToggle}
+                onClick={() => setSoundOn((prev) => !prev)}
                 className={`btn btn-sm rounded-pill px-2 ${soundOn ? 'btn-outline-primary' : 'btn-outline-secondary'}`}
                 style={{ fontSize: '11px' }}
               >
@@ -669,7 +633,7 @@ export default function StudentPanel({
               </button>
               <button
                 type="button"
-                onClick={handleAnimToggle}
+                onClick={() => setAnimOn((prev) => !prev)}
                 className={`btn btn-sm rounded-pill px-2 ${animOn ? 'btn-outline-primary' : 'btn-outline-secondary'}`}
                 style={{ fontSize: '11px' }}
               >
@@ -726,7 +690,7 @@ export default function StudentPanel({
               src={trophyProgress.currentTier.img}
               alt={`${trophyProgress.currentTier.label} Trophy`}
               fallback="🏆"
-              size={54}
+              size={56}
             />
             <div>
               <div className="small text-muted">{activeCourse.title}</div>
@@ -735,11 +699,11 @@ export default function StudentPanel({
               </h6>
               <div className="d-flex flex-wrap align-items-center gap-2 small">
                 <span className="badge bg-warning text-dark rounded-pill d-inline-flex align-items-center gap-1">
-                  <SafeImg src={IMAGES.starBadge} alt="Stars" fallback="⭐" size={14} />
+                  <SafeImg src={IMAGE_ASSETS.starFull} alt="Stars" fallback="⭐" size={14} />
                   <span>{currentScoped.stars} Stars</span>
                 </span>
                 <span className="badge bg-info-subtle text-dark rounded-pill d-inline-flex align-items-center gap-1">
-                  <SafeImg src={IMAGES.streakBadge} alt="Streak" fallback="🔥" size={14} />
+                  <SafeImg src={IMAGE_ASSETS.fastestBolt} alt="Streak" fallback="🔥" size={14} />
                   <span>{currentScoped.streakDays}d Streak</span>
                 </span>
               </div>
@@ -758,9 +722,9 @@ export default function StudentPanel({
                 style={{ width: `${trophyProgress.pct}%` }}
               />
             </div>
-            {animOn && trophyAnim && (
+            {animOn && (
               <div className="text-muted mt-1" style={{ fontSize: '10px' }}>
-                Animation asset: {trophyAnim}
+                Animation: {ANIMATION_ASSETS.trophyUnlock}
               </div>
             )}
           </div>
@@ -771,9 +735,17 @@ export default function StudentPanel({
         <>
           <div className="card border-0 shadow-sm rounded-4 p-3 bg-white">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <div>
-                <h6 className="fw-bold mb-0">Subject → Chapter Pathway</h6>
-                <span className="text-muted small">Pick 2+ chapters to combine practice</span>
+              <div className="d-flex align-items-center gap-2">
+                <SafeImg
+                  src={IMAGE_ASSETS.studyDashboard}
+                  alt="Study Pathway"
+                  fallback="📚"
+                  size={34}
+                />
+                <div>
+                  <h6 className="fw-bold mb-0">Subject → Chapter Pathway</h6>
+                  <span className="text-muted small">Pick 2+ chapters to combine practice</span>
+                </div>
               </div>
               <button
                 type="button"
@@ -893,7 +865,7 @@ export default function StudentPanel({
                     <div className="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center gap-2">
                       <div className="d-flex align-items-center gap-2">
                         <SafeImg
-                          src={IMAGES.avatarTeacherDefault}
+                          src={IMAGE_ASSETS.avatarTeacherDefault}
                           alt={teacher.name}
                           fallback="👩‍🏫"
                           size={44}
@@ -929,10 +901,10 @@ export default function StudentPanel({
           <div className="d-flex justify-content-between align-items-center mb-2">
             <div className="d-flex align-items-center gap-2">
               <SafeImg
-                src={IMAGES.studyChallengeCrest}
+                src={IMAGE_ASSETS.studyChallengeCrest}
                 alt="Study Challenge"
                 fallback="🎯"
-                size={40}
+                size={42}
               />
               <div>
                 <h6 className="fw-bold mb-0">Study Challenge (2P / 4P) • Live RTDB</h6>
@@ -1022,14 +994,19 @@ export default function StudentPanel({
             </button>
           </div>
 
-          {matchStatus === 'searching' && animOn && radarAnim && (
-            <div className="text-muted small mt-2">Matching radar active ({radarAnim})...</div>
+          {matchStatus === 'searching' && animOn && (
+            <div className="text-muted small mt-2">
+              Matching radar active ({ANIMATION_ASSETS.matchmakingRadar})...
+            </div>
           )}
 
           {activeChallenge && (
             <div className="mt-3 p-3 rounded-3 border bg-light small">
-              <div className="fw-bold mb-1">
-                Match ID: {activeChallenge.id} • Status: {String(activeChallenge.status || '').toUpperCase()}
+              <div className="d-flex align-items-center gap-2 fw-bold mb-1">
+                <SafeImg src={IMAGE_ASSETS.trophyPodium} alt="Match Podium" fallback="🏅" size={24} />
+                <span>
+                  Match ID: {activeChallenge.id} • Status: {String(activeChallenge.status || '').toUpperCase()}
+                </span>
               </div>
               <div className="d-flex flex-wrap gap-2 mt-2">
                 {Object.values(activeChallenge.players || {}).map((p) => (
@@ -1054,7 +1031,18 @@ export default function StudentPanel({
 
       {bottomTab === 'rooms' && (
         <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
-          <h6 className="fw-bold mb-3">Active Live Rooms (Quiz Cap: Max 20)</h6>
+          <div className="d-flex align-items-center gap-2 mb-3">
+            <SafeImg src={IMAGE_ASSETS.liveWaiting} alt="Live Rooms" fallback="🔴" size={34} />
+            <div>
+              <h6 className="fw-bold mb-0">Active Live Rooms (Quiz Cap: Max 20)</h6>
+              {animOn && (
+                <div className="text-muted" style={{ fontSize: '10px' }}>
+                  Pulse animation: {ANIMATION_ASSETS.livePulse}
+                </div>
+              )}
+            </div>
+          </div>
+
           {liveRooms.length === 0 ? (
             <p className="text-muted small mb-0">No active live rooms right now.</p>
           ) : (
@@ -1100,7 +1088,7 @@ export default function StudentPanel({
         <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
           <div className="d-flex align-items-center gap-3 mb-3">
             <SafeImg
-              src={photoUrl || IMAGES.avatarStudentDefault}
+              src={photoUrl || IMAGE_ASSETS.avatarStudentDefault}
               alt={displayName}
               fallback="🎓"
               size={56}
