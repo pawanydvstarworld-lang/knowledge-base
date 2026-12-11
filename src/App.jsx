@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-do
 import { AuthProvider, useAuth } from './AuthContext';
 import AdminPanel from './AdminPanel';
 import DreamProject from './dream-project/DreamProject';
+import StudentPanel from './dream-project/modules/StudentPanel';
 
 const SITE_URL = 'https://knowledge-base-eta-pink.vercel.app';
 const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
@@ -118,7 +119,7 @@ class HubErrorBoundary extends React.Component {
   static getDerivedStateFromError(error) {
     return {
       hasError: true,
-      errorMsg: error?.message || 'Unable to render Knowledge Base Hub.'
+      errorMsg: error?.message || 'Unable to render this section.'
     };
   }
 
@@ -127,7 +128,7 @@ class HubErrorBoundary extends React.Component {
       return (
         <div className="container py-4" style={{ maxWidth: '640px' }}>
           <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
-            <h5 className="fw-bold text-danger mb-2">⚠️ Knowledge Base Hub Error</h5>
+            <h5 className="fw-bold text-danger mb-2">⚠️ Panel Load Issue</h5>
             <p className="small text-secondary mb-3">{this.state.errorMsg}</p>
             <div className="d-flex gap-2">
               <button
@@ -137,8 +138,8 @@ class HubErrorBoundary extends React.Component {
               >
                 Retry
               </button>
-              <Link to="/" className="btn btn-outline-secondary btn-sm rounded-pill px-3">
-                ← Home
+              <Link className="btn btn-outline-secondary btn-sm rounded-pill px-3" to="/">
+                ← Back to Home
               </Link>
             </div>
           </div>
@@ -392,7 +393,7 @@ function AuthCard({ onSuccess, onClose }) {
     setBusy(true);
     try {
       const res = await continueWithGoogle();
-      if (res.status === 'logged_in' && onSuccess) onSuccess();
+      if (res.status === 'logged_in' && onSuccess) onSuccess(res.user);
     } catch (err) {
       setErrorMsg(err.message || 'Google authentication failed.');
     } finally {
@@ -405,8 +406,8 @@ function AuthCard({ onSuccess, onClose }) {
     setErrorMsg('');
     setBusy(true);
     try {
-      await loginWithMobilePassword(mobile, password);
-      if (onSuccess) onSuccess();
+      const loggedUser = await loginWithMobilePassword(mobile, password);
+      if (onSuccess) onSuccess(loggedUser);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -419,7 +420,7 @@ function AuthCard({ onSuccess, onClose }) {
     setErrorMsg('');
     setBusy(true);
     try {
-      await completeRegistration({
+      const createdUser = await completeRegistration({
         fullName,
         role,
         className,
@@ -427,7 +428,7 @@ function AuthCard({ onSuccess, onClose }) {
         mobile: regMobile,
         password: regPassword
       });
-      if (onSuccess) onSuccess();
+      if (onSuccess) onSuccess(createdUser);
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -985,6 +986,45 @@ function ProfileModal({ onClose }) {
   );
 }
 
+function StudentDefaultView() {
+  const navigate = useNavigate();
+  const { currentUser } = useAuth();
+
+  return (
+    <main className="container py-3" style={{ maxWidth: '1080px' }}>
+      <SeoHead
+        title="Student Panel — Knowledge Base"
+        description="Student learning panel with scoped courses, milestones, sequential trophies, 2P/4P study challenges, and live rooms."
+        path="/student-panel"
+      />
+      <div className="d-flex justify-content-between align-items-center mb-3">
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="btn btn-light border btn-sm rounded-pill px-3 fw-bold"
+        >
+          ← Back to Home
+        </button>
+        <div className="d-flex gap-2">
+          <Link to="/hub" className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+            📚 Knowledge Base Hub
+          </Link>
+        </div>
+      </div>
+
+      <HubErrorBoundary>
+        <StudentPanel
+          currentUser={currentUser}
+          onLaunchLiveRoom={(roomId) =>
+            navigate(roomId ? `/hub?room=${encodeURIComponent(roomId)}` : '/hub')
+          }
+          onOpenLibrary={() => navigate('/hub')}
+        />
+      </HubErrorBoundary>
+    </main>
+  );
+}
+
 function WorksheetPage({ ws }) {
   const { loading, currentUser, logoutUser } = useAuth();
   const [showLoginBox, setShowLoginBox] = useState(false);
@@ -1218,9 +1258,19 @@ function HomePage() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [autoRedirectedStudent, setAutoRedirectedStudent] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('All');
+
+  // Student login hone par default Student Panel par le jayein;
+  // aur wahan se Back/Home aane par is session/visit mein dobara force-redirect na karein.
+  useEffect(() => {
+    if (currentUser?.role === 'student' && !autoRedirectedStudent) {
+      setAutoRedirectedStudent(true);
+      navigate('/student-panel', { replace: false });
+    }
+  }, [currentUser, autoRedirectedStudent, navigate]);
 
   const visibleWorksheets = WORKSHEETS.filter((ws) => !ws.hidden);
 
@@ -1276,6 +1326,14 @@ function HomePage() {
     navigate(path);
   };
 
+  const handleAuthSuccess = (loggedUser) => {
+    setShowAuthModal(false);
+    if (loggedUser?.role === 'student') {
+      setAutoRedirectedStudent(true);
+      navigate('/student-panel');
+    }
+  };
+
   return (
     <main className="container py-2 py-md-3" style={{ maxWidth: '880px' }}>
       <SeoHead
@@ -1316,6 +1374,16 @@ function HomePage() {
             >
               📚 Hub
             </Link>
+
+            {currentUser?.role === 'student' && (
+              <Link
+                to="/student-panel"
+                className="btn btn-info btn-sm fw-bold rounded-pill px-3 py-1 shadow-sm text-dark"
+                style={{ fontSize: '0.78rem' }}
+              >
+                🎓 Panel
+              </Link>
+            )}
 
             {!currentUser ? (
               <button
@@ -1387,6 +1455,20 @@ function HomePage() {
             </div>
 
             <div className="d-flex flex-column gap-1 my-1">
+              <button
+                type="button"
+                onClick={() => handleNavTo('/student-panel')}
+                className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
+              >
+                <span>🎓</span>
+                <div>
+                  <div style={{ fontSize: '0.85rem', lineHeight: 1.15 }}>Student Panel</div>
+                  <div className="text-muted" style={{ fontSize: '10.5px', fontWeight: 400 }}>
+                    Courses, Milestones, 2P/4P &amp; Live
+                  </div>
+                </div>
+              </button>
+
               <button
                 type="button"
                 onClick={() => handleNavTo('/hub')}
@@ -1471,7 +1553,7 @@ function HomePage() {
       {!currentUser && showAuthModal && (
         <div className="mb-3">
           <AuthCard
-            onSuccess={() => setShowAuthModal(false)}
+            onSuccess={handleAuthSuccess}
             onClose={() => setShowAuthModal(false)}
           />
         </div>
@@ -1682,6 +1764,10 @@ function HomePage() {
           Knowledge Base Hub
         </Link>
         <span className="text-muted small">• </span>
+        <Link to="/student-panel" className="text-muted small text-decoration-none mx-2">
+          Student Panel
+        </Link>
+        <span className="text-muted small">• </span>
         <Link to="/admin" className="text-muted small text-decoration-none ms-2">
           Admin Panel
         </Link>
@@ -1697,6 +1783,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/student-panel" element={<StudentDefaultView />} />
           <Route
             path="/hub/*"
             element={
@@ -1713,7 +1800,14 @@ export default function App() {
               </HubErrorBoundary>
             }
           />
-          <Route path="/admin" element={<AdminPanel />} />
+          <Route
+            path="/admin"
+            element={
+              <HubErrorBoundary>
+                <AdminPanel />
+              </HubErrorBoundary>
+            }
+          />
           {WORKSHEETS.map((ws) => (
             <Route key={ws.id} path={ws.path} element={<WorksheetPage ws={ws} />} />
           ))}
