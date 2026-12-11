@@ -128,7 +128,7 @@ class HubErrorBoundary extends React.Component {
       return (
         <div className="container py-4" style={{ maxWidth: '640px' }}>
           <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
-            <h5 className="fw-bold text-danger mb-2">⚠️ Panel Load Issue</h5>
+            <h5 className="fw-bold text-danger mb-2">⚠️ Section Load Issue</h5>
             <p className="small text-secondary mb-3">{this.state.errorMsg}</p>
             <div className="d-flex gap-2">
               <button
@@ -354,6 +354,19 @@ function shareLink(title, path) {
     navigator.clipboard.writeText(url);
     alert('Worksheet link copied! Share it on WhatsApp or anywhere.');
   }
+}
+
+function clearStudentRedirectFlags(userId) {
+  try {
+    if (userId) {
+      sessionStorage.removeItem(`kb_student_entered_${userId}`);
+    }
+    Object.keys(sessionStorage).forEach((k) => {
+      if (k.startsWith('kb_student_entered_')) {
+        sessionStorage.removeItem(k);
+      }
+    });
+  } catch (_) {}
 }
 
 function AuthCard({ onSuccess, onClose }) {
@@ -820,6 +833,7 @@ function ProfileModal({ onClose }) {
           <button
             type="button"
             onClick={() => {
+              clearStudentRedirectFlags(currentUser.id);
               logoutUser();
               onClose();
             }}
@@ -1005,11 +1019,9 @@ function StudentDefaultView() {
         >
           ← Back to Home
         </button>
-        <div className="d-flex gap-2">
-          <Link to="/hub" className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
-            📚 Knowledge Base Hub
-          </Link>
-        </div>
+        <Link to="/hub" className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+          📚 Knowledge Base Hub
+        </Link>
       </div>
 
       <HubErrorBoundary>
@@ -1060,7 +1072,10 @@ function WorksheetPage({ ws }) {
             </p>
             <button
               type="button"
-              onClick={logoutUser}
+              onClick={() => {
+                clearStudentRedirectFlags(currentUser.id);
+                logoutUser();
+              }}
               className="btn btn-outline-dark btn-sm rounded-pill"
             >
               Logout
@@ -1089,7 +1104,10 @@ function WorksheetPage({ ws }) {
               </Link>
               <button
                 type="button"
-                onClick={logoutUser}
+                onClick={() => {
+                  clearStudentRedirectFlags(currentUser.id);
+                  logoutUser();
+                }}
                 className="btn btn-outline-danger btn-sm rounded-3"
               >
                 Logout
@@ -1258,19 +1276,20 @@ function HomePage() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [autoRedirectedStudent, setAutoRedirectedStudent] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('All');
 
-  // Student login hone par default Student Panel par le jayein;
-  // aur wahan se Back/Home aane par is session/visit mein dobara force-redirect na karein.
   useEffect(() => {
-    if (currentUser?.role === 'student' && !autoRedirectedStudent) {
-      setAutoRedirectedStudent(true);
-      navigate('/student-panel', { replace: false });
+    if (!currentUser?.id) return;
+    if (currentUser.role === 'student') {
+      const visitKey = `kb_student_entered_${currentUser.id}`;
+      if (!sessionStorage.getItem(visitKey)) {
+        sessionStorage.setItem(visitKey, '1');
+        navigate('/student-panel');
+      }
     }
-  }, [currentUser, autoRedirectedStudent, navigate]);
+  }, [currentUser, navigate]);
 
   const visibleWorksheets = WORKSHEETS.filter((ws) => !ws.hidden);
 
@@ -1328,8 +1347,12 @@ function HomePage() {
 
   const handleAuthSuccess = (loggedUser) => {
     setShowAuthModal(false);
-    if (loggedUser?.role === 'student') {
-      setAutoRedirectedStudent(true);
+    const activeRole = loggedUser?.role || currentUser?.role;
+    const activeId = loggedUser?.id || currentUser?.id;
+    if (activeRole === 'student') {
+      if (activeId) {
+        sessionStorage.setItem(`kb_student_entered_${activeId}`, '1');
+      }
       navigate('/student-panel');
     }
   };
@@ -1537,6 +1560,7 @@ function HomePage() {
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
+                    clearStudentRedirectFlags(currentUser.id);
                     logoutUser();
                   }}
                   className="btn btn-outline-danger btn-sm rounded-pill w-100 mt-1 fw-semibold"
