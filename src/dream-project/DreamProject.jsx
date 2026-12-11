@@ -1,10 +1,11 @@
-// DreamProject.jsx — Knowledge Base Hub (Open for All + Merged Worksheets + Live Room)
+// DreamProject.jsx — Knowledge Base Hub (Open for All + Merged Worksheets + Student Panel + Live Room)
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ref, onValue } from 'firebase/database';
 import { auth, db } from '../firebase';
 import { subscribeDreamAuth, syncDreamUser, loginWithDreamGoogle } from './services/dreamBackend';
 import LiveRoom from './modules/LiveRoom';
+import StudentPanel from './modules/StudentPanel';
 
 const phaseFiles = import.meta.glob('./phases/*.md', {
   query: '?raw',
@@ -136,7 +137,8 @@ export default function DreamProject({ openForAll = true }) {
   const invitedRoomId = searchParams.get('room') || '';
 
   const [dreamUser, setDreamUser] = useState(null);
-  const [activeTab, setActiveTab] = useState(invitedRoomId ? 'live' : 'worksheets');
+  const [activeTab, setActiveTab] = useState(invitedRoomId ? 'live' : 'student');
+  const [launchedRoomId, setLaunchedRoomId] = useState('');
   const [activeWorksheetSlug, setActiveWorksheetSlug] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [liveRoomCount, setLiveRoomCount] = useState(0);
@@ -261,7 +263,18 @@ export default function DreamProject({ openForAll = true }) {
     }
   };
 
+  const handleLaunchLiveRoom = (roomId = '') => {
+    if (roomId) setLaunchedRoomId(roomId);
+    setActiveTab('live');
+  };
+
+  const handleOpenLibrary = () => {
+    setActiveWorksheetSlug('');
+    setActiveTab('worksheets');
+  };
+
   const selectedWorksheet = mergedWorksheets.find((w) => w.slug === activeWorksheetSlug) || null;
+  const activeRoomId = launchedRoomId || invitedRoomId;
 
   return (
     <div className="container py-3" style={{ maxWidth: '1080px' }}>
@@ -285,7 +298,7 @@ export default function DreamProject({ openForAll = true }) {
             </div>
             <h3 className="fw-bold mb-1">Knowledge Base</h3>
             <p className="small mb-0 opacity-75">
-              Merged Worksheets ({mergedWorksheets.length}) • Active Live Rooms ({liveRoomCount})
+              Student Panel • Merged Worksheets ({mergedWorksheets.length}) • Active Live Rooms ({liveRoomCount})
             </p>
           </div>
 
@@ -307,6 +320,15 @@ export default function DreamProject({ openForAll = true }) {
         </div>
 
         <div className="d-flex flex-wrap gap-2 mt-3 pt-2 border-top border-white border-opacity-25">
+          <button
+            type="button"
+            onClick={() => setActiveTab('student')}
+            className={`btn btn-sm rounded-pill px-3 fw-bold ${
+              activeTab === 'student' ? 'btn-warning text-dark' : 'btn-outline-light'
+            }`}
+          >
+            🎓 Student Panel
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -344,6 +366,10 @@ export default function DreamProject({ openForAll = true }) {
 
       {authErr && (
         <div className="alert alert-warning py-2 px-3 small rounded-3">⚠️ {authErr}</div>
+      )}
+
+      {activeTab === 'student' && (
+        <StudentPanel currentUser="{effectiveUser}" onLaunchLiveRoom="{handleLaunchLiveRoom}" onOpenLibrary="{handleOpenLibrary}"/>
       )}
 
       {activeTab === 'worksheets' && (
@@ -439,9 +465,9 @@ export default function DreamProject({ openForAll = true }) {
 
       {activeTab === 'live' &&
         React.createElement(LiveRoom, {
-          key: `live-${invitedRoomId || 'lobby'}`,
+          key: `live-${activeRoomId || 'lobby'}`,
           currentUser: effectiveUser,
-          initialRoomId: invitedRoomId
+          initialRoomId: activeRoomId
         })}
 
       {activeTab === 'phases' && phases.length > 0 && (
