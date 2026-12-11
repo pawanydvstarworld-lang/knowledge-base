@@ -6,6 +6,52 @@ import * as DreamProjectMod from './dream-project/DreamProject';
 
 const DreamProject = DreamProjectMod.default || DreamProjectMod.DreamProject;
 
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null, info: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, info) {
+    this.setState({ error, info });
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="container py-4" style={{ maxWidth: '720px' }}>
+          <div className="card border-danger shadow-sm rounded-4 p-4 bg-white">
+            <h5 className="fw-bold text-danger mb-2">⚠️ App Runtime Error Caught</h5>
+            <p className="small text-muted mb-2">
+              {String(this.state.error?.message || this.state.error || 'Unknown error')}
+            </p>
+            {this.state.info?.componentStack && (
+              <pre
+                className="bg-light p-3 rounded-3 small text-dark overflow-auto"
+                style={{ maxHeight: '240px', fontSize: '11px' }}
+              >
+                {this.state.info.componentStack}
+              </pre>
+            )}
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="btn btn-dark btn-sm rounded-pill px-4 mt-2 fw-bold"
+            >
+              Reload App
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const SITE_URL = 'https://knowledge-base-eta-pink.vercel.app';
 const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
 const worksheetModules = import.meta.glob('./worksheets/*.jsx', { eager: true });
@@ -1899,18 +1945,20 @@ function HomePage() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <style>{BRAND_STYLES}</style>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/admin" element={<AdminPanel />} />
-          <Route path="/dream-project/*" element={<DreamProject />} />
-          {WORKSHEETS.map((ws) => (
-            <Route key={ws.id} path={ws.path} element={<WorksheetPage ws={ws} />} />
-          ))}
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <style>{BRAND_STYLES}</style>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/admin" element={<AdminPanel />} />
+            <Route path="/dream-project/*" element={<DreamProject />} />
+            {WORKSHEETS.map((ws) => (
+              <Route key={ws.id} path={ws.path} element={<WorksheetPage ws={ws} />} />
+            ))}
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
