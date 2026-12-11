@@ -289,6 +289,55 @@ const BRAND_STYLES = `
     border: 1.5px solid #fbcfe8;
     border-radius: 18px;
   }
+  .kb-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    background: rgba(15, 23, 42, 0.35);
+    backdrop-filter: blur(1px);
+  }
+  .kb-left-drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 82vw;
+    max-width: 320px;
+    background: #ffffff;
+    z-index: 1050;
+    box-shadow: 8px 0 28px rgba(15, 23, 42, 0.18);
+    overflow-y: auto;
+    animation: kbSlideDownLeft 0.2s ease-out;
+  }
+  @keyframes kbSlideDownLeft {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .kb-drawer-item {
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: #1e293b;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: background 0.15s ease;
+  }
+  .kb-drawer-item:hover {
+    background: #f8fafc;
+  }
   .kb-bottom-nav {
     position: fixed;
     bottom: 0;
@@ -1221,6 +1270,166 @@ function WorksheetPage({ ws }) {
   );
 }
 
+function LeftDrawerMenu({
+  open,
+  onClose,
+  installPrompt,
+  onInstallClick,
+  onOpenProfile,
+  onOpenLogin,
+  onFocusSearch
+}) {
+  const navigate = useNavigate();
+  const { currentUser, logoutUser } = useAuth();
+
+  if (!open) return null;
+
+  const go = (path) => {
+    onClose();
+    navigate(path);
+  };
+
+  return (
+    <>
+      <div className="kb-drawer-backdrop" onClick={onClose} />
+      <aside className="kb-left-drawer p-3" aria-label="Website Navigation Drawer">
+        <div className="d-flex justify-content-between align-items-start pb-3 mb-3 border-bottom">
+          <div className="d-flex align-items-center gap-2">
+            <img
+              src={currentUser?.photoURL || DEFAULT_AVATAR}
+              alt={currentUser?.fullName || 'Guest Learner'}
+              width="48"
+              height="48"
+              className="rounded-circle object-fit-cover border border-2 border-purple-200 shadow-sm"
+            />
+            <div>
+              <div className="fw-bold text-dark" style={{ fontSize: '0.98rem', lineHeight: 1.2 }}>
+                Hi, {currentUser?.fullName ? currentUser.fullName.split(' ')[0] : 'Learner'}
+              </div>
+              {currentUser ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenProfile();
+                  }}
+                  className="btn btn-link p-0 small fw-semibold text-decoration-none"
+                  style={{ color: '#6b21a8', fontSize: '0.78rem' }}
+                >
+                  View profile ›
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenLogin();
+                  }}
+                  className="btn btn-link p-0 small fw-semibold text-decoration-none"
+                  style={{ color: '#be185d', fontSize: '0.78rem' }}
+                >
+                  Sign in to sync ›
+                </button>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Menu"
+            className="btn btn-light btn-sm rounded-circle border"
+            style={{ width: '30px', height: '30px', padding: 0 }}
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="d-flex flex-column gap-1">
+          <button type="button" onClick={() => go('/')} className="kb-drawer-item">
+            <span>🏠 Home</span>
+            <span className="text-muted small">›</span>
+          </button>
+
+          <button type="button" onClick={() => go('/dream-project')} className="kb-drawer-item">
+            <span>🚀 Knowledge Base Hub</span>
+            <span className="text-muted small">›</span>
+          </button>
+
+          <button type="button" onClick={() => go('/dream-project')} className="kb-drawer-item">
+            <span>🔴 Live Rooms</span>
+            <span className="badge rounded-pill bg-danger-subtle text-danger">Live</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onFocusSearch();
+            }}
+            className="kb-drawer-item"
+          >
+            <span>📝 All Worksheets</span>
+            <span className="text-muted small">›</span>
+          </button>
+
+          {currentUser ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenProfile();
+              }}
+              className="kb-drawer-item"
+            >
+              <span>👤 My Profile &amp; Teachers</span>
+              <span className="text-muted small">›</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenLogin();
+              }}
+              className="kb-drawer-item"
+            >
+              <span>🔐 Student / Teacher Login</span>
+              <span className="text-muted small">›</span>
+            </button>
+          )}
+
+          {installPrompt && (
+            <button type="button" onClick={onInstallClick} className="kb-drawer-item">
+              <span>📲 Install Android App</span>
+              <span className="badge rounded-pill bg-success-subtle text-success">App</span>
+            </button>
+          )}
+
+          <button type="button" onClick={() => go('/admin')} className="kb-drawer-item">
+            <span>⚙️ Admin Control Panel</span>
+            <span className="text-muted small">›</span>
+          </button>
+        </div>
+
+        {currentUser && (
+          <div className="mt-3 pt-3 border-top">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                logoutUser();
+              }}
+              className="btn btn-outline-danger btn-sm w-100 rounded-pill fw-bold"
+            >
+              Logout Account
+            </button>
+          </div>
+        )}
+      </aside>
+    </>
+  );
+}
+
 function BottomNavBar({ onOpenProfile, onOpenLogin }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -1242,7 +1451,7 @@ function BottomNavBar({ onOpenProfile, onOpenLogin }) {
 
         <Link to="/dream-project" className={`kb-bottom-btn ${isDream ? 'active' : ''}`}>
           <span style={{ fontSize: '16px' }}>🚀</span>
-          <span>Workspace</span>
+          <span>Hub</span>
         </Link>
 
         <button
@@ -1269,11 +1478,11 @@ function BottomNavBar({ onOpenProfile, onOpenLogin }) {
 
 function HomePage() {
   const navigate = useNavigate();
-  const { currentUser, approvedTeachers, toggleFollowTeacher, logoutUser } = useAuth();
+  const { currentUser, approvedTeachers, toggleFollowTeacher } = useAuth();
   const [installPrompt, setInstallPrompt] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('All');
@@ -1329,16 +1538,11 @@ function HomePage() {
   }, []);
 
   const handleInstallClick = async () => {
-    setMenuOpen(false);
+    setDrawerOpen(false);
     if (!installPrompt) return;
     installPrompt.prompt();
     const { outcome } = await installPrompt.userChoice;
     if (outcome === 'accepted') setInstallPrompt(null);
-  };
-
-  const handleNavTo = (path) => {
-    setMenuOpen(false);
-    navigate(path);
   };
 
   const cycleClassFilter = () => {
@@ -1348,18 +1552,37 @@ function HomePage() {
     setSelectedGrade(nextGrade);
   };
 
+  const scrollToWorksheets = () => {
+    setSelectedGrade('All');
+    setSearchQuery('');
+    const el = document.getElementById('ws-heading');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    else navigate('/');
+  };
+
   return (
     <>
+      <LeftDrawerMenu
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        installPrompt={installPrompt}
+        onInstallClick={handleInstallClick}
+        onOpenProfile={() => setShowProfile(true)}
+        onOpenLogin={() => setShowAuthModal(true)}
+        onFocusSearch={scrollToWorksheets}
+      />
+
       <div className="kb-top-shell pt-2 pb-3 mb-3">
         <div className="container" style={{ maxWidth: '920px' }}>
-          <header className="position-relative d-flex align-items-center gap-2">
+          <header className="d-flex align-items-center gap-2">
+            {/* Left 3-Bars Drawer Trigger */}
             <button
               type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              aria-expanded={menuOpen}
-              aria-label="Open Menu"
-              className="btn btn-light border rounded-3 px-2 py-2 fw-bold flex-shrink-0"
-              style={{ lineHeight: 1 }}
+              onClick={() => setDrawerOpen(true)}
+              aria-expanded={drawerOpen}
+              aria-label="Open Navigation Menu"
+              className="btn btn-light border rounded-3 px-2 py-2 fw-bold flex-shrink-0 shadow-sm"
+              style={{ lineHeight: 1, fontSize: '1rem' }}
             >
               ☰
             </button>
@@ -1388,10 +1611,7 @@ function HomePage() {
             {!currentUser ? (
               <button
                 type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setShowAuthModal(!showAuthModal);
-                }}
+                onClick={() => setShowAuthModal(!showAuthModal)}
                 className="btn kb-btn-primary btn-sm rounded-pill px-3 py-2 flex-shrink-0"
                 style={{ fontSize: '0.78rem' }}
               >
@@ -1400,10 +1620,7 @@ function HomePage() {
             ) : (
               <button
                 type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setShowProfile(!showProfile);
-                }}
+                onClick={() => setShowProfile(!showProfile)}
                 className="btn btn-light border btn-sm fw-bold d-flex align-items-center gap-1 rounded-pill px-2 py-1 shadow-sm flex-shrink-0"
                 style={{ fontSize: '0.78rem', background: '#ffffff' }}
               >
@@ -1416,123 +1633,6 @@ function HomePage() {
                 />
                 <span className="d-none d-sm-inline">{currentUser.fullName.split(' ')[0]}</span>
               </button>
-            )}
-
-            {menuOpen && (
-              <div
-                onClick={() => setMenuOpen(false)}
-                style={{
-                  position: 'fixed',
-                  inset: 0,
-                  zIndex: 1040,
-                  background: 'rgba(15, 23, 42, 0.2)'
-                }}
-              />
-            )}
-
-            {menuOpen && (
-              <div
-                className="card border-0 shadow-lg rounded-4 p-2 bg-white position-absolute start-0 top-100 mt-2"
-                style={{ width: '100%', maxWidth: '280px', zIndex: 1050 }}
-              >
-                <div className="px-2 py-1 d-flex align-items-center gap-2 border-bottom pb-2 mb-1">
-                  <img
-                    src="/assets/icon-192.png"
-                    alt="Knowledge Base"
-                    width="28"
-                    height="28"
-                    className="rounded-2"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
-                  <div>
-                    <div className="fw-bold small text-dark">Knowledge Base</div>
-                    <div className="text-muted" style={{ fontSize: '10.5px' }}>
-                      {visibleWorksheets.length} Worksheets Available
-                    </div>
-                  </div>
-                </div>
-
-                <div className="d-flex flex-column gap-1">
-                  <button
-                    type="button"
-                    onClick={() => handleNavTo('/dream-project')}
-                    className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
-                  >
-                    <span>🚀</span>
-                    <div>
-                      <div style={{ fontSize: '0.85rem', lineHeight: 1.15 }}>Workspace</div>
-                      <div className="text-muted" style={{ fontSize: '10.5px', fontWeight: 400 }}>
-                        Merged Worksheets &amp; Live Room
-                      </div>
-                    </div>
-                  </button>
-
-                  {installPrompt && (
-                    <button
-                      type="button"
-                      onClick={handleInstallClick}
-                      className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
-                    >
-                      <span>📲</span>
-                      <span>Install Android App</span>
-                    </button>
-                  )}
-
-                  {currentUser ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setShowProfile(true);
-                      }}
-                      className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
-                    >
-                      <span>👤</span>
-                      <span>My Profile &amp; Teachers</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setShowAuthModal(true);
-                      }}
-                      className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
-                    >
-                      <span>🔐</span>
-                      <span>Student / Teacher Login</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleNavTo('/admin')}
-                    className="btn btn-light btn-sm text-start rounded-3 px-2 py-2 d-flex align-items-center gap-2 fw-semibold"
-                  >
-                    <span>⚙️</span>
-                    <span>Admin Control Panel</span>
-                  </button>
-                </div>
-
-                {currentUser && (
-                  <>
-                    <hr className="my-1" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        logoutUser();
-                      }}
-                      className="btn btn-outline-danger btn-sm rounded-pill w-100 mt-1 fw-semibold"
-                      style={{ fontSize: '0.78rem' }}
-                    >
-                      Logout
-                    </button>
-                  </>
-                )}
-              </div>
             )}
           </header>
         </div>
@@ -1618,7 +1718,7 @@ function HomePage() {
               </p>
             </div>
             <Link to="/dream-project" className="btn btn-warning btn-sm fw-bold rounded-pill px-3 py-2">
-              Open Workspace →
+              Open Hub →
             </Link>
           </div>
         </section>
