@@ -1,9 +1,10 @@
-// DreamProject.jsx — Knowledge Base Hub (Student Panel + Merged Worksheets + Live Room)
+// DreamProject.jsx — Slim Knowledge Base Hub (Student Panel + Merged Worksheets + Live Room + Guides)
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ref, onValue } from 'firebase/database';
 import { auth, db } from '../firebase';
 import { subscribeDreamAuth, syncDreamUser, loginWithDreamGoogle } from './services/dreamBackend';
+import { parseMarkdownFile, renderSimpleMarkdown } from './utils/markdownHelper';
 import StudentPanel from './modules/StudentPanel';
 import LiveRoom from './modules/LiveRoom';
 
@@ -25,114 +26,7 @@ function formatWorksheetSlug(slug = '') {
     .trim();
 }
 
-function parseMarkdownFile(filePath, rawContent) {
-  const fileName = filePath.replace('./phases/', '').replace('.md', '');
-  let meta = {
-    phase: fileName,
-    title: fileName.replace(/[-_]/g, ' ').toUpperCase(),
-    status: 'Planned',
-    summary: ''
-  };
-  let body = rawContent || '';
-
-  const fmMatch = body.match(/^---\s*\n([\s\S]*?)\n---\s*\n([\s\S]*)$/);
-  if (fmMatch) {
-    fmMatch[1].split('\n').forEach((line) => {
-      const idx = line.indexOf(':');
-      if (idx > -1) {
-        const key = line.slice(0, idx).trim().toLowerCase();
-        const val = line.slice(idx + 1).trim().replace(/^["']|["']$/g, '');
-        if (key && val) meta[key] = val;
-      }
-    });
-    body = fmMatch[2];
-  }
-
-  return { id: fileName, meta, body };
-}
-
-function renderSimpleMarkdown(mdText) {
-  const lines = String(mdText || '').split('\n');
-  const elements = [];
-  let inCodeBlock = false;
-  let codeLines = [];
-
-  lines.forEach((line, idx) => {
-    if (line.trim().startsWith('```')) {
-      if (!inCodeBlock) {
-        inCodeBlock = true;
-        codeLines = [];
-      } else {
-        inCodeBlock = false;
-        elements.push(
-          <pre
-            key={`code-${idx}`}
-            className="bg-dark text-light p-3 rounded-3 small overflow-auto my-2"
-          >
-            <code>{codeLines.join('\n')}</code>
-          </pre>
-        );
-      }
-      return;
-    }
-
-    if (inCodeBlock) {
-      codeLines.push(line);
-      return;
-    }
-
-    const trimmed = line.trim();
-    if (!trimmed) {
-      elements.push(<div key={`sp-${idx}`} className="my-2" />);
-    } else if (trimmed.startsWith('### ')) {
-      elements.push(
-        <h6 key={`h3-${idx}`} className="fw-bold mt-3 mb-1 text-dark">
-          {trimmed.replace('### ', '')}
-        </h6>
-      );
-    } else if (trimmed.startsWith('## ')) {
-      elements.push(
-        <h5 key={`h2-${idx}`} className="fw-bold mt-4 mb-2" style={{ color: '#1e3a8a' }}>
-          {trimmed.replace('## ', '')}
-        </h5>
-      );
-    } else if (trimmed.startsWith('# ')) {
-      elements.push(
-        <h4 key={`h1-${idx}`} className="fw-bold mt-3 mb-2" style={{ color: '#0f172a' }}>
-          {trimmed.replace('# ', '')}
-        </h4>
-      );
-    } else if (trimmed.startsWith('- [x] ') || trimmed.startsWith('- [X] ')) {
-      elements.push(
-        <div key={`chk-${idx}`} className="small text-success fw-semibold ms-2 my-1">
-          ✅ {trimmed.slice(6)}
-        </div>
-      );
-    } else if (trimmed.startsWith('- [ ] ')) {
-      elements.push(
-        <div key={`unchk-${idx}`} className="small text-secondary ms-2 my-1">
-          ⬜ {trimmed.slice(6)}
-        </div>
-      );
-    } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-      elements.push(
-        <div key={`li-${idx}`} className="small text-secondary ms-3 my-1">
-          • {trimmed.slice(2)}
-        </div>
-      );
-    } else {
-      elements.push(
-        <p key={`p-${idx}`} className="small text-secondary mb-1">
-          {trimmed}
-        </p>
-      );
-    }
-  });
-
-  return elements;
-}
-
-export default function DreamProject({ openForAll = true, defaultTab = 'student' }) {
+export default function DreamProject({ defaultTab = 'student' }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const invitedRoomId = searchParams.get('room') || '';
@@ -174,8 +68,7 @@ export default function DreamProject({ openForAll = true, defaultTab = 'student'
             grade: meta.grade || 'All Classes',
             type: meta.type || 'Interactive Practice',
             description:
-              meta.description ||
-              `${title} — Available inside Knowledge Base learning hub.`,
+              meta.description || `${title} — Available inside Knowledge Base learning hub.`,
             routePath: `/${slug.toLowerCase()}`,
             Component: mod?.default || null
           };
@@ -220,9 +113,8 @@ export default function DreamProject({ openForAll = true, defaultTab = 'student'
 
   useEffect(() => {
     try {
-      const roomsRef = ref(db, 'dreamProject/liveRooms');
       const unsub = onValue(
-        roomsRef,
+        ref(db, 'dreamProject/liveRooms'),
         (snap) => {
           const raw = snap.val() || {};
           const count = Object.values(raw).filter(
@@ -264,18 +156,15 @@ export default function DreamProject({ openForAll = true, defaultTab = 'student'
     }
   };
 
-  const handleLaunchLiveRoom = (roomId = '') => {
-    if (roomId) setLaunchedRoomId(roomId);
-    setActiveTab('live');
-  };
-
-  const handleOpenLibrary = () => {
-    setActiveWorksheetSlug('');
-    setActiveTab('worksheets');
-  };
-
   const selectedWorksheet = mergedWorksheets.find((w) => w.slug === activeWorksheetSlug) || null;
   const activeRoomId = launchedRoomId || invitedRoomId;
+
+  const tabs = [
+    { id: 'student', label: '🎓 Student Panel' },
+    { id: 'worksheets', label: `📝 Worksheets (${mergedWorksheets.length})` },
+    { id: 'live', label: `🔴 Live Room (${liveRoomCount})` },
+    ...(phases.length > 0 ? [{ id: 'phases', label: `📚 Guides (${phases.length})` }] : [])
+  ];
 
   return (
     <div className="container py-3" style={{ maxWidth: '1080px' }}>
@@ -289,17 +178,15 @@ export default function DreamProject({ openForAll = true, defaultTab = 'student'
           <div>
             <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
               <span className="badge bg-warning text-dark rounded-pill px-3">
-                {openForAll ? 'Open Knowledge Base Hub' : 'Knowledge Base Hub'}
+                Knowledge Base Hub
               </span>
               <span className="badge bg-light text-dark rounded-pill px-3">
-                {effectiveUser
-                  ? `🟢 ${effectiveUser.name || 'Member'}`
-                  : '🌐 Guest Access Open'}
+                {effectiveUser ? `🟢 ${effectiveUser.name || 'Member'}` : '🌐 Guest Access Open'}
               </span>
             </div>
             <h3 className="fw-bold mb-1">Knowledge Base</h3>
             <p className="small mb-0 opacity-75">
-              Student Panel • Merged Worksheets ({mergedWorksheets.length}) • Active Live Rooms ({liveRoomCount})
+              Student Panel • Merged Worksheets ({mergedWorksheets.length}) • Live Rooms ({liveRoomCount})
             </p>
           </div>
 
@@ -325,47 +212,21 @@ export default function DreamProject({ openForAll = true, defaultTab = 'student'
         </div>
 
         <div className="d-flex flex-wrap gap-2 mt-3 pt-2 border-top border-white border-opacity-25">
-          <button
-            type="button"
-            onClick={() => setActiveTab('student')}
-            className={`btn btn-sm rounded-pill px-3 fw-bold ${
-              activeTab === 'student' ? 'btn-warning text-dark' : 'btn-outline-light'
-            }`}
-          >
-            🎓 Student Panel
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('worksheets');
-              setActiveWorksheetSlug('');
-            }}
-            className={`btn btn-sm rounded-pill px-3 fw-bold ${
-              activeTab === 'worksheets' ? 'btn-warning text-dark' : 'btn-outline-light'
-            }`}
-          >
-            📝 Worksheets ({mergedWorksheets.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('live')}
-            className={`btn btn-sm rounded-pill px-3 fw-bold ${
-              activeTab === 'live' ? 'btn-warning text-dark' : 'btn-outline-light'
-            }`}
-          >
-            🔴 Live Room ({liveRoomCount})
-          </button>
-          {phases.length > 0 && (
+          {tabs.map((tab) => (
             <button
+              key={tab.id}
               type="button"
-              onClick={() => setActiveTab('phases')}
+              onClick={() => {
+                setActiveTab(tab.id);
+                if (tab.id === 'worksheets') setActiveWorksheetSlug('');
+              }}
               className={`btn btn-sm rounded-pill px-3 fw-bold ${
-                activeTab === 'phases' ? 'btn-warning text-dark' : 'btn-outline-light'
+                activeTab === tab.id ? 'btn-warning text-dark' : 'btn-outline-light'
               }`}
             >
-              📚 Guides ({phases.length})
+              {tab.label}
             </button>
-          )}
+          ))}
         </div>
       </div>
 
@@ -374,7 +235,15 @@ export default function DreamProject({ openForAll = true, defaultTab = 'student'
       )}
 
       {activeTab === 'student' && (
-        <StudentPanel currentUser="{effectiveUser}" onLaunchLiveRoom="{handleLaunchLiveRoom}" onOpenLibrary="{handleOpenLibrary}"/>
+        <StudentPanel currentUser="{effectiveUser}" onLaunchLiveRoom="{(roomId"> {
+            if (roomId) setLaunchedRoomId(roomId);
+            setActiveTab('live');
+          }}
+          onOpenLibrary={() => {
+            setActiveWorksheetSlug('');
+            setActiveTab('worksheets');
+          }}
+        />
       )}
 
       {activeTab === 'worksheets' && (
@@ -407,16 +276,12 @@ export default function DreamProject({ openForAll = true, defaultTab = 'student'
             </div>
           ) : (
             <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
-              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <div>
-                  <h5 className="fw-bold mb-1">
-                    📝 Knowledge Base Worksheets ({filteredWorksheets.length})
-                  </h5>
-                  <p className="small text-muted mb-0">
-                    All existing worksheets are merged here and open for everyone.
-                  </p>
-                </div>
-              </div>
+              <h5 className="fw-bold mb-1">
+                📝 Knowledge Base Worksheets ({filteredWorksheets.length})
+              </h5>
+              <p className="small text-muted mb-3">
+                All existing worksheets are merged here and open for everyone.
+              </p>
 
               <div className="mb-3">
                 <input
@@ -468,12 +333,9 @@ export default function DreamProject({ openForAll = true, defaultTab = 'student'
         </div>
       )}
 
-      {activeTab === 'live' &&
-        React.createElement(LiveRoom, {
-          key: `live-${activeRoomId || 'lobby'}`,
-          currentUser: effectiveUser,
-          initialRoomId: activeRoomId
-        })}
+      {activeTab === 'live' && (
+        <LiveRoom 'lobby'}`} currentUser="{effectiveUser}" initialRoomId="{activeRoomId}" key="{`live-${activeRoomId" ||/>
+      )}
 
       {activeTab === 'phases' && phases.length > 0 && (
         <div className="row g-3">
