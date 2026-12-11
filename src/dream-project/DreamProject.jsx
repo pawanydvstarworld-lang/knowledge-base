@@ -1,4 +1,4 @@
-// DreamProject.jsx — Knowledge Base Hub (Student Panel + Merged Worksheets + Modules + Live Room)
+// DreamProject.jsx — Knowledge Base Hub (Student Panel + Merged Worksheets + Live Room)
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ref, onValue } from 'firebase/database';
@@ -6,11 +6,6 @@ import { auth, db } from '../firebase';
 import { subscribeDreamAuth, syncDreamUser, loginWithDreamGoogle } from './services/dreamBackend';
 import StudentPanel from './modules/StudentPanel';
 import LiveRoom from './modules/LiveRoom';
-import OpenLibrary from './modules/OpenLibrary';
-import SafeCreator from './modules/SafeCreator';
-import StudySpace from './modules/StudySpace';
-import CourseManager from './modules/CourseManager';
-import AdminPanel from './modules/AdminPanel';
 
 const phaseFiles = import.meta.glob('./phases/*.md', {
   query: '?raw',
@@ -137,13 +132,13 @@ function renderSimpleMarkdown(mdText) {
   return elements;
 }
 
-export default function DreamProject({ openForAll = true }) {
+export default function DreamProject({ openForAll = true, defaultTab = 'student' }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const invitedRoomId = searchParams.get('room') || '';
 
   const [dreamUser, setDreamUser] = useState(null);
-  const [activeTab, setActiveTab] = useState(invitedRoomId ? 'live' : 'student');
+  const [activeTab, setActiveTab] = useState(invitedRoomId ? 'live' : defaultTab);
   const [launchedRoomId, setLaunchedRoomId] = useState('');
   const [activeWorksheetSlug, setActiveWorksheetSlug] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -279,31 +274,8 @@ export default function DreamProject({ openForAll = true }) {
     setActiveTab('worksheets');
   };
 
-  const handleOpenCourseManager = () => {
-    setActiveTab('courses');
-  };
-
-  const handleOpenCreator = () => {
-    setActiveTab('creator');
-  };
-
   const selectedWorksheet = mergedWorksheets.find((w) => w.slug === activeWorksheetSlug) || null;
   const activeRoomId = launchedRoomId || invitedRoomId;
-
-  const tabs = [
-    { id: 'student', label: '🎓 Student Panel' },
-    { id: 'worksheets', label: `📝 Worksheets (${mergedWorksheets.length})` },
-    { id: 'live', label: `🔴 Live Room (${liveRoomCount})` },
-    { id: 'study', label: '🌟 Study Space' },
-    { id: 'courses', label: '🎓 Courses' },
-    { id: 'library', label: '📚 Open Library' },
-    { id: 'creator', label: '✍️ Safe Creator' },
-    { id: 'admin', label: '🛡️ Admin' }
-  ];
-
-  if (phases.length > 0) {
-    tabs.push({ id: 'phases', label: `📄 Guides (${phases.length})` });
-  }
 
   return (
     <div className="container py-3" style={{ maxWidth: '1080px' }}>
@@ -353,21 +325,47 @@ export default function DreamProject({ openForAll = true }) {
         </div>
 
         <div className="d-flex flex-wrap gap-2 mt-3 pt-2 border-top border-white border-opacity-25">
-          {tabs.map((tab) => (
+          <button
+            type="button"
+            onClick={() => setActiveTab('student')}
+            className={`btn btn-sm rounded-pill px-3 fw-bold ${
+              activeTab === 'student' ? 'btn-warning text-dark' : 'btn-outline-light'
+            }`}
+          >
+            🎓 Student Panel
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('worksheets');
+              setActiveWorksheetSlug('');
+            }}
+            className={`btn btn-sm rounded-pill px-3 fw-bold ${
+              activeTab === 'worksheets' ? 'btn-warning text-dark' : 'btn-outline-light'
+            }`}
+          >
+            📝 Worksheets ({mergedWorksheets.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('live')}
+            className={`btn btn-sm rounded-pill px-3 fw-bold ${
+              activeTab === 'live' ? 'btn-warning text-dark' : 'btn-outline-light'
+            }`}
+          >
+            🔴 Live Room ({liveRoomCount})
+          </button>
+          {phases.length > 0 && (
             <button
-              key={tab.id}
               type="button"
-              onClick={() => {
-                setActiveTab(tab.id);
-                if (tab.id === 'worksheets') setActiveWorksheetSlug('');
-              }}
+              onClick={() => setActiveTab('phases')}
               className={`btn btn-sm rounded-pill px-3 fw-bold ${
-                activeTab === tab.id ? 'btn-warning text-dark' : 'btn-outline-light'
+                activeTab === 'phases' ? 'btn-warning text-dark' : 'btn-outline-light'
               }`}
             >
-              {tab.label}
+              📚 Guides ({phases.length})
             </button>
-          ))}
+          )}
         </div>
       </div>
 
@@ -475,38 +473,6 @@ export default function DreamProject({ openForAll = true }) {
           key: `live-${activeRoomId || 'lobby'}`,
           currentUser: effectiveUser,
           initialRoomId: activeRoomId
-        })}
-
-      {activeTab === 'study' &&
-        React.createElement(StudySpace, {
-          currentUser: effectiveUser,
-          onLaunchLiveRoom: handleLaunchLiveRoom,
-          onOpenLibrary: handleOpenLibrary,
-          onOpenCourseManager: handleOpenCourseManager
-        })}
-
-      {activeTab === 'courses' &&
-        React.createElement(CourseManager, {
-          currentUser: effectiveUser
-        })}
-
-      {activeTab === 'library' &&
-        React.createElement(OpenLibrary, {
-          currentUser: effectiveUser,
-          onLaunchLiveRoom: handleLaunchLiveRoom,
-          onOpenCreator: handleOpenCreator
-        })}
-
-      {activeTab === 'creator' &&
-        React.createElement(SafeCreator, {
-          currentUser: effectiveUser,
-          onPublished: () => {},
-          onLaunchLiveRoom: handleLaunchLiveRoom
-        })}
-
-      {activeTab === 'admin' &&
-        React.createElement(AdminPanel, {
-          currentUser: effectiveUser
         })}
 
       {activeTab === 'phases' && phases.length > 0 && (
