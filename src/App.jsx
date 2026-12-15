@@ -157,6 +157,197 @@ const WORKSHEETS = Object.entries(worksheetModules)
   })
   .filter((ws) => ws.Component);
 
+function UiIcon({ name, size = 18 }) {
+  const s = { width: size, height: size, flexShrink: 0 };
+  switch (name) {
+    case 'brand-cap':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect width="24" height="24" rx="6" fill="#4f46e5" />
+          <path d="M12 6.5L4.5 10.5L12 14.5L19.5 10.5L12 6.5Z" fill="#fde047" />
+          <path d="M8.5 12.6V16C8.5 17.5 10.1 18.5 12 18.5C13.9 18.5 15.5 17.5 15.5 16V12.6" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'dashboard':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path d="M12 4C7.03 4 3 8.03 3 13C3 15.4 3.94 17.58 5.47 19.2H18.53C20.06 17.58 21 15.4 21 13C21 8.03 16.97 4 12 4Z" fill="#ede9fe" stroke="#6d28d9" strokeWidth="1.8" />
+          <path d="M12 13L15.8 9.2" stroke="#be185d" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="12" cy="13" r="1.8" fill="#4c1d95" />
+        </svg>
+      );
+    case 'calendar':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="3.5" y="5.5" width="17" height="15" rx="3" fill="#ffffff" stroke="#e11d48" strokeWidth="1.8" />
+          <path d="M3.5 9.5H20.5" stroke="#e11d48" strokeWidth="1.8" />
+          <rect x="3.5" y="5.5" width="17" height="4" rx="2" fill="#fb7185" />
+          <circle cx="8.5" cy="14" r="1.3" fill="#334155" />
+          <circle cx="12" cy="14" r="1.3" fill="#334155" />
+          <circle cx="15.5" cy="14" r="1.3" fill="#e11d48" />
+        </svg>
+      );
+    case 'live-cam':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="6.5" width="12.5" height="11" rx="2.5" fill="#ef4444" />
+          <path d="M16 10.2L21 7.5V16.5L16 13.8V10.2Z" fill="#dc2626" />
+          <circle cx="7" cy="10" r="1.4" fill="#fca5a5" />
+        </svg>
+      );
+    case 'puzzle':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path
+            d="M6 5H10.5C10.5 3.6 11.6 2.5 13 2.5C14.4 2.5 15.5 3.6 15.5 5H19V9.5C20.4 9.5 21.5 10.6 21.5 12C21.5 13.4 20.4 14.5 19 14.5V19H14.5C14.5 17.6 13.4 16.5 12 16.5C10.6 16.5 9.5 17.6 9.5 19H6V5Z"
+            fill="#2563eb"
+          />
+        </svg>
+      );
+    case 'pdf':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path d="M6 3.5H14.5L18.5 7.5V20.5H6V3.5Z" fill="#ef4444" />
+          <path d="M14.5 3.5V7.5H18.5" fill="#fca5a5" />
+          <text x="12" y="15.5" textAnchor="middle" fill="#ffffff" fontSize="6.2" fontWeight="800">
+            PDF
+          </text>
+        </svg>
+      );
+    case 'book-amber':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path d="M5.5 4.5C5.5 3.67 6.17 3 7 3H18.5V20.5H7C6.17 20.5 5.5 19.83 5.5 19V4.5Z" fill="#f59e0b" />
+          <path d="M8 3V20.5" stroke="#b45309" strokeWidth="1.8" />
+          <path d="M10.5 8H16" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      );
+    case 'library':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="4" y="5" width="3.5" height="14" rx="1" fill="#ef4444" />
+          <rect x="9" y="4" width="3.5" height="15" rx="1" fill="#10b981" />
+          <rect x="14" y="6" width="3.5" height="13" rx="1" fill="#3b82f6" />
+          <path d="M18.5 5.5L21 18.5" stroke="#f59e0b" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      );
+    case 'check-green':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="4.5" y="3.5" width="15" height="17" rx="3" fill="#22c55e" />
+          <path d="M8.5 12.2L11 14.7L15.8 9.8" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'leaderboard':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="4" y="13" width="4.5" height="7" rx="1.2" fill="#3b82f6" />
+          <rect x="9.75" y="9" width="4.5" height="11" rx="1.2" fill="#8b5cf6" />
+          <rect x="15.5" y="15" width="4.5" height="5" rx="1.2" fill="#ec4899" />
+          <path d="M12 3.5L13.1 5.7L15.5 6L13.75 7.7L14.2 10L12 8.9L9.8 10L10.25 7.7L8.5 6L10.9 5.7L12 3.5Z" fill="#f59e0b" />
+        </svg>
+      );
+    case 'task':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="4.5" y="3.5" width="15" height="17" rx="3" fill="#ecfeff" stroke="#0891b2" strokeWidth="1.8" />
+          <path d="M8 9H16M8 13H16M8 17H13" stroke="#0e7490" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+    case 'chat':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path d="M12 3.5C7.3 3.5 3.5 7 3.5 11.3C3.5 13.1 4.2 14.8 5.4 16.1L4.2 20.2L8.5 19C9.6 19.4 10.8 19.6 12 19.6C16.7 19.6 20.5 16.1 20.5 11.3C20.5 7 16.7 3.5 12 3.5Z" fill="#22c55e" />
+          <path d="M9.2 9.8C9.2 9.8 10 12.6 14.5 13.8" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+    case 'doubt':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="8.5" fill="#a855f7" />
+          <text x="12" y="15.8" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="800">
+            ?
+          </text>
+        </svg>
+      );
+    case 'studio':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="2.5" y="6.5" width="19" height="11" rx="5.5" fill="#d1fae5" stroke="#10b981" strokeWidth="1.6" />
+          <circle cx="8" cy="12" r="3.4" fill="#10b981" />
+        </svg>
+      );
+    case 'bookmark':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path d="M6.5 4.5C6.5 3.67 7.17 3 8 3H16C16.83 3 17.5 3.67 17.5 4.5V20.5L12 17L6.5 20.5V4.5Z" fill="#4f46e5" />
+        </svg>
+      );
+    case 'cloud':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path d="M7.5 18.5H17.5C19.7 18.5 21.5 16.7 21.5 14.5C21.5 12.4 19.9 10.7 17.8 10.5C17.1 7.6 14.5 5.5 11.4 5.5C7.8 5.5 4.9 8.4 4.9 12C4.9 12.2 4.9 12.4 5 12.6C3.5 13.2 2.5 14.6 2.5 16.3C2.5 17.5 3.5 18.5 4.7 18.5H7.5Z" fill="#0ea5e9" />
+          <path d="M12 10.5V15.5M12 15.5L9.8 13.3M12 15.5L14.2 13.3" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'help':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="8.5" fill="#db2777" />
+          <text x="12" y="15.8" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="800">
+            ?
+          </text>
+        </svg>
+      );
+    case 'settings':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="3.2" fill="#64748b" />
+          <path d="M12 3.5V6M12 18V20.5M3.5 12H6M18 12H20.5M6 6L7.8 7.8M16.2 16.2L18 18M18 6L16.2 7.8M7.8 16.2L6 18" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'home':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 10.5L12 3L21 10.5V20.5H15V14.5H9V20.5H3V10.5Z" />
+        </svg>
+      );
+    case 'batches':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M16 11C17.66 11 19 9.66 19 8C19 6.34 17.66 5 16 5" />
+          <path d="M21 19.5C21 17.3 19.2 15.5 17 15.5" />
+          <circle cx="9.5" cy="8.5" r="3.5" />
+          <path d="M3 19.5C3 16.7 5.9 14.5 9.5 14.5C13.1 14.5 16 16.7 16 19.5" />
+        </svg>
+      );
+    case 'live-signal':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+          <path d="M8.5 8.5A5 5 0 0 0 8.5 15.5" />
+          <path d="M15.5 8.5A5 5 0 0 1 15.5 15.5" />
+          <path d="M5.8 5.8A8.8 8.8 0 0 0 5.8 18.2" />
+          <path d="M18.2 5.8A8.8 8.8 0 0 1 18.2 18.2" />
+        </svg>
+      );
+    case 'open-book':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 6.5C9.8 5 6.8 4.6 3.5 5.4V18.4C6.8 17.6 9.8 18 12 19.5C14.2 18 17.2 17.6 20.5 18.4V5.4C17.2 4.6 14.2 5 12 6.5Z" />
+          <path d="M12 6.5V19.5" />
+        </svg>
+      );
+    default:
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+          <circle cx="12" cy="8.5" r="3.5" />
+          <path d="M5 19.5C5 16.7 8.1 14.5 12 14.5C15.9 14.5 19 16.7 19 19.5" />
+        </svg>
+      );
+  }
+}
+
 function SeoHead({ title, description, path = '/', schema = null }) {
   useEffect(() => {
     const fullUrl = `${SITE_URL}${path}`;
@@ -207,6 +398,45 @@ const BRAND_STYLES = `
   body {
     background-color: #f8fafc;
     padding-bottom: 76px;
+  }
+  body.kb-dark-mode {
+    background-color: #0f172a;
+    color: #f1f5f9;
+  }
+  body.kb-dark-mode .bg-white {
+    background-color: #1e293b !important;
+    color: #f1f5f9 !important;
+  }
+  body.kb-dark-mode .bg-light {
+    background-color: #0f172a !important;
+    color: #e2e8f0 !important;
+  }
+  body.kb-dark-mode .text-dark {
+    color: #f8fafc !important;
+  }
+  body.kb-dark-mode .text-secondary {
+    color: #cbd5e1 !important;
+  }
+  body.kb-dark-mode .border,
+  body.kb-dark-mode .border-top,
+  body.kb-dark-mode .border-bottom {
+    border-color: #334155 !important;
+  }
+  body.kb-dark-mode .kb-top-shell {
+    background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%);
+    border-bottom-color: #334155;
+  }
+  body.kb-dark-mode .kb-left-drawer,
+  body.kb-dark-mode .kb-bottom-nav {
+    background: #1e293b;
+    color: #f8fafc;
+    border-color: #334155;
+  }
+  body.kb-dark-mode .kb-drawer-item {
+    color: #e2e8f0;
+  }
+  body.kb-dark-mode .kb-drawer-item:hover {
+    background: #334155;
   }
   .kb-top-shell {
     background: linear-gradient(180deg, #fef9c3 0%, #ffffff 100%);
@@ -341,34 +571,37 @@ const BRAND_STYLES = `
     position: fixed;
     inset: 0;
     z-index: 1040;
-    background: rgba(15, 23, 42, 0.35);
+    background: rgba(15, 23, 42, 0.4);
   }
   .kb-left-drawer {
     position: fixed;
     top: 0;
     left: 0;
     bottom: 0;
-    width: 82vw;
-    max-width: 320px;
+    width: 84vw;
+    max-width: 340px;
     background: #ffffff;
     z-index: 1050;
-    box-shadow: 8px 0 28px rgba(15, 23, 42, 0.18);
+    box-shadow: 8px 0 28px rgba(15, 23, 42, 0.22);
     overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
   .kb-drawer-item {
     border: none;
     background: transparent;
     width: 100%;
     text-align: left;
-    padding: 10px 12px;
-    border-radius: 12px;
+    padding: 8px 10px;
+    border-radius: 11px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
     color: #1e293b;
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: 0.86rem;
   }
   .kb-drawer-item:hover {
     background: #f8fafc;
@@ -400,8 +633,8 @@ const BRAND_STYLES = `
     text-decoration: none;
   }
   .kb-bottom-btn.active {
-    color: #6b21a8;
-    background: #f3e8ff;
+    color: #4f46e5;
+    background: #eef2ff;
     font-weight: 700;
   }
 `;
@@ -1305,131 +1538,310 @@ function WorksheetPage({ ws }) {
   );
 }
 
-function LeftDrawerMenu({
-  open,
-  onClose,
-  installPrompt,
-  onInstallClick,
-  onOpenProfile,
-  onOpenLogin,
-  onFocusSearch
-}) {
-  const navigate = useNavigate();
+const DRAWER_SECTIONS = [
+  {
+    heading: 'ACADEMIC & STUDY',
+    items: [
+      { id: 'dashboard', icon: 'dashboard', label: 'My Dashboard', panelKey: 'dashboard' },
+      { id: 'batches', icon: 'calendar', label: 'My Batches & Schedule', pill: 'Live soon', pillClass: 'bg-danger-subtle text-danger', route: '/dream-project' },
+      { id: 'live-quiz', icon: 'live-cam', label: 'Live Classes & Quizzes', pill: 'LIVE', pillClass: 'bg-danger text-white', route: '/dream-project' },
+      { id: 'interactive-ws', icon: 'puzzle', label: 'Interactive Worksheets', trail: '✨', panelKey: 'worksheets' },
+      { id: 'pdf-ws', icon: 'pdf', label: 'PDF Worksheets & Tests', trail: '⬇️', panelKey: 'pdfs' },
+      { id: 'notes', icon: 'book-amber', label: 'Notes & Reference Material', panelKey: 'notes' },
+      { id: 'open-lib', icon: 'library', label: 'Open Library (All Subjects)', route: '/dream-project' }
+    ]
+  },
+  {
+    heading: 'MY PROGRESS & SUBMISSIONS',
+    items: [
+      { id: 'submitted', icon: 'check-green', label: 'Submitted Answers & Checked Work', pill: '2 New', pillClass: 'bg-warning-subtle text-dark', panelKey: 'submissions' },
+      { id: 'leaderboard', icon: 'leaderboard', label: 'Leaderboard & Stats', panelKey: 'leaderboard' },
+      { id: 'routine', icon: 'task', label: 'Routine Tasks & Homework', panelKey: 'routine' }
+    ]
+  },
+  {
+    heading: 'CONNECT & INTERACT',
+    items: [
+      { id: 'chat', icon: 'chat', label: 'Inbox & Teacher Chat', pill: '1', pillClass: 'bg-danger text-white', panelKey: 'chat' },
+      { id: 'doubt', icon: 'doubt', label: 'Doubt Room', trail: '📹', route: '/dream-project' }
+    ]
+  },
+  {
+    heading: 'TEACHER CORNER',
+    items: [
+      {
+        id: 'teacher-studio',
+        icon: 'studio',
+        label: 'Teacher Studio (Switch View)',
+        sub: 'Create Batch & Go Live',
+        route: '/dream-project'
+      }
+    ]
+  },
+  {
+    heading: 'MORE',
+    items: [
+      { id: 'saved', icon: 'bookmark', label: 'Bookmark / Saved', panelKey: 'saved' },
+      { id: 'downloads', icon: 'cloud', label: 'Offline Downloads', panelKey: 'downloads' },
+      { id: 'help', icon: 'help', label: 'Help & Support', panelKey: 'help' },
+      { id: 'settings', icon: 'settings', label: 'Settings & Logout', panelKey: 'settings' }
+    ]
+  }
+];
+
+function FunctionalSectionPanel({ activePanel, onClose, worksheets, onOpenProfile, onOpenLogin }) {
   const { currentUser, logoutUser } = useAuth();
+  const [savedIds, setSavedIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('kb_saved_ws') || '[]');
+    } catch (_) {
+      return [];
+    }
+  });
+  const [tasks, setTasks] = useState([
+    { id: 't1', text: 'Complete Class 10 Maths AP — 20 MCQs', done: false },
+    { id: 't2', text: 'Revise Class 6 Science Living Creatures notes', done: true }
+  ]);
+  const [chatMsg, setChatMsg] = useState('');
+  const [messages, setMessages] = useState([
+    { id: 'm1', sender: 'Teacher', text: 'Aaj ki live quiz aur worksheet ke doubts yahan pooch sakte hain.' }
+  ]);
 
-  if (!open) return null;
+  if (!activePanel) return null;
 
-  const go = (path) => {
-    onClose();
-    navigate(path);
+  const toggleSave = (id) => {
+    setSavedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      try {
+        localStorage.setItem('kb_saved_ws', JSON.stringify(next));
+      } catch (_) {}
+      return next;
+    });
   };
 
+  const toggleTask = (id) => {
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+  };
+
+  const sendChat = (e) => {
+    e.preventDefault();
+    if (!chatMsg.trim()) return;
+    setMessages((prev) => [
+      ...prev,
+      { id: `m-${Date.now()}`, sender: currentUser?.fullName || 'You', text: chatMsg.trim() }
+    ]);
+    setChatMsg('');
+  };
+
+  const panelMeta = {
+    dashboard: { title: 'My Dashboard', badge: 'Overview' },
+    worksheets: { title: 'Interactive Worksheets', badge: `${worksheets.length} Available` },
+    pdfs: { title: 'PDF Worksheets & Tests', badge: 'Study Pack' },
+    notes: { title: 'Notes & Reference Material', badge: 'NCERT & CBSE' },
+    submissions: { title: 'Submitted Answers & Checked Work', badge: '2 New' },
+    leaderboard: { title: 'Leaderboard & Stats', badge: 'Top Performers' },
+    routine: { title: 'Routine Tasks & Homework', badge: 'Daily Planner' },
+    chat: { title: 'Inbox & Teacher Chat', badge: '1 Unread' },
+    saved: { title: 'Bookmark / Saved', badge: `${savedIds.length} Saved` },
+    downloads: { title: 'Offline Downloads', badge: 'Ready' },
+    help: { title: 'Help & Support', badge: 'Student & Teacher Guide' },
+    settings: { title: 'Settings & Account', badge: currentUser ? currentUser.role : 'Guest' }
+  }[activePanel] || { title: 'Knowledge Base Section', badge: 'Active' };
+
   return (
-    <>
-      <div className="kb-drawer-backdrop" onClick={onClose} />
-      <aside className="kb-left-drawer p-3" aria-label="Knowledge Base Navigation Drawer">
-        <div className="d-flex justify-content-between align-items-start pb-3 mb-3 border-bottom">
-          <div className="d-flex align-items-center gap-2">
-            <img
-              src={currentUser?.photoURL || DEFAULT_AVATAR}
-              alt={currentUser?.fullName || 'Guest Learner'}
-              width="48"
-              height="48"
-              className="rounded-circle object-fit-cover border shadow-sm"
-            />
-            <div>
-              <div className="fw-bold text-dark" style={{ fontSize: '0.98rem', lineHeight: 1.2 }}>
-                {currentUser?.fullName || 'Learner'}
-              </div>
-              <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-                {currentUser?.className || 'Knowledge Base'}
-              </div>
-              {currentUser ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenProfile();
-                  }}
-                  className="btn btn-link p-0 small fw-semibold text-decoration-none"
-                  style={{ color: '#6b21a8', fontSize: '0.78rem' }}
-                >
-                  View profile ›
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenLogin();
-                  }}
-                  className="btn btn-link p-0 small fw-semibold text-decoration-none"
-                  style={{ color: '#be185d', fontSize: '0.78rem' }}
-                >
-                  Sign in to sync ›
-                </button>
-              )}
+    <section className="card border-0 shadow-sm rounded-4 p-3 p-md-4 mb-3 bg-white">
+      <div className="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
+        <div className="d-flex align-items-center gap-2">
+          <h6 className="fw-bold mb-0">{panelMeta.title}</h6>
+          <span className="badge rounded-pill bg-primary-subtle text-primary">{panelMeta.badge}</span>
+        </div>
+        <button type="button" onClick={onClose} className="btn btn-light btn-sm rounded-3 border">
+          ✕ Close
+        </button>
+      </div>
+
+      {activePanel === 'dashboard' && (
+        <div className="row g-2 small">
+          <div className="col-4">
+            <div className="p-3 rounded-3 bg-light border text-center">
+              <div className="fw-bold fs-5 text-primary">{worksheets.length}</div>
+              <div className="text-muted">Worksheets</div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close Menu"
-            className="btn btn-light btn-sm rounded-circle border"
-            style={{ width: '30px', height: '30px', padding: 0 }}
-          >
-            ✕
-          </button>
+          <div className="col-4">
+            <div className="p-3 rounded-3 bg-light border text-center">
+              <div className="fw-bold fs-5 text-success">{tasks.filter((t) => t.done).length}/{tasks.length}</div>
+              <div className="text-muted">Tasks Done</div>
+            </div>
+          </div>
+          <div className="col-4">
+            <div className="p-3 rounded-3 bg-light border text-center">
+              <div className="fw-bold fs-5" style={{ color: '#be185d' }}>{savedIds.length}</div>
+              <div className="text-muted">Bookmarked</div>
+            </div>
+          </div>
         </div>
+      )}
 
-        <div className="text-muted fw-bold px-2 mb-1" style={{ fontSize: '10.5px', letterSpacing: '0.5px' }}>
-          ACADEMIC &amp; STUDY
+      {(activePanel === 'worksheets' || activePanel === 'pdfs' || activePanel === 'notes' || activePanel === 'saved' || activePanel === 'downloads') && (
+        <div className="d-flex flex-column gap-2">
+          {(activePanel === 'saved'
+            ? worksheets.filter((w) => savedIds.includes(w.id))
+            : worksheets
+          ).length === 0 ? (
+            <p className="small text-muted mb-0">
+              Abhi koi saved item nahi hai. Kisi bhi worksheet par <strong>Bookmark</strong> dabakar yahan save karein.
+            </p>
+          ) : (
+            (activePanel === 'saved'
+              ? worksheets.filter((w) => savedIds.includes(w.id))
+              : worksheets
+            ).map((ws) => {
+              const isSaved = savedIds.includes(ws.id);
+              return (
+                <div
+                  key={ws.id}
+                  className="p-2 px-3 rounded-3 border bg-light d-flex justify-content-between align-items-center gap-2"
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div className="fw-bold small text-truncate">{ws.title}</div>
+                    <div className="text-muted" style={{ fontSize: '11.5px' }}>
+                      {ws.grade} • {ws.subject}
+                    </div>
+                  </div>
+                  <div className="d-flex gap-2 flex-shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleSave(ws.id)}
+                      className="btn btn-sm btn-outline-secondary rounded-pill px-2"
+                      style={{ fontSize: '11px' }}
+                    >
+                      {isSaved ? '★ Saved' : '☆ Save'}
+                    </button>
+                    <Link
+                      to={ws.path}
+                      className="btn btn-sm kb-btn-primary rounded-pill px-3 py-1"
+                      style={{ fontSize: '11px' }}
+                    >
+                      Open
+                    </Link>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
-        <div className="d-flex flex-column gap-1 mb-3">
-          <button type="button" onClick={() => go('/')} className="kb-drawer-item">
-            <span>🏠 Home &amp; Batches</span>
-            <span className="text-muted small">›</span>
-          </button>
+      )}
 
-          <button type="button" onClick={() => go('/dream-project')} className="kb-drawer-item">
-            <span>🚀 Knowledge Base Hub</span>
-            <span className="badge rounded-pill bg-primary-subtle text-primary">Open</span>
-          </button>
-
-          <button type="button" onClick={() => go('/dream-project')} className="kb-drawer-item">
-            <span>🔴 Live Classes &amp; Quizzes</span>
-            <span className="badge rounded-pill bg-danger-subtle text-danger">LIVE</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onFocusSearch();
-            }}
-            className="kb-drawer-item"
-          >
-            <span>📝 Interactive Worksheets</span>
-            <span className="text-muted small">›</span>
-          </button>
+      {activePanel === 'submissions' && (
+        <div className="d-flex flex-column gap-2 small">
+          <div className="p-3 rounded-3 border bg-light">
+            <div className="fw-bold">Class 10 Maths — Arithmetic Progressions</div>
+            <div className="text-muted">Status: Checked • Instant score &amp; solution review available</div>
+          </div>
+          <div className="p-3 rounded-3 border bg-light">
+            <div className="fw-bold">Class 6 Science — Living Creatures</div>
+            <div className="text-muted">Status: Checked • Practice feedback recorded</div>
+          </div>
         </div>
+      )}
 
-        <div className="text-muted fw-bold px-2 mb-1" style={{ fontSize: '10.5px', letterSpacing: '0.5px' }}>
-          ACCOUNT &amp; MORE
+      {activePanel === 'leaderboard' && (
+        <div className="d-flex flex-column gap-2 small">
+          {[
+            { rank: '#1', name: currentUser?.fullName || 'Top Learner', score: '96%' },
+            { rank: '#2', name: 'Aarav Sharma', score: '91%' },
+            { rank: '#3', name: 'Diya Verma', score: '88%' }
+          ].map((row) => (
+            <div key={row.rank} className="p-2 px-3 rounded-3 border bg-light d-flex justify-content-between">
+              <span>
+                <strong>{row.rank}</strong> • {row.name}
+              </span>
+              <span className="fw-bold text-primary">{row.score}</span>
+            </div>
+          ))}
         </div>
-        <div className="d-flex flex-column gap-1">
-          {currentUser ? (
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenProfile();
-              }}
-              className="kb-drawer-item"
+      )}
+
+      {activePanel === 'routine' && (
+        <div className="d-flex flex-column gap-2 small">
+          {tasks.map((t) => (
+            <label
+              key={t.id}
+              className="p-2 px-3 rounded-3 border bg-light d-flex align-items-center gap-2 mb-0"
             >
-              <span>👤 My Profile &amp; Teachers</span>
-              <span className="text-muted small">›</span>
+              <input type="checkbox" checked={t.done} onChange={() => toggleTask(t.id)} />
+              <span className={t.done ? 'text-decoration-line-through text-muted' : 'fw-semibold'}>
+                {t.text}
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+
+      {activePanel === 'chat' && (
+        <div>
+          <div className="d-flex flex-column gap-2 mb-3 small" style={{ maxHeight: '180px', overflowY: 'auto' }}>
+            {messages.map((m) => (
+              <div key={m.id} className="p-2 px-3 rounded-3 bg-light border">
+                <strong>{m.sender}:</strong> {m.text}
+              </div>
+            ))}
+          </div>
+          <form onSubmit={sendChat} className="d-flex gap-2">
+            <input
+              type="text"
+              className="form-control form-control-sm rounded-pill px-3"
+              placeholder="Write a message to teacher..."
+              value={chatMsg}
+              onChange={(e) => setChatMsg(e.target.value)}
+            />
+            <button type="submit" className="btn btn-sm kb-btn-primary rounded-pill px-3">
+              Send
             </button>
+          </form>
+        </div>
+      )}
+
+      {activePanel === 'help' && (
+        <div className="small text-secondary">
+          <p className="mb-1">
+            <strong>1. Worksheets:</strong> Kisi bhi card par click karke practice shuru karein.
+          </p>
+          <p className="mb-1">
+            <strong>2. Hub &amp; Live Room:</strong> Upar/neeche <strong>Hub</strong> ya <strong>Live</strong> se workspace modules kholein.
+          </p>
+          <p className="mb-0">
+            <strong>3. Account:</strong> Login karke profile aur teacher follow list manage karein.
+          </p>
+        </div>
+      )}
+
+      {activePanel === 'settings' && (
+        <div className="d-flex flex-wrap gap-2 small">
+          {currentUser ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenProfile();
+                }}
+                className="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold"
+              >
+                Edit Profile
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  logoutUser();
+                  onClose();
+                }}
+                className="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold"
+              >
+                Logout
+              </button>
+            </>
           ) : (
             <button
               type="button"
@@ -1437,46 +1849,198 @@ function LeftDrawerMenu({
                 onClose();
                 onOpenLogin();
               }}
-              className="kb-drawer-item"
+              className="btn btn-sm kb-btn-primary rounded-pill px-4"
             >
-              <span>🔐 Student / Teacher Login</span>
-              <span className="text-muted small">›</span>
+              Login to Account
             </button>
           )}
-
-          {installPrompt && (
-            <button type="button" onClick={onInstallClick} className="kb-drawer-item">
-              <span>📲 Install Android App</span>
-              <span className="badge rounded-pill bg-success-subtle text-success">App</span>
-            </button>
-          )}
-
-          <button type="button" onClick={() => go('/admin')} className="kb-drawer-item">
-            <span>⚙️ Admin Control Panel</span>
-            <span className="text-muted small">›</span>
-          </button>
         </div>
+      )}
+    </section>
+  );
+}
 
-        {currentUser && (
-          <div className="mt-3 pt-3 border-top">
+function LeftDrawerMenu({
+  open,
+  onClose,
+  installPrompt,
+  onInstallClick,
+  onOpenProfile,
+  onOpenLogin,
+  onSelectPanel,
+  darkMode,
+  onToggleDarkMode
+}) {
+  const navigate = useNavigate();
+  const { currentUser } = useAuth();
+
+  if (!open) return null;
+
+  const handleItemClick = (item) => {
+    onClose();
+    if (item.route) {
+      navigate(item.route);
+      return;
+    }
+    if (item.panelKey) {
+      onSelectPanel(item.panelKey);
+    }
+  };
+
+  return (
+    <>
+      <div className="kb-drawer-backdrop" onClick={onClose} />
+      <aside className="kb-left-drawer" aria-label="Knowledge Base Drawer">
+        <div className="p-3">
+          {/* Drawer Header */}
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <div className="d-flex align-items-center gap-2">
+              <UiIcon name="brand-cap" size={28} />
+              <span className="fw-bold" style={{ fontSize: '0.98rem' }}>
+                Knowledge Base
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Menu"
+              className="btn btn-light btn-sm rounded-circle border"
+              style={{ width: '28px', height: '28px', padding: 0 }}
+            >
+              ✕
+            </button>
+          </div>
+
+          {/* Profile Card inside Drawer */}
+          <div className="p-2 px-3 rounded-4 border bg-light mb-3 d-flex justify-content-between align-items-center">
+            <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
+              <img
+                src={currentUser?.photoURL || DEFAULT_AVATAR}
+                alt={currentUser?.fullName || 'Student'}
+                width="38"
+                height="38"
+                className="rounded-circle object-fit-cover border flex-shrink-0"
+              />
+              <div className="text-truncate">
+                <div className="fw-bold small text-truncate">
+                  {currentUser?.fullName || 'Student Learner'}
+                </div>
+                <div className="text-muted text-truncate" style={{ fontSize: '11px' }}>
+                  {currentUser?.className || 'Class 10 • NCERT & CBSE'}
+                </div>
+              </div>
+            </div>
             <button
               type="button"
               onClick={() => {
                 onClose();
-                logoutUser();
+                if (currentUser) onOpenProfile();
+                else onOpenLogin();
               }}
-              className="btn btn-outline-danger btn-sm w-100 rounded-pill fw-bold"
+              className="btn btn-link btn-sm p-0 text-decoration-none text-muted"
+              title={currentUser ? 'Edit Profile' : 'Sign In'}
             >
-              Logout Account
+              ✏️
             </button>
           </div>
-        )}
+
+          {/* Drawer Sections */}
+          {DRAWER_SECTIONS.map((sec) => (
+            <div key={sec.heading} className="mb-3">
+              <div
+                className="text-muted fw-bold px-2 mb-1"
+                style={{ fontSize: '10px', letterSpacing: '0.5px' }}
+              >
+                {sec.heading}
+              </div>
+              <div className="d-flex flex-column gap-1">
+                {sec.items.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleItemClick(item)}
+                    className="kb-drawer-item"
+                  >
+                    <span className="d-flex align-items-center gap-2">
+                      <UiIcon name={item.icon} size={18} />
+                      <span>
+                        <span className="d-block" style={{ lineHeight: 1.2 }}>
+                          {item.label}
+                        </span>
+                        {item.sub && (
+                          <span className="text-muted d-block" style={{ fontSize: '10.5px', fontWeight: 400 }}>
+                            {item.sub}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    {item.pill && (
+                      <span
+                        className={`badge rounded-pill ${item.pillClass}`}
+                        style={{ fontSize: '10px' }}
+                      >
+                        {item.pill}
+                      </span>
+                    )}
+                    {item.trail && <span style={{ fontSize: '12px' }}>{item.trail}</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          <div className="d-flex flex-column gap-1">
+            {installPrompt && (
+              <button type="button" onClick={onInstallClick} className="kb-drawer-item">
+                <span className="d-flex align-items-center gap-2">
+                  <UiIcon name="cloud" size={18} />
+                  <span>Install Android App</span>
+                </span>
+                <span className="badge rounded-pill bg-success-subtle text-success" style={{ fontSize: '10px' }}>
+                  App
+                </span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                navigate('/admin');
+              }}
+              className="kb-drawer-item"
+            >
+              <span className="d-flex align-items-center gap-2">
+                <UiIcon name="settings" size={18} />
+                <span>Admin Control Panel</span>
+              </span>
+              <span className="text-muted small">›</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Drawer Footer */}
+        <div
+          className="p-2 px-3 border-top bg-light d-flex justify-content-between align-items-center"
+          style={{ fontSize: '10.5px' }}
+        >
+          <span className="text-muted text-truncate">
+            App Version 2.4.0 • Students &amp; Teachers
+          </span>
+          <button
+            type="button"
+            onClick={onToggleDarkMode}
+            className="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill"
+            style={{ fontSize: '10px' }}
+          >
+            {darkMode ? 'Light' : 'Dark Mode'}
+          </button>
+        </div>
       </aside>
     </>
   );
 }
 
-function BottomNavBar({ onOpenProfile, onOpenLogin }) {
+function BottomNavBar({ onOpenProfile, onOpenLogin, onFocusSearch }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser } = useAuth();
@@ -1491,12 +2055,12 @@ function BottomNavBar({ onOpenProfile, onOpenLogin }) {
         style={{ maxWidth: '640px' }}
       >
         <Link to="/" className={`kb-bottom-btn ${isHome ? 'active' : ''}`}>
-          <span style={{ fontSize: '16px' }}>🏠</span>
+          <UiIcon name="home" size={17} />
           <span>Home</span>
         </Link>
 
         <Link to="/dream-project" className={`kb-bottom-btn ${isDream ? 'active' : ''}`}>
-          <span style={{ fontSize: '16px' }}>🚀</span>
+          <UiIcon name="batches" size={17} />
           <span>Hub</span>
         </Link>
 
@@ -1505,8 +2069,20 @@ function BottomNavBar({ onOpenProfile, onOpenLogin }) {
           onClick={() => navigate('/dream-project')}
           className="kb-bottom-btn"
         >
-          <span style={{ fontSize: '16px' }}>🔴</span>
+          <UiIcon name="live-signal" size={17} />
           <span>Live</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (!isHome) navigate('/');
+            if (onFocusSearch) onFocusSearch();
+          }}
+          className="kb-bottom-btn"
+        >
+          <UiIcon name="open-book" size={17} />
+          <span>Library</span>
         </button>
 
         <button
@@ -1514,7 +2090,7 @@ function BottomNavBar({ onOpenProfile, onOpenLogin }) {
           onClick={() => (currentUser ? onOpenProfile() : onOpenLogin())}
           className="kb-bottom-btn"
         >
-          <span style={{ fontSize: '16px' }}>{currentUser ? '👤' : '🔐'}</span>
+          <UiIcon name="profile" size={17} />
           <span>{currentUser ? 'Profile' : 'Login'}</span>
         </button>
       </div>
@@ -1523,15 +2099,21 @@ function BottomNavBar({ onOpenProfile, onOpenLogin }) {
 }
 
 function HomePage() {
-  const navigate = useNavigate();
   const { currentUser, approvedTeachers, toggleFollowTeacher } = useAuth();
   const [installPrompt, setInstallPrompt] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [activePanel, setActivePanel] = useState(null);
+  const [darkMode, setDarkMode] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('All');
+
+  useEffect(() => {
+    document.body.classList.toggle('kb-dark-mode', darkMode);
+    return () => document.body.classList.remove('kb-dark-mode');
+  }, [darkMode]);
 
   const visibleWorksheets = WORKSHEETS.filter((ws) => !ws.hidden);
 
@@ -1603,7 +2185,6 @@ function HomePage() {
     setSearchQuery('');
     const el = document.getElementById('ws-heading');
     if (el) el.scrollIntoView({ behavior: 'smooth' });
-    else navigate('/');
   };
 
   return (
@@ -1615,7 +2196,9 @@ function HomePage() {
         onInstallClick={handleInstallClick}
         onOpenProfile={() => setShowProfile(true)}
         onOpenLogin={() => setShowAuthModal(true)}
-        onFocusSearch={scrollToWorksheets}
+        onSelectPanel={(key) => setActivePanel(key)}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((d) => !d)}
       />
 
       <div className="kb-top-shell pt-2 pb-3 mb-3">
@@ -1750,6 +2333,14 @@ function HomePage() {
         )}
 
         {currentUser && showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
+
+        <FunctionalSectionPanel
+          activePanel={activePanel}
+          onClose={() => setActivePanel(null)}
+          worksheets={visibleWorksheets}
+          onOpenProfile={() => setShowProfile(true)}
+          onOpenLogin={() => setShowAuthModal(true)}
+        />
 
         <section className="kb-gradient-bg text-white rounded-4 p-3 p-md-4 mb-3 shadow-sm">
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -1949,6 +2540,7 @@ function HomePage() {
       <BottomNavBar
         onOpenProfile={() => setShowProfile(true)}
         onOpenLogin={() => setShowAuthModal(true)}
+        onFocusSearch={scrollToWorksheets}
       />
     </>
   );
