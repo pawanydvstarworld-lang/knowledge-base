@@ -21,19 +21,22 @@ const IMAGE_ASSETS = {
   trophySilver: rawImages.trophySilver || '/assets/images/trophy-silver.webp'
 };
 
+function resolveAnimationPath(key) {
+  if (typeof assetManager.getAnimationPath === 'function') {
+    return assetManager.getAnimationPath(key) || '';
+  }
+  const defaults = {
+    livePulse: '/assets/animations/live-pulse.json',
+    matchmakingRadar: '/assets/animations/matchmaking-radar.json',
+    trophyUnlock: '/assets/animations/trophy-unlock.json'
+  };
+  return rawAnims[key] || defaults[key] || '';
+}
+
 const ANIMATION_ASSETS = {
-  livePulse:
-    (typeof assetManager.getAnimationPath === 'function' && assetManager.getAnimationPath('livePulse')) ||
-    rawAnims.livePulse ||
-    '/assets/animations/live-pulse.json',
-  matchmakingRadar:
-    (typeof assetManager.getAnimationPath === 'function' && assetManager.getAnimationPath('matchmakingRadar')) ||
-    rawAnims.matchmakingRadar ||
-    '/assets/animations/matchmaking-radar.json',
-  trophyUnlock:
-    (typeof assetManager.getAnimationPath === 'function' && assetManager.getAnimationPath('trophyUnlock')) ||
-    rawAnims.trophyUnlock ||
-    '/assets/animations/trophy-unlock.json'
+  livePulse: resolveAnimationPath('livePulse'),
+  matchmakingRadar: resolveAnimationPath('matchmakingRadar'),
+  trophyUnlock: resolveAnimationPath('trophyUnlock')
 };
 
 const SOUND_FALLBACKS = {
@@ -695,15 +698,14 @@ export default function StudentPanel({
     searchingPeersList.length + (matchStatus === 'searching' ? 1 : 0),
     liveRooms.length * 4
   );
-  const trophyAnim = resolveAnimationPath('trophyUnlock');
-  const radarAnim = resolveAnimationPath('matchmakingRadar');
+  const trophyAnim = ANIMATION_ASSETS.trophyUnlock;
+  const radarAnim = ANIMATION_ASSETS.matchmakingRadar;
   const remainingSec = activeChallenge?.expiresAt
     ? Math.max(0, Math.ceil((activeChallenge.expiresAt - nowTick) / 1000))
     : 30;
 
   return (
     <div className="d-flex flex-column gap-3 pb-5">
-      {/* Top Bar Matching 1000163683_2.jpg (Left Menu + Pill Search + Right Circular Avatar) */}
       <div className="bg-white border-bottom py-2 px-2 rounded-3 mb-1">
         <div className="d-flex align-items-center gap-2">
           <button
@@ -1340,7 +1342,6 @@ export default function StudentPanel({
         </div>
       )}
 
-      {/* Bottom Tab Bar Matching 1000163681_2.jpg */}
       {!distractionFree && (
         <div
           className="fixed-bottom bg-white border-top shadow-sm d-flex justify-content-around align-items-center py-1"
