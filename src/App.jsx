@@ -1327,7 +1327,7 @@ function LeftDrawerMenu({
   return (
     <>
       <div className="kb-drawer-backdrop" onClick={onClose} />
-      <aside className="kb-left-drawer p-3" aria-label="Website Navigation Drawer">
+      <aside className="kb-left-drawer p-3" aria-label="Knowledge Base Navigation Drawer">
         <div className="d-flex justify-content-between align-items-start pb-3 mb-3 border-bottom">
           <div className="d-flex align-items-center gap-2">
             <img
@@ -1339,7 +1339,10 @@ function LeftDrawerMenu({
             />
             <div>
               <div className="fw-bold text-dark" style={{ fontSize: '0.98rem', lineHeight: 1.2 }}>
-                Hi, {currentUser?.fullName ? currentUser.fullName.split(' ')[0] : 'Learner'}
+                {currentUser?.fullName || 'Learner'}
+              </div>
+              <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+                {currentUser?.className || 'Knowledge Base'}
               </div>
               {currentUser ? (
                 <button
@@ -1379,20 +1382,23 @@ function LeftDrawerMenu({
           </button>
         </div>
 
-        <div className="d-flex flex-column gap-1">
+        <div className="text-muted fw-bold px-2 mb-1" style={{ fontSize: '10.5px', letterSpacing: '0.5px' }}>
+          ACADEMIC &amp; STUDY
+        </div>
+        <div className="d-flex flex-column gap-1 mb-3">
           <button type="button" onClick={() => go('/')} className="kb-drawer-item">
-            <span>🏠 Home</span>
+            <span>🏠 Home &amp; Batches</span>
             <span className="text-muted small">›</span>
           </button>
 
           <button type="button" onClick={() => go('/dream-project')} className="kb-drawer-item">
             <span>🚀 Knowledge Base Hub</span>
-            <span className="text-muted small">›</span>
+            <span className="badge rounded-pill bg-primary-subtle text-primary">Open</span>
           </button>
 
           <button type="button" onClick={() => go('/dream-project')} className="kb-drawer-item">
-            <span>🔴 Live Rooms</span>
-            <span className="badge rounded-pill bg-danger-subtle text-danger">Live</span>
+            <span>🔴 Live Classes &amp; Quizzes</span>
+            <span className="badge rounded-pill bg-danger-subtle text-danger">LIVE</span>
           </button>
 
           <button
@@ -1403,10 +1409,15 @@ function LeftDrawerMenu({
             }}
             className="kb-drawer-item"
           >
-            <span>📝 All Worksheets</span>
+            <span>📝 Interactive Worksheets</span>
             <span className="text-muted small">›</span>
           </button>
+        </div>
 
+        <div className="text-muted fw-bold px-2 mb-1" style={{ fontSize: '10.5px', letterSpacing: '0.5px' }}>
+          ACCOUNT &amp; MORE
+        </div>
+        <div className="d-flex flex-column gap-1">
           {currentUser ? (
             <button
               type="button"
@@ -1471,7 +1482,7 @@ function BottomNavBar({ onOpenProfile, onOpenLogin }) {
   const { currentUser } = useAuth();
 
   const isHome = location.pathname === '/';
-  const isDream = location.pathname.startsWith('/dream-project');
+  const isDream = location.pathname.startsWith('/dream-project') || location.pathname === '/hub';
 
   return (
     <nav className="kb-bottom-nav" aria-label="Bottom Navigation">
@@ -1614,7 +1625,7 @@ function HomePage() {
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-expanded={drawerOpen}
-              aria-label="Open Navigation Menu"
+              aria-label="Open Knowledge Base Drawer"
               className="btn btn-light border rounded-3 px-2 py-2 fw-bold flex-shrink-0 shadow-sm"
               style={{ lineHeight: 1, fontSize: '1rem' }}
             >
@@ -1625,7 +1636,7 @@ function HomePage() {
               <input
                 type="text"
                 className="form-control rounded-pill ps-3 pe-5 bg-white border shadow-sm"
-                placeholder="🔍 Search worksheets, classes, chapters..."
+                placeholder="🔍 Search batches, worksheets, classes..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{ height: '40px', fontSize: '0.88rem' }}
@@ -1686,7 +1697,7 @@ function HomePage() {
               className="badge rounded-pill px-2 py-1"
               style={{ background: '#f3e8ff', color: '#6b21a8' }}
             >
-              🎓 Target
+              🎯 Target
             </span>
             <span className="fw-bold small text-dark">{activeClassLabel}</span>
           </div>
@@ -1696,7 +1707,7 @@ function HomePage() {
             className="btn btn-link btn-sm p-0 fw-bold text-decoration-none"
             style={{ color: '#6b21a8', fontSize: '0.8rem' }}
           >
-            Change ↻
+            (Change) ↻
           </button>
         </section>
 
@@ -1715,7 +1726,7 @@ function HomePage() {
                     }`}
                     style={{ fontSize: '12px', background: isSelected ? undefined : '#ffffff' }}
                   >
-                    {grade === 'All' ? 'All Classes' : grade}
+                    {grade === 'All' ? 'All Batches' : grade}
                   </button>
                 );
               })}
@@ -1744,7 +1755,7 @@ function HomePage() {
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
               <span className="badge bg-warning text-dark rounded-pill px-3 mb-2">
-                ✨ KNOWLEDGE BASE LIVE
+                ● LIVE CLASS &amp; QUIZZES
               </span>
               <h1 className="h5 fw-bold mb-1">Interactive Worksheets &amp; Live Quizzes</h1>
               <p className="small mb-0 opacity-75">
@@ -1752,7 +1763,7 @@ function HomePage() {
               </p>
             </div>
             <Link to="/dream-project" className="btn btn-warning btn-sm fw-bold rounded-pill px-3 py-2">
-              Open Hub →
+              Join Live &amp; Quiz →
             </Link>
           </div>
         </section>
@@ -1774,7 +1785,7 @@ function HomePage() {
                 to={featuredWorksheet.path}
                 className="btn btn-dark btn-sm fw-bold rounded-pill px-4 py-2 flex-shrink-0"
               >
-                ATTEMPT FOR FREE!
+                ATTEMPT FREE!
               </Link>
             </div>
           </section>
@@ -1783,7 +1794,7 @@ function HomePage() {
         <section aria-labelledby="ws-heading">
           <div className="d-flex justify-content-between align-items-center mb-2 px-1">
             <h2 id="ws-heading" className="h6 fw-bold mb-0" style={{ color: '#1e1b4b' }}>
-              📚 Popular Worksheets
+              ✨ Popular Interactive Worksheets
             </h2>
             {(searchQuery || selectedGrade !== 'All') && (
               <button
@@ -1805,7 +1816,7 @@ function HomePage() {
               <div className="fs-2 mb-1">🔎</div>
               <h6 className="fw-bold mb-1">No matching worksheets found</h6>
               <p className="small text-muted mb-2">
-                Try a different keyword or switch back to <strong>All Classes</strong>.
+                Try a different keyword or switch back to <strong>All Batches</strong>.
               </p>
               <div>
                 <button
@@ -1952,7 +1963,8 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/admin" element={<AdminPanel />} />
-            <Route path="/dream-project/*" element={<DreamProject />} />
+            <Route path="/dream-project/*" element={<DreamProject openForAll={true} />} />
+            <Route path="/hub" element={<DreamProject openForAll={true} />} />
             {WORKSHEETS.map((ws) => (
               <Route key={ws.id} path={ws.path} element={<WorksheetPage ws={ws} />} />
             ))}
