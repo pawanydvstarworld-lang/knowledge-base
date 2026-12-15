@@ -74,8 +74,69 @@ const WORKSHEETS = Object.entries(worksheetModules)
   })
   .filter((ws) => ws.Component);
 
+function NavIcon({ name, size = 18 }) {
+  const s = { width: size, height: size, flexShrink: 0 };
+  switch (name) {
+    case 'menu':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+          <path d="M4 6.5H20" />
+          <path d="M4 12H20" />
+          <path d="M4 17.5H20" />
+        </svg>
+      );
+    case 'search':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20L16.5 16.5" />
+        </svg>
+      );
+    case 'home':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3.5 10.5L12 3.5L20.5 10.5V20H14.5V14H9.5V20H3.5V10.5Z" />
+        </svg>
+      );
+    case 'batches':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M16 11C17.66 11 19 9.66 19 8C19 6.34 17.66 5 16 5" />
+          <path d="M20.5 19.5C20.5 17.3 18.9 15.5 16.8 15.5" />
+          <circle cx="9.5" cy="8.5" r="3.4" />
+          <path d="M3.5 19.5C3.5 16.7 6.2 14.5 9.5 14.5C12.8 14.5 15.5 16.7 15.5 19.5" />
+        </svg>
+      );
+    case 'live':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+          <path d="M8.5 8.5A5 5 0 0 0 8.5 15.5" />
+          <path d="M15.5 8.5A5 5 0 0 1 15.5 15.5" />
+          <path d="M5.8 5.8A8.8 8.8 0 0 0 5.8 18.2" />
+          <path d="M18.2 5.8A8.8 8.8 0 0 1 18.2 18.2" />
+        </svg>
+      );
+    case 'library':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 6.5C9.8 5 6.8 4.6 3.5 5.4V18.4C6.8 17.6 9.8 18 12 19.5C14.2 18 17.2 17.6 20.5 18.4V5.4C17.2 4.6 14.2 5 12 6.5Z" />
+          <path d="M12 6.5V19.5" />
+        </svg>
+      );
+    default:
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="8.5" r="3.4" />
+          <path d="M5 19.5C5 16.7 8.1 14.5 12 14.5C15.9 14.5 19 16.7 19 19.5" />
+        </svg>
+      );
+  }
+}
+
 const APP_STYLES = `
-  body { background-color: #f8fafc; padding-bottom: 72px; }
+  body { background-color: #f8fafc; padding-bottom: 76px; }
+  .kb-top-bar { background: #ffffff; border-bottom: 1px solid #e2e8f0; }
   .kb-hero-banner { background: linear-gradient(125deg, #3b0764 0%, #701a75 48%, #c2410c 100%); }
   .kb-btn-primary {
     background: linear-gradient(135deg, #581c87 0%, #be185d 100%);
@@ -94,48 +155,156 @@ const APP_STYLES = `
   .kb-role-card.selected { border-color: #be185d; background: #fdf2f8; color: #831843; }
   .kb-pill-scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
   .kb-pill-scroll::-webkit-scrollbar { display: none; }
+  .kb-dropdown-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    width: 280px;
+    max-width: 92vw;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+    z-index: 1050;
+    padding: 8px;
+  }
+  .kb-drop-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    border-radius: 10px;
+    padding: 8px 10px;
+    text-align: left;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #1e293b;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .kb-drop-item:hover { background: #f1f5f9; }
+  .kb-bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    z-index: 1030;
+    padding: 4px 8px;
+  }
 `;
 
-function BottomBar({ onOpenProfile, onOpenLogin }) {
+function BottomBar({ onOpenProfile, onOpenLogin, onFocusLibrary }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser } = useAuth();
+
   const isHome = location.pathname === '/';
-  const isHub = location.pathname.startsWith('/dream-project') || location.pathname === '/hub';
+  const isDream = location.pathname.startsWith('/dream-project') || location.pathname === '/hub';
+
+  const tabs = [
+    {
+      key: 'home',
+      label: 'Home',
+      icon: 'home',
+      active: isHome,
+      onClick: () => navigate('/')
+    },
+    {
+      key: 'batches',
+      label: 'Batches',
+      icon: 'batches',
+      active: isDream,
+      onClick: () => navigate('/dream-project')
+    },
+    {
+      key: 'live',
+      label: 'Live',
+      icon: 'live',
+      active: false,
+      onClick: () => navigate('/dream-project')
+    },
+    {
+      key: 'library',
+      label: 'Library',
+      icon: 'library',
+      active: false,
+      onClick: () => {
+        if (!isHome) navigate('/');
+        if (onFocusLibrary) onFocusLibrary();
+      }
+    },
+    {
+      key: 'profile',
+      label: currentUser ? 'Profile' : 'Login',
+      icon: 'profile',
+      active: false,
+      onClick: () => (currentUser ? onOpenProfile() : onOpenLogin())
+    }
+  ];
 
   return (
-    <nav className="fixed-bottom bg-white border-top py-2" style={{ zIndex: 1030 }}>
-      <div className="container d-flex justify-content-around" style={{ maxWidth: '640px' }}>
-        <Link to="/" className={`btn btn-sm border-0 rounded-pill px-3 ${isHome ? 'btn-primary fw-bold' : 'btn-light'}`}>
-          Home
-        </Link>
-        <Link to="/dream-project" className={`btn btn-sm border-0 rounded-pill px-3 ${isHub ? 'btn-primary fw-bold' : 'btn-light'}`}>
-          Hub
-        </Link>
-        <button type="button" onClick={() => navigate('/dream-project')} className="btn btn-sm btn-light border-0 rounded-pill px-3">
-          Live
-        </button>
-        <button
-          type="button"
-          onClick={() => (currentUser ? onOpenProfile() : onOpenLogin())}
-          className="btn btn-sm btn-light border-0 rounded-pill px-3"
-        >
-          {currentUser ? 'Profile' : 'Login'}
-        </button>
+    <nav className="kb-bottom-nav" aria-label="Bottom Navigation">
+      <div className="container d-flex justify-content-around align-items-center" style={{ maxWidth: '640px' }}>
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={t.onClick}
+            className="btn border-0 d-flex flex-column align-items-center justify-content-center px-3 py-1"
+            style={{
+              borderRadius: '14px',
+              background: t.active ? '#eef2ff' : 'transparent',
+              color: t.active ? '#4f46e5' : '#64748b',
+              fontWeight: t.active ? 700 : 500,
+              fontSize: '11px',
+              lineHeight: 1.2
+            }}
+          >
+            <NavIcon name={t.icon} size={18} />
+            <span className="mt-1">{t.label}</span>
+          </button>
+        ))}
       </div>
     </nav>
   );
 }
 
 function HomePage() {
-  const { currentUser, approvedTeachers, toggleFollowTeacher } = useAuth();
+  const navigate = useNavigate();
+  const { currentUser, approvedTeachers, toggleFollowTeacher, logoutUser } = useAuth();
+  const [installPrompt, setInstallPrompt] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('All');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
 
   const visibleWorksheets = WORKSHEETS.filter((ws) => !ws.hidden);
   const grades = ['All', ...Array.from(new Set(visibleWorksheets.map((ws) => ws.grade).filter(Boolean)))];
+
+  useEffect(() => {
+    const handler = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstall = async () => {
+    setMenuOpen(false);
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === 'accepted') setInstallPrompt(null);
+  };
+
+  const scrollToWorksheets = () => {
+    const el = document.getElementById('ws-list');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
 
   const filtered = visibleWorksheets.filter((ws) => {
     if (selectedGrade !== 'All' && ws.grade !== selectedGrade) return false;
@@ -146,26 +315,182 @@ function HomePage() {
 
   return (
     <>
-      <main className="container py-3" style={{ maxWidth: '900px' }}>
-        <div className="d-flex align-items-center gap-2 mb-3">
-          <input
-            type="text"
-            className="form-control rounded-pill px-3 bg-white"
-            placeholder="Search worksheets, classes, subjects..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          {!currentUser ? (
-            <button type="button" onClick={() => setShowAuthModal((v) => !v)} className="btn kb-btn-primary btn-sm rounded-pill px-3 flex-shrink-0">
-              Login
+      <div className="kb-top-bar py-2 mb-3">
+        <div className="container position-relative" style={{ maxWidth: '900px' }}>
+          <div className="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-label="Open Navigation Menu"
+              className="btn btn-light border rounded-3 d-inline-flex align-items-center justify-content-center text-dark flex-shrink-0"
+              style={{ width: '38px', height: '38px', padding: 0 }}
+            >
+              <NavIcon name="menu" size={18} />
             </button>
-          ) : (
-            <button type="button" onClick={() => setShowProfile((v) => !v)} className="btn btn-light border btn-sm rounded-pill px-2 flex-shrink-0">
-              <img src={currentUser.photoURL || DEFAULT_AVATAR} alt="" width="24" height="24" className="rounded-circle" />
-            </button>
+
+            <div className="position-relative flex-grow-1">
+              <span
+                className="position-absolute top-50 start-0 translate-middle-y ms-3 text-muted d-inline-flex align-items-center"
+                style={{ pointerEvents: 'none' }}
+              >
+                <NavIcon name="search" size={15} />
+              </span>
+              <input
+                type="text"
+                className="form-control rounded-pill border bg-white text-dark"
+                placeholder="Search batches, worksheets, classes, teachers..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{ height: '38px', paddingLeft: '34px', fontSize: '0.86rem' }}
+              />
+            </div>
+
+            {!currentUser ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setShowAuthModal((v) => !v);
+                }}
+                className="btn btn-light border rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                style={{ width: '38px', height: '38px', padding: 0 }}
+                title="Login"
+              >
+                <NavIcon name="profile" size={18} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setShowProfile((v) => !v);
+                }}
+                className="btn p-0 border-0 rounded-circle overflow-hidden flex-shrink-0"
+                style={{ width: '38px', height: '38px' }}
+                title={currentUser.fullName}
+              >
+                <img
+                  src={currentUser.photoURL || DEFAULT_AVATAR}
+                  alt={currentUser.fullName}
+                  width="38"
+                  height="38"
+                  className="w-100 h-100 object-fit-cover"
+                />
+              </button>
+            )}
+          </div>
+
+          {menuOpen && (
+            <div className="kb-dropdown-panel">
+              <div className="px-2 py-1 border-bottom mb-1">
+                <div className="fw-bold small">
+                  {currentUser ? currentUser.fullName : 'Knowledge Base'}
+                </div>
+                <div className="text-muted" style={{ fontSize: '11px' }}>
+                  {currentUser ? currentUser.email : 'Student & Teacher Hub'}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigate('/');
+                }}
+                className="kb-drop-item"
+              >
+                <span>Home</span>
+                <span className="text-muted">›</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigate('/dream-project');
+                }}
+                className="kb-drop-item"
+              >
+                <span>Knowledge Base Hub</span>
+                <span className="text-muted">›</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  scrollToWorksheets();
+                }}
+                className="kb-drop-item"
+              >
+                <span>Worksheets ({visibleWorksheets.length})</span>
+                <span className="text-muted">›</span>
+              </button>
+
+              {currentUser ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setShowProfile(true);
+                  }}
+                  className="kb-drop-item"
+                >
+                  <span>My Profile</span>
+                  <span className="text-muted">›</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setShowAuthModal(true);
+                  }}
+                  className="kb-drop-item"
+                >
+                  <span>Login / Sign Up</span>
+                  <span className="text-muted">›</span>
+                </button>
+              )}
+
+              {installPrompt && (
+                <button type="button" onClick={handleInstall} className="kb-drop-item">
+                  <span>Install App</span>
+                  <span className="badge bg-success-subtle text-success">App</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigate('/admin');
+                }}
+                className="kb-drop-item"
+              >
+                <span>Admin Panel</span>
+                <span className="text-muted">›</span>
+              </button>
+
+              {currentUser && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    logoutUser();
+                  }}
+                  className="btn btn-outline-danger btn-sm w-100 rounded-pill mt-2 fw-bold"
+                >
+                  Logout
+                </button>
+              )}
+            </div>
           )}
         </div>
+      </div>
 
+      <main className="container py-1" style={{ maxWidth: '900px' }}>
         <div className="kb-pill-scroll mb-3">
           {grades.map((g) => (
             <button
@@ -195,7 +520,7 @@ function HomePage() {
           </Link>
         </div>
 
-        <div className="row g-3 mb-4">
+        <div id="ws-list" className="row g-3 mb-4">
           {filtered.map((ws) => (
             <div className="col-md-6" key={ws.id}>
               <div className="card border-0 shadow-sm rounded-4 h-100 p-3 bg-white">
@@ -244,7 +569,11 @@ function HomePage() {
         </footer>
       </main>
 
-      <BottomBar onOpenProfile={() => setShowProfile(true)} onOpenLogin={() => setShowAuthModal(true)} />
+      <BottomBar
+        onOpenProfile={() => setShowProfile(true)}
+        onOpenLogin={() => setShowAuthModal(true)}
+        onFocusLibrary={scrollToWorksheets}
+      />
     </>
   );
 }
