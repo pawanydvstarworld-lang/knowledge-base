@@ -1,32 +1,42 @@
-// StudentPanel.jsx — Student Panel Core Module (Exact Uploaded Assets + Scoped Course + Milestones + RTDB 2P/4P + Live Rooms)
-import React, { useState, useEffect, useMemo } from 'react';
+// StudentPanel.jsx — Student Panel Core Module (Scoped Course + Milestones + RTDB 2P/4P + Live Rooms)
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ref, onValue, update, set, remove, push } from 'firebase/database';
 import { db, auth } from '../../firebase';
+import * as assetManager from '../services/assetManager';
+
+const rawImages = assetManager.ASSET_PATHS?.images || assetManager.IMAGE_PATHS || {};
+const rawAnims = assetManager.ASSET_PATHS?.animations || assetManager.ANIMATION_PATHS || {};
 
 const IMAGE_ASSETS = {
-  avatarStudentDefault: '/assets/images/avatar-student-default.webp',
-  avatarTeacherDefault: '/assets/images/avatar-teacher-default.webp',
-  fastestBolt: '/assets/images/fastest-bolt.webp',
-  liveWaiting: '/assets/images/live-waiting.webp',
-  starEmpty: '/assets/images/star-empty.webp',
-  starFull: '/assets/images/star-full.webp',
-  starHalf: '/assets/images/star-half.webp',
-  studyChallengeCrest: '/assets/images/study-challenge-crest.webp',
-  studyDashboard: '/assets/images/study-dashboard.webp',
-  trophyBronze: '/assets/images/trophy-bronze.webp',
-  trophyChampion: '/assets/images/trophy-champion.webp',
-  trophyGold: '/assets/images/trophy-gold.webp',
-  trophyPodium: '/assets/images/trophy-podium.webp',
-  trophySilver: '/assets/images/trophy-silver.webp'
+  avatarStudentDefault: rawImages.avatarStudentDefault || '/assets/images/avatar-student-default.webp',
+  avatarTeacherDefault: rawImages.avatarTeacherDefault || '/assets/images/avatar-teacher-default.webp',
+  fastestBolt: rawImages.fastestBolt || '/assets/images/fastest-bolt.webp',
+  liveWaiting: rawImages.liveWaiting || '/assets/images/live-waiting.webp',
+  studyChallengeCrest: rawImages.studyChallengeCrest || '/assets/images/study-challenge-crest.webp',
+  studyDashboard: rawImages.studyDashboard || '/assets/images/study-dashboard.webp',
+  trophyBronze: rawImages.trophyBronze || '/assets/images/trophy-bronze.webp',
+  trophyChampion: rawImages.trophyChampion || '/assets/images/trophy-champion.webp',
+  trophyGold: rawImages.trophyGold || '/assets/images/trophy-gold.webp',
+  trophyPodium: rawImages.trophyPodium || '/assets/images/trophy-podium.webp',
+  trophySilver: rawImages.trophySilver || '/assets/images/trophy-silver.webp'
 };
 
 const ANIMATION_ASSETS = {
-  livePulse: '/assets/animations/live-pulse.json',
-  matchmakingRadar: '/assets/animations/matchmaking-radar.json',
-  trophyUnlock: '/assets/animations/trophy-unlock.json'
+  livePulse:
+    (typeof assetManager.getAnimationPath === 'function' && assetManager.getAnimationPath('livePulse')) ||
+    rawAnims.livePulse ||
+    '/assets/animations/live-pulse.json',
+  matchmakingRadar:
+    (typeof assetManager.getAnimationPath === 'function' && assetManager.getAnimationPath('matchmakingRadar')) ||
+    rawAnims.matchmakingRadar ||
+    '/assets/animations/matchmaking-radar.json',
+  trophyUnlock:
+    (typeof assetManager.getAnimationPath === 'function' && assetManager.getAnimationPath('trophyUnlock')) ||
+    rawAnims.trophyUnlock ||
+    '/assets/animations/trophy-unlock.json'
 };
 
-const SOUND_ASSETS = {
+const SOUND_FALLBACKS = {
   challengeInvite: '/assets/sounds/challenge-invite.wav',
   correct: '/assets/sounds/correct.wav',
   fastest: '/assets/sounds/fastest.wav',
@@ -38,14 +48,117 @@ const SOUND_ASSETS = {
   wrong: '/assets/sounds/wrong.wav'
 };
 
+function readSoundEnabled() {
+  if (typeof assetManager.isSoundEnabled === 'function') return Boolean(assetManager.isSoundEnabled());
+  if (typeof assetManager.isSfxMuted === 'function') return !assetManager.isSfxMuted();
+  return true;
+}
+
+function toggleSoundSetting(currentOn) {
+  if (typeof assetManager.toggleSfxMute === 'function') {
+    const muted = assetManager.toggleSfxMute();
+    if (typeof muted === 'boolean') return !muted;
+  }
+  if (typeof assetManager.setSoundEnabled === 'function') {
+    assetManager.setSoundEnabled(!currentOn);
+  }
+  return !currentOn;
+}
+
+function readAnimationEnabled() {
+  if (typeof assetManager.isAnimationEnabled === 'function') return Boolean(assetManager.isAnimationEnabled());
+  return true;
+}
+
+function toggleAnimationSetting(currentOn) {
+  if (typeof assetManager.toggleAnimationEnabled === 'function') {
+    const next = assetManager.toggleAnimationEnabled();
+    if (typeof next === 'boolean') return next;
+  }
+  if (typeof assetManager.setAnimationEnabled === 'function') {
+    assetManager.setAnimationEnabled(!currentOn);
+  }
+  return !currentOn;
+}
+
 function playSoundAsset(eventName, soundOn) {
   if (!soundOn) return;
-  const src = SOUND_ASSETS[eventName];
+  if (typeof assetManager.playSound === 'function') {
+    try {
+      assetManager.playSound(eventName);
+      return;
+    } catch (_) {}
+  }
+  const src = SOUND_FALLBACKS[eventName];
   if (!src) return;
   try {
     const audio = new Audio(src);
     audio.play().catch(() => {});
   } catch (_) {}
+}
+
+function TopBarIcon({ name, size = 18 }) {
+  const s = { width: size, height: size, flexShrink: 0 };
+  if (name === 'menu') {
+    return (
+      <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+        <path d="M4 6.5H20" />
+        <path d="M4 12H20" />
+        <path d="M4 17.5H20" />
+      </svg>
+    );
+  }
+  return (
+    <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20L16.5 16.5" />
+    </svg>
+  );
+}
+
+function BottomTabIcon({ name, size = 18 }) {
+  const s = { width: size, height: size, flexShrink: 0 };
+  switch (name) {
+    case 'home':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3.5 10.5L12 3.5L20.5 10.5V20H14.5V14H9.5V20H3.5V10.5Z" />
+        </svg>
+      );
+    case 'batches':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M16 11C17.66 11 19 9.66 19 8C19 6.34 17.66 5 16 5" />
+          <path d="M20.5 19.5C20.5 17.3 18.9 15.5 16.8 15.5" />
+          <circle cx="9.5" cy="8.5" r="3.4" />
+          <path d="M3.5 19.5C3.5 16.7 6.2 14.5 9.5 14.5C12.8 14.5 15.5 16.7 15.5 19.5" />
+        </svg>
+      );
+    case 'live':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+          <path d="M8.5 8.5A5 5 0 0 0 8.5 15.5" />
+          <path d="M15.5 8.5A5 5 0 0 1 15.5 15.5" />
+          <path d="M5.8 5.8A8.8 8.8 0 0 0 5.8 18.2" />
+          <path d="M18.2 5.8A8.8 8.8 0 0 1 18.2 18.2" />
+        </svg>
+      );
+    case 'library':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 6.5C9.8 5 6.8 4.6 3.5 5.4V18.4C6.8 17.6 9.8 18 12 19.5C14.2 18 17.2 17.6 20.5 18.4V5.4C17.2 4.6 14.2 5 12 6.5Z" />
+          <path d="M12 6.5V19.5" />
+        </svg>
+      );
+    default:
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="8.5" r="3.4" />
+          <path d="M5 19.5C5 16.7 8.1 14.5 12 14.5C15.9 14.5 19 16.7 19 19.5" />
+        </svg>
+      );
+  }
 }
 
 const COURSES_CATALOG = [
@@ -166,7 +279,9 @@ export default function StudentPanel({
   const [selectedChapterIds, setSelectedChapterIds] = useState(['ch-light']);
   const [combinedMode, setCombinedMode] = useState(false);
 
-  const [bottomTab, setBottomTab] = useState('pathway');
+  const [searchText, setSearchText] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [bottomTab, setBottomTab] = useState('home');
   const [distractionFree, setDistractionFree] = useState(false);
 
   const [challengeOpen, setChallengeOpen] = useState(false);
@@ -178,11 +293,15 @@ export default function StudentPanel({
   const [challengesMap, setChallengesMap] = useState({});
   const [activeChallenge, setActiveChallenge] = useState(null);
   const [matchBusy, setMatchBusy] = useState(false);
+  const [nowTick, setNowTick] = useState(() => Date.now());
 
   const [liveRooms, setLiveRooms] = useState([]);
-  const [soundOn, setSoundOn] = useState(true);
-  const [animOn, setAnimOn] = useState(true);
+  const [soundOn, setSoundOn] = useState(() => readSoundEnabled());
+  const [animOn, setAnimOn] = useState(() => readAnimationEnabled());
   const [feedbackMsg, setFeedbackMsg] = useState('');
+
+  const matchStatusRef = useRef(matchStatus);
+  matchStatusRef.current = matchStatus;
 
   useEffect(() => {
     if (!uid) return;
@@ -232,13 +351,36 @@ export default function StudentPanel({
         const latest = myChallenges[0];
         setActiveChallenge(latest);
         setMatchStatus(latest.status === 'active' ? 'active' : 'matched');
-      } else if (matchStatus === 'matched' || matchStatus === 'active') {
+      } else if (matchStatusRef.current === 'matched' || matchStatusRef.current === 'active') {
         setActiveChallenge(null);
         setMatchStatus('idle');
       }
     });
     return () => unsub();
-  }, [uid, matchStatus]);
+  }, [uid]);
+
+  useEffect(() => {
+    if (!activeChallenge || activeChallenge.status !== 'pending' || !activeChallenge.expiresAt) return;
+    const timer = setInterval(() => {
+      const currentNow = Date.now();
+      setNowTick(currentNow);
+      if (activeChallenge.expiresAt <= currentNow) {
+        setActiveChallenge(null);
+        if (matchStatusRef.current === 'matched') {
+          setMatchStatus('idle');
+        }
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [activeChallenge]);
+
+  useEffect(() => {
+    return () => {
+      if (uid && matchStatusRef.current === 'searching') {
+        remove(ref(db, `dreamProject/challengeQueue/${challengeMode}/${uid}`)).catch(() => {});
+      }
+    };
+  }, [uid, challengeMode]);
 
   const activeCourse = useMemo(
     () => COURSES_CATALOG.find((c) => c.id === activeCourseId) || COURSES_CATALOG[0],
@@ -263,6 +405,13 @@ export default function StudentPanel({
       activeCourse.subjects[0]
     );
   }, [activeCourse, selectedSubjectId]);
+
+  const filteredChapters = useMemo(() => {
+    const list = activeSubject?.chapters || [];
+    const q = searchText.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((ch) => ch.title.toLowerCase().includes(q));
+  }, [activeSubject, searchText]);
 
   const trophyProgress = useMemo(() => {
     const totalStars = currentScoped.stars;
@@ -443,7 +592,6 @@ export default function StudentPanel({
           await remove(ref(db, `dreamProject/challengeQueue/${challengeMode}/${peerUid}`));
         }
 
-        playSoundAsset('victory', soundOn);
         setActiveChallenge({ id: challengeRef.key, ...challengeObj });
         setMatchStatus('matched');
         setFeedbackMsg(`Matched ${picked.length + 1}/${challengeMode === '4P' ? 4 : 2} players in RTDB!`);
@@ -506,7 +654,6 @@ export default function StudentPanel({
         updatedAt: Date.now()
       });
 
-      playSoundAsset(nextStatus === 'active' ? 'victory' : 'tick', soundOn);
       setMatchStatus(nextStatus);
       setFeedbackMsg(
         nextStatus === 'active'
@@ -525,10 +672,17 @@ export default function StudentPanel({
       setFeedbackMsg(`Live Quiz is full (${participantsCount}/${cap}).`);
       return;
     }
-    playSoundAsset('questionPop', soundOn);
     if (onLaunchLiveRoom) {
       onLaunchLiveRoom(room.id);
     }
+  };
+
+  const handleSoundToggle = () => {
+    setSoundOn((prev) => toggleSoundSetting(prev));
+  };
+
+  const handleAnimToggle = () => {
+    setAnimOn((prev) => toggleAnimationSetting(prev));
   };
 
   const searchingPeersList = useMemo(() => {
@@ -541,12 +695,115 @@ export default function StudentPanel({
     searchingPeersList.length + (matchStatus === 'searching' ? 1 : 0),
     liveRooms.length * 4
   );
+  const trophyAnim = resolveAnimationPath('trophyUnlock');
+  const radarAnim = resolveAnimationPath('matchmakingRadar');
   const remainingSec = activeChallenge?.expiresAt
-    ? Math.max(0, Math.ceil((activeChallenge.expiresAt - Date.now()) / 1000))
+    ? Math.max(0, Math.ceil((activeChallenge.expiresAt - nowTick) / 1000))
     : 30;
 
   return (
     <div className="d-flex flex-column gap-3 pb-5">
+      {/* Top Bar Matching 1000163683_2.jpg (Left Menu + Pill Search + Right Circular Avatar) */}
+      <div className="bg-white border-bottom py-2 px-2 rounded-3 mb-1">
+        <div className="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-expanded={menuOpen}
+            aria-label="Open Student Panel Menu"
+            className="btn btn-light border rounded-3 d-inline-flex align-items-center justify-content-center text-dark flex-shrink-0"
+            style={{ width: '38px', height: '38px', padding: 0 }}
+          >
+            <TopBarIcon name="menu" size={18} />
+          </button>
+
+          <div className="position-relative flex-grow-1">
+            <span
+              className="position-absolute top-50 start-0 translate-middle-y ms-3 text-muted d-inline-flex align-items-center"
+              style={{ pointerEvents: 'none' }}
+            >
+              <TopBarIcon name="search" size={15} />
+            </span>
+            <input
+              type="text"
+              className="form-control rounded-pill border bg-white text-dark"
+              placeholder="Search batches, worksheets, classes, tea..."
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              style={{ height: '38px', paddingLeft: '34px', fontSize: '0.86rem' }}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setBottomTab('profile')}
+            aria-label="Profile"
+            className="btn p-0 border-0 rounded-circle overflow-hidden flex-shrink-0"
+            style={{ width: '38px', height: '38px', background: '#0f172a' }}
+          >
+            <SafeImg
+              src={photoUrl || IMAGE_ASSETS.avatarStudentDefault}
+              alt={displayName}
+              fallback="🎓"
+              size={38}
+              roundedCircle
+            />
+          </button>
+        </div>
+
+        {menuOpen && (
+          <div className="mt-2 pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+            <div className="d-flex flex-wrap gap-1">
+              {COURSES_CATALOG.map((course) => (
+                <button
+                  key={course.id}
+                  type="button"
+                  onClick={() => {
+                    handleSelectCourse(course.id);
+                    setMenuOpen(false);
+                  }}
+                  className={`btn btn-sm rounded-pill px-2 py-0 ${
+                    course.id === activeCourse.id ? 'btn-primary fw-bold' : 'btn-light border'
+                  }`}
+                  style={{ fontSize: '11px' }}
+                >
+                  {course.classLabel} • {course.subject}
+                </button>
+              ))}
+            </div>
+            <div className="d-flex gap-1">
+              <button
+                type="button"
+                onClick={handleSoundToggle}
+                className="btn btn-sm btn-light border rounded-pill px-2 py-0"
+                style={{ fontSize: '11px' }}
+              >
+                {soundOn ? 'Sound ON' : 'Sound OFF'}
+              </button>
+              <button
+                type="button"
+                onClick={handleAnimToggle}
+                className="btn btn-sm btn-light border rounded-pill px-2 py-0"
+                style={{ fontSize: '11px' }}
+              >
+                {animOn ? 'Anim ON' : 'Anim OFF'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDistractionFree((v) => !v);
+                  setMenuOpen(false);
+                }}
+                className="btn btn-sm btn-outline-dark rounded-pill px-2 py-0"
+                style={{ fontSize: '11px' }}
+              >
+                {distractionFree ? 'Normal' : 'Focus'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
       {restoreBadge && (
         <div className="alert alert-success py-2 px-3 small rounded-3 mb-0 d-flex justify-content-between align-items-center">
           <span>🔄 <strong>{restoreBadge}</strong></span>
@@ -591,7 +848,7 @@ export default function StudentPanel({
               <button
                 type="button"
                 onClick={() => {
-                  setBottomTab('challenges');
+                  setBottomTab('batches');
                   setChallengeOpen(true);
                 }}
                 className="btn btn-sm btn-success rounded-pill px-3 fw-bold"
@@ -625,7 +882,7 @@ export default function StudentPanel({
             <div className="d-flex flex-wrap gap-1">
               <button
                 type="button"
-                onClick={() => setSoundOn((prev) => !prev)}
+                onClick={handleSoundToggle}
                 className={`btn btn-sm rounded-pill px-2 ${soundOn ? 'btn-outline-primary' : 'btn-outline-secondary'}`}
                 style={{ fontSize: '11px' }}
               >
@@ -633,7 +890,7 @@ export default function StudentPanel({
               </button>
               <button
                 type="button"
-                onClick={() => setAnimOn((prev) => !prev)}
+                onClick={handleAnimToggle}
                 className={`btn btn-sm rounded-pill px-2 ${animOn ? 'btn-outline-primary' : 'btn-outline-secondary'}`}
                 style={{ fontSize: '11px' }}
               >
@@ -690,7 +947,7 @@ export default function StudentPanel({
               src={trophyProgress.currentTier.img}
               alt={`${trophyProgress.currentTier.label} Trophy`}
               fallback="🏆"
-              size={56}
+              size={54}
             />
             <div>
               <div className="small text-muted">{activeCourse.title}</div>
@@ -699,7 +956,7 @@ export default function StudentPanel({
               </h6>
               <div className="d-flex flex-wrap align-items-center gap-2 small">
                 <span className="badge bg-warning text-dark rounded-pill d-inline-flex align-items-center gap-1">
-                  <SafeImg src={IMAGE_ASSETS.starFull} alt="Stars" fallback="⭐" size={14} />
+                  <SafeImg src={IMAGE_ASSETS.trophyPodium} alt="Stars" fallback="⭐" size={14} />
                   <span>{currentScoped.stars} Stars</span>
                 </span>
                 <span className="badge bg-info-subtle text-dark rounded-pill d-inline-flex align-items-center gap-1">
@@ -722,30 +979,22 @@ export default function StudentPanel({
                 style={{ width: `${trophyProgress.pct}%` }}
               />
             </div>
-            {animOn && (
+            {animOn && trophyAnim && (
               <div className="text-muted mt-1" style={{ fontSize: '10px' }}>
-                Animation: {ANIMATION_ASSETS.trophyUnlock}
+                Animation asset: {trophyAnim}
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {bottomTab === 'pathway' && (
+      {bottomTab === 'home' && (
         <>
           <div className="card border-0 shadow-sm rounded-4 p-3 bg-white">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <div className="d-flex align-items-center gap-2">
-                <SafeImg
-                  src={IMAGE_ASSETS.studyDashboard}
-                  alt="Study Pathway"
-                  fallback="📚"
-                  size={34}
-                />
-                <div>
-                  <h6 className="fw-bold mb-0">Subject → Chapter Pathway</h6>
-                  <span className="text-muted small">Pick 2+ chapters to combine practice</span>
-                </div>
+              <div>
+                <h6 className="fw-bold mb-0">Subject → Chapter Pathway</h6>
+                <span className="text-muted small">Pick 2+ chapters to combine practice</span>
               </div>
               <button
                 type="button"
@@ -778,7 +1027,7 @@ export default function StudentPanel({
             )}
 
             <div className="d-flex flex-column gap-3">
-              {(activeSubject?.chapters || []).map((ch) => {
+              {filteredChapters.map((ch) => {
                 const isChecked = selectedChapterIds.includes(ch.id);
                 const t1Key = `${ch.id}__notes`;
                 const t2Key = `${ch.id}__copy_pen`;
@@ -896,7 +1145,7 @@ export default function StudentPanel({
         </>
       )}
 
-      {bottomTab === 'challenges' && (
+      {bottomTab === 'batches' && (
         <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
           <div className="d-flex justify-content-between align-items-center mb-2">
             <div className="d-flex align-items-center gap-2">
@@ -904,7 +1153,7 @@ export default function StudentPanel({
                 src={IMAGE_ASSETS.studyChallengeCrest}
                 alt="Study Challenge"
                 fallback="🎯"
-                size={42}
+                size={40}
               />
               <div>
                 <h6 className="fw-bold mb-0">Study Challenge (2P / 4P) • Live RTDB</h6>
@@ -994,19 +1243,14 @@ export default function StudentPanel({
             </button>
           </div>
 
-          {matchStatus === 'searching' && animOn && (
-            <div className="text-muted small mt-2">
-              Matching radar active ({ANIMATION_ASSETS.matchmakingRadar})...
-            </div>
+          {matchStatus === 'searching' && animOn && radarAnim && (
+            <div className="text-muted small mt-2">Matching radar active ({radarAnim})...</div>
           )}
 
           {activeChallenge && (
             <div className="mt-3 p-3 rounded-3 border bg-light small">
-              <div className="d-flex align-items-center gap-2 fw-bold mb-1">
-                <SafeImg src={IMAGE_ASSETS.trophyPodium} alt="Match Podium" fallback="🏅" size={24} />
-                <span>
-                  Match ID: {activeChallenge.id} • Status: {String(activeChallenge.status || '').toUpperCase()}
-                </span>
+              <div className="fw-bold mb-1">
+                Match ID: {activeChallenge.id} • Status: {String(activeChallenge.status || '').toUpperCase()}
               </div>
               <div className="d-flex flex-wrap gap-2 mt-2">
                 {Object.values(activeChallenge.players || {}).map((p) => (
@@ -1029,20 +1273,9 @@ export default function StudentPanel({
         </div>
       )}
 
-      {bottomTab === 'rooms' && (
+      {bottomTab === 'live' && (
         <div className="card border-0 shadow-sm rounded-4 p-4 bg-white">
-          <div className="d-flex align-items-center gap-2 mb-3">
-            <SafeImg src={IMAGE_ASSETS.liveWaiting} alt="Live Rooms" fallback="🔴" size={34} />
-            <div>
-              <h6 className="fw-bold mb-0">Active Live Rooms (Quiz Cap: Max 20)</h6>
-              {animOn && (
-                <div className="text-muted" style={{ fontSize: '10px' }}>
-                  Pulse animation: {ANIMATION_ASSETS.livePulse}
-                </div>
-              )}
-            </div>
-          </div>
-
+          <h6 className="fw-bold mb-3">Active Live Rooms (Quiz Cap: Max 20)</h6>
           {liveRooms.length === 0 ? (
             <p className="text-muted small mb-0">No active live rooms right now.</p>
           ) : (
@@ -1107,28 +1340,48 @@ export default function StudentPanel({
         </div>
       )}
 
+      {/* Bottom Tab Bar Matching 1000163681_2.jpg */}
       {!distractionFree && (
         <div
-          className="fixed-bottom bg-white border-top shadow-sm d-flex justify-content-around py-2"
+          className="fixed-bottom bg-white border-top shadow-sm d-flex justify-content-around align-items-center py-1"
           style={{ zIndex: 1040 }}
         >
           {[
-            ['pathway', '📚 Pathway'],
-            ['challenges', '⚡ 2P/4P'],
-            ['rooms', '🔴 Live'],
-            ['profile', '👤 Profile']
-          ].map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setBottomTab(key)}
-              className={`btn btn-sm rounded-pill px-3 ${
-                bottomTab === key ? 'btn-primary fw-bold' : 'btn-light text-dark'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+            { key: 'home', label: 'Home', icon: 'home', onPress: () => setBottomTab('home') },
+            { key: 'batches', label: 'Batches', icon: 'batches', onPress: () => setBottomTab('batches') },
+            { key: 'live', label: 'Live', icon: 'live', onPress: () => setBottomTab('live') },
+            {
+              key: 'library',
+              label: 'Library',
+              icon: 'library',
+              onPress: () => {
+                setBottomTab('home');
+                if (onOpenLibrary) onOpenLibrary();
+              }
+            },
+            { key: 'profile', label: 'Profile', icon: 'profile', onPress: () => setBottomTab('profile') }
+          ].map((tab) => {
+            const active = bottomTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={tab.onPress}
+                className="btn border-0 d-flex flex-column align-items-center justify-content-center px-3 py-1"
+                style={{
+                  borderRadius: '14px',
+                  background: active ? '#eef2ff' : 'transparent',
+                  color: active ? '#4f46e5' : '#64748b',
+                  fontWeight: active ? 700 : 500,
+                  fontSize: '11px',
+                  lineHeight: 1.2
+                }}
+              >
+                <BottomTabIcon name={tab.icon} size={18} />
+                <span className="mt-1">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
