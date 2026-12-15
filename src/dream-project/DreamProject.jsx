@@ -1,4 +1,4 @@
-// src/dream-project/DreamProject.jsx — Knowledge Base Hub (Student Panel + Merged Worksheets + Live Room)
+// src/dream-project/DreamProject.jsx — Knowledge Base Hub (Student Panel + Teacher Panel + Merged Worksheets + Live Room)
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ref, onValue } from 'firebase/database';
@@ -6,6 +6,7 @@ import { auth, db } from '../firebase';
 import { subscribeDreamAuth, syncDreamUser, loginWithDreamGoogle } from './services/dreamBackend';
 import { parseMarkdownFile, renderSimpleMarkdown } from './utils/markdownHelper';
 import StudentPanel from './modules/StudentPanel';
+import TeacherPanel from './modules/TeacherPanel';
 import LiveRoom from './modules/LiveRoom';
 
 const phaseFiles = import.meta.glob('./phases/*.md', {
@@ -44,12 +45,14 @@ function DreamProject({ openForAll = true }) {
       if (user) {
         try {
           const synced = await syncDreamUser(user);
-          setDreamUser(synced || {
-            uid: user.uid,
-            name: user.displayName || 'Student',
-            email: user.email || '',
-            photoURL: user.photoURL || ''
-          });
+          setDreamUser(
+            synced || {
+              uid: user.uid,
+              name: user.displayName || 'Student',
+              email: user.email || '',
+              photoURL: user.photoURL || ''
+            }
+          );
         } catch (_) {
           setDreamUser({
             uid: user.uid,
@@ -153,7 +156,7 @@ function DreamProject({ openForAll = true }) {
     }
   };
 
-  const handleLaunchLiveRoom = (roomId) => {
+  const handleLaunchLiveRoom = (roomId = '') => {
     if (roomId) setLaunchedRoomId(roomId);
     setActiveTab('live');
   };
@@ -169,6 +172,7 @@ function DreamProject({ openForAll = true }) {
 
   const tabs = [
     { id: 'student', label: '🎓 Student Panel' },
+    { id: 'teacher', label: '👨‍🏫 Teacher Panel' },
     { id: 'worksheets', label: `📝 Worksheets (${mergedWorksheets.length})` },
     { id: 'live', label: `🔴 Live Room (${liveRoomCount})` },
     ...(phases.length > 0 ? [{ id: 'phases', label: `📚 Guides (${phases.length})` }] : [])
@@ -208,7 +212,7 @@ function DreamProject({ openForAll = true }) {
 
         <h1 className="h4 fw-bold mb-1">Knowledge Base</h1>
         <p className="small mb-0 opacity-75">
-          Student Panel • Merged Worksheets ({mergedWorksheets.length}) • Live Rooms ({liveRoomCount})
+          Student Panel • Teacher Panel • Merged Worksheets ({mergedWorksheets.length}) • Live Rooms ({liveRoomCount})
         </p>
 
         {heroMenuOpen && (
@@ -278,7 +282,15 @@ function DreamProject({ openForAll = true }) {
         />
       )}
 
-      {/* Tab 2: Merged Worksheets */}
+      {/* Tab 2: Teacher Panel */}
+      {activeTab === 'teacher' && (
+        <TeacherPanel
+          currentUser={effectiveUser}
+          onLaunchLiveRoom={handleLaunchLiveRoom}
+        />
+      )}
+
+      {/* Tab 3: Merged Worksheets */}
       {activeTab === 'worksheets' && (
         <div className="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white">
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -346,7 +358,7 @@ function DreamProject({ openForAll = true }) {
         </div>
       )}
 
-      {/* Tab 3: Live Room */}
+      {/* Tab 4: Live Room */}
       {activeTab === 'live' && (
         <div className="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white">
           <LiveRoom
@@ -357,7 +369,7 @@ function DreamProject({ openForAll = true }) {
         </div>
       )}
 
-      {/* Tab 4: Guides / Phases */}
+      {/* Tab 5: Guides / Phases */}
       {activeTab === 'phases' && activePhase && (
         <div className="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white">
           <div className="d-flex flex-wrap gap-2 mb-3">
