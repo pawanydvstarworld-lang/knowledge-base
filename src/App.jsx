@@ -92,6 +92,133 @@ function NavIcon({ name, size = 18 }) {
           <path d="M20 20L16.5 16.5" />
         </svg>
       );
+    case 'brand-cap':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect width="24" height="24" rx="6" fill="#4f46e5" />
+          <path d="M12 6.5L4.5 10.5L12 14.5L19.5 10.5L12 6.5Z" fill="#fde047" />
+          <path d="M8.5 12.6V16C8.5 17.5 10.1 18.5 12 18.5C13.9 18.5 15.5 17.5 15.5 16V12.6" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'dashboard':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path d="M12 4C7.03 4 3 8.03 3 13C3 15.4 3.94 17.58 5.47 19.2H18.53C20.06 17.58 21 15.4 21 13C21 8.03 16.97 4 12 4Z" fill="#ede9fe" stroke="#6d28d9" strokeWidth="1.8" />
+          <path d="M12 13L15.8 9.2" stroke="#be185d" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="12" cy="13" r="1.8" fill="#4c1d95" />
+        </svg>
+      );
+    case 'calendar':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="3.5" y="5.5" width="17" height="15" rx="3" fill="#ffffff" stroke="#e11d48" strokeWidth="1.8" />
+          <path d="M3.5 9.5H20.5" stroke="#e11d48" strokeWidth="1.8" />
+          <rect x="3.5" y="5.5" width="17" height="4" rx="2" fill="#fb7185" />
+        </svg>
+      );
+    case 'live-cam':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="6.5" width="12.5" height="11" rx="2.5" fill="#ef4444" />
+          <path d="M16 10.2L21 7.5V16.5L16 13.8V10.2Z" fill="#dc2626" />
+        </svg>
+      );
+    case 'puzzle':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path d="M6 5H10.5C10.5 3.6 11.6 2.5 13 2.5C14.4 2.5 15.5 3.6 15.5 5H19V9.5C20.4 9.5 21.5 10.6 21.5 12C21.5 13.4 20.4 14.5 19 14.5V19H14.5C14.5 17.6 13.4 16.5 12 16.5C10.6 16.5 9.5 17.6 9.5 19H6V5Z" fill="#2563eb" />
+        </svg>
+      );
+    case 'pdf':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path d="M6 3.5H14.5L18.5 7.5V20.5H6V3.5Z" fill="#ef4444" />
+          <text x="12" y="15.5" textAnchor="middle" fill="#ffffff" fontSize="6.2" fontWeight="800">PDF</text>
+        </svg>
+      );
+    case 'book-amber':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path d="M5.5 4.5C5.5 3.67 6.17 3 7 3H18.5V20.5H7C6.17 20.5 5.5 19.83 5.5 19V4.5Z" fill="#f59e0b" />
+          <path d="M8 3V20.5" stroke="#b45309" strokeWidth="1.8" />
+        </svg>
+      );
+    case 'library-bars':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="4" y="5" width="3.5" height="14" rx="1" fill="#ef4444" />
+          <rect x="9" y="4" width="3.5" height="15" rx="1" fill="#10b981" />
+          <rect x="14" y="6" width="3.5" height="13" rx="1" fill="#3b82f6" />
+        </svg>
+      );
+    case 'check-green':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="4.5" y="3.5" width="15" height="17" rx="3" fill="#22c55e" />
+          <path d="M8.5 12.2L11 14.7L15.8 9.8" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'leaderboard':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="4" y="13" width="4.5" height="7" rx="1.2" fill="#3b82f6" />
+          <rect x="9.75" y="9" width="4.5" height="11" rx="1.2" fill="#8b5cf6" />
+          <rect x="15.5" y="15" width="4.5" height="5" rx="1.2" fill="#ec4899" />
+        </svg>
+      );
+    case 'task':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="4.5" y="3.5" width="15" height="17" rx="3" fill="#ecfeff" stroke="#0891b2" strokeWidth="1.8" />
+          <path d="M8 9H16M8 13H16M8 17H13" stroke="#0e7490" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+    case 'chat':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path d="M12 3.5C7.3 3.5 3.5 7 3.5 11.3C3.5 13.1 4.2 14.8 5.4 16.1L4.2 20.2L8.5 19C9.6 19.4 10.8 19.6 12 19.6C16.7 19.6 20.5 16.1 20.5 11.3C20.5 7 16.7 3.5 12 3.5Z" fill="#22c55e" />
+        </svg>
+      );
+    case 'doubt':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="8.5" fill="#a855f7" />
+          <text x="12" y="15.8" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="800">?</text>
+        </svg>
+      );
+    case 'studio':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <rect x="2.5" y="6.5" width="19" height="11" rx="5.5" fill="#d1fae5" stroke="#10b981" strokeWidth="1.6" />
+          <circle cx="8" cy="12" r="3.4" fill="#10b981" />
+        </svg>
+      );
+    case 'bookmark':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path d="M6.5 4.5C6.5 3.67 7.17 3 8 3H16C16.83 3 17.5 3.67 17.5 4.5V20.5L12 17L6.5 20.5V4.5Z" fill="#4f46e5" />
+        </svg>
+      );
+    case 'cloud':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <path d="M7.5 18.5H17.5C19.7 18.5 21.5 16.7 21.5 14.5C21.5 12.4 19.9 10.7 17.8 10.5C17.1 7.6 14.5 5.5 11.4 5.5C7.8 5.5 4.9 8.4 4.9 12C4.9 12.2 4.9 12.4 5 12.6C3.5 13.2 2.5 14.6 2.5 16.3C2.5 17.5 3.5 18.5 4.7 18.5H7.5Z" fill="#0ea5e9" />
+        </svg>
+      );
+    case 'help':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="8.5" fill="#db2777" />
+          <text x="12" y="15.8" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="800">?</text>
+        </svg>
+      );
+    case 'settings':
+      return (
+        <svg style={s} viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="3.2" fill="#64748b" />
+          <path d="M12 3.5V6M12 18V20.5M3.5 12H6M18 12H20.5M6 6L7.8 7.8M16.2 16.2L18 18M18 6L16.2 7.8M7.8 16.2L6 18" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
     case 'home':
       return (
         <svg style={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -134,6 +261,51 @@ function NavIcon({ name, size = 18 }) {
   }
 }
 
+const LEFT_DRAWER_SECTIONS = [
+  {
+    heading: 'ACADEMIC & STUDY',
+    items: [
+      { id: 'dashboard', icon: 'dashboard', label: 'My Dashboard', action: 'home' },
+      { id: 'batches', icon: 'calendar', label: 'My Batches & Schedule', pill: 'Live soon', pillClass: 'bg-danger-subtle text-danger', route: '/dream-project' },
+      { id: 'live-quiz', icon: 'live-cam', label: 'Live Classes & Quizzes', pill: 'LIVE', pillClass: 'bg-danger text-white', route: '/dream-project' },
+      { id: 'interactive-ws', icon: 'puzzle', label: 'Interactive Worksheets', trail: '✨', action: 'worksheets' },
+      { id: 'pdf-ws', icon: 'pdf', label: 'PDF Worksheets & Tests', trail: '⬇️', action: 'worksheets' },
+      { id: 'notes', icon: 'book-amber', label: 'Notes & Reference Material', action: 'worksheets' },
+      { id: 'open-lib', icon: 'library-bars', label: 'Open Library (All Subjects)', route: '/dream-project' }
+    ]
+  },
+  {
+    heading: 'MY PROGRESS & SUBMISSIONS',
+    items: [
+      { id: 'submitted', icon: 'check-green', label: 'Submitted Answers & Checked Work', pill: '2 New', pillClass: 'bg-warning-subtle text-dark', action: 'profile_or_login' },
+      { id: 'leaderboard', icon: 'leaderboard', label: 'Leaderboard & Stats', route: '/dream-project' },
+      { id: 'routine', icon: 'task', label: 'Routine Tasks & Homework', route: '/dream-project' }
+    ]
+  },
+  {
+    heading: 'CONNECT & INTERACT',
+    items: [
+      { id: 'chat', icon: 'chat', label: 'Inbox & Teacher Chat', pill: '1', pillClass: 'bg-danger text-white', route: '/dream-project' },
+      { id: 'doubt', icon: 'doubt', label: 'Doubt Room', trail: '📹', route: '/dream-project' }
+    ]
+  },
+  {
+    heading: 'TEACHER CORNER',
+    items: [
+      { id: 'teacher-studio', icon: 'studio', label: 'Teacher Studio (Switch View)', sub: 'Create Batch & Go Live', route: '/dream-project' }
+    ]
+  },
+  {
+    heading: 'MORE',
+    items: [
+      { id: 'saved', icon: 'bookmark', label: 'Bookmark / Saved', action: 'worksheets' },
+      { id: 'downloads', icon: 'cloud', label: 'Offline Downloads', action: 'worksheets' },
+      { id: 'help', icon: 'help', label: 'Help & Support', route: '/dream-project' },
+      { id: 'settings', icon: 'settings', label: 'Settings & Logout', action: 'profile_or_login' }
+    ]
+  }
+];
+
 const APP_STYLES = `
   body { background-color: #f8fafc; padding-bottom: 76px; }
   .kb-top-bar { background: #ffffff; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; z-index: 1035; }
@@ -155,38 +327,40 @@ const APP_STYLES = `
   .kb-role-card.selected { border-color: #be185d; background: #fdf2f8; color: #831843; }
   .kb-pill-scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
   .kb-pill-scroll::-webkit-scrollbar { display: none; }
-  .kb-menu-backdrop {
+  .kb-drawer-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.2);
+    background: rgba(15, 23, 42, 0.35);
     z-index: 1040;
   }
-  .kb-dropdown-panel {
-    position: absolute;
-    top: calc(100% + 8px);
+  .kb-left-drawer {
+    position: fixed;
+    top: 0;
     left: 0;
-    width: 280px;
-    max-width: 92vw;
+    bottom: 0;
+    width: 84vw;
+    max-width: 340px;
     background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
     z-index: 1050;
-    padding: 8px;
+    box-shadow: 8px 0 28px rgba(15, 23, 42, 0.2);
+    overflow-y: auto;
+    padding: 14px;
   }
   .kb-drop-item {
     width: 100%;
     border: none;
     background: transparent;
     border-radius: 10px;
-    padding: 9px 12px;
+    padding: 8px 10px;
     text-align: left;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: 600;
     color: #1e293b;
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.25;
   }
   .kb-drop-item:hover { background: #f1f5f9; }
   .kb-bottom-nav {
@@ -200,6 +374,174 @@ const APP_STYLES = `
     padding: 4px 8px;
   }
 `;
+
+function LeftDrawerMenu({
+  open,
+  onClose,
+  onNavigateRoute,
+  onFocusWorksheets,
+  onOpenProfile,
+  onOpenLogin,
+  installPrompt,
+  onInstall
+}) {
+  const { currentUser, logoutUser } = useAuth();
+
+  if (!open) return null;
+
+  const handleItem = (item) => {
+    onClose();
+    if (item.route) {
+      onNavigateRoute(item.route);
+      return;
+    }
+    if (item.action === 'worksheets') {
+      onFocusWorksheets();
+      return;
+    }
+    if (item.action === 'profile_or_login') {
+      if (currentUser) onOpenProfile();
+      else onOpenLogin();
+    }
+  };
+
+  return (
+    <>
+      <div className="kb-drawer-backdrop" onClick={onClose} aria-hidden="true" />
+      <aside className="kb-left-drawer" role="menu" aria-label="Knowledge Base Menu">
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <div className="d-flex align-items-center gap-2">
+            <NavIcon name="brand-cap" size={28} />
+            <span className="fw-bold" style={{ fontSize: '0.98rem' }}>
+              Knowledge Base
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn btn-light btn-sm rounded-circle border"
+            style={{ width: '30px', height: '30px', padding: 0 }}
+            aria-label="Close Menu"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="p-2 px-3 rounded-4 border bg-light mb-3 d-flex justify-content-between align-items-center">
+          <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
+            <img
+              src={currentUser?.photoURL || DEFAULT_AVATAR}
+              alt={currentUser?.fullName || 'Student Learner'}
+              width="38"
+              height="38"
+              className="rounded-circle object-fit-cover border flex-shrink-0"
+            />
+            <div style={{ minWidth: 0 }}>
+              <div className="fw-bold small text-truncate">
+                {currentUser?.fullName || 'Student Learner'}
+              </div>
+              <div className="text-muted text-truncate" style={{ fontSize: '11px' }}>
+                {currentUser?.className || 'Class 10 • NCERT & CBSE'}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              if (currentUser) onOpenProfile();
+              else onOpenLogin();
+            }}
+            className="btn btn-link btn-sm p-0 text-decoration-none text-muted flex-shrink-0"
+            title="Profile"
+          >
+            ✏️
+          </button>
+        </div>
+
+        {LEFT_DRAWER_SECTIONS.map((sec) => (
+          <div key={sec.heading} className="mb-3">
+            <div
+              className="text-muted fw-bold px-2 mb-1"
+              style={{ fontSize: '10px', letterSpacing: '0.5px' }}
+            >
+              {sec.heading}
+            </div>
+            <div className="d-flex flex-column gap-1">
+              {sec.items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleItem(item)}
+                  className="kb-drop-item"
+                >
+                  <span className="d-flex align-items-start gap-2" style={{ minWidth: 0 }}>
+                    <span className="mt-1">
+                      <NavIcon name={item.icon} size={17} />
+                    </span>
+                    <span style={{ whiteSpace: 'normal' }}>
+                      <span className="d-block">{item.label}</span>
+                      {item.sub && (
+                        <span className="text-muted d-block" style={{ fontSize: '10.5px', fontWeight: 400 }}>
+                          {item.sub}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  {item.pill && (
+                    <span className={`badge rounded-pill flex-shrink-0 ${item.pillClass}`} style={{ fontSize: '10px' }}>
+                      {item.pill}
+                    </span>
+                  )}
+                  {item.trail && (
+                    <span className="flex-shrink-0" style={{ fontSize: '12px' }}>
+                      {item.trail}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        {installPrompt && (
+          <button type="button" role="menuitem" onClick={onInstall} className="kb-drop-item mb-1">
+            <span>📲 Install App</span>
+            <span className="badge bg-success-subtle text-success flex-shrink-0">App</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            onClose();
+            onNavigateRoute('/admin');
+          }}
+          className="kb-drop-item"
+        >
+          <span>⚙️ Admin Panel</span>
+          <span className="text-muted flex-shrink-0">›</span>
+        </button>
+
+        {currentUser && (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              onClose();
+              logoutUser();
+            }}
+            className="btn btn-outline-danger btn-sm w-100 rounded-pill mt-2 fw-bold"
+          >
+            Logout
+          </button>
+        )}
+      </aside>
+    </>
+  );
+}
 
 function BottomBar({ onOpenProfile, onOpenLogin, onFocusLibrary }) {
   const navigate = useNavigate();
@@ -279,7 +621,7 @@ function BottomBar({ onOpenProfile, onOpenLogin, onFocusLibrary }) {
 
 function HomePage() {
   const navigate = useNavigate();
-  const { currentUser, approvedTeachers, toggleFollowTeacher, logoutUser } = useAuth();
+  const { currentUser, approvedTeachers, toggleFollowTeacher } = useAuth();
   const [installPrompt, setInstallPrompt] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('All');
@@ -312,11 +654,6 @@ function HomePage() {
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const navigateFromMenu = (path) => {
-    setMenuOpen(false);
-    navigate(path);
-  };
-
   const filtered = visibleWorksheets.filter((ws) => {
     if (selectedGrade !== 'All' && ws.grade !== selectedGrade) return false;
     const q = searchQuery.trim().toLowerCase();
@@ -326,14 +663,6 @@ function HomePage() {
 
   return (
     <>
-      {menuOpen && (
-        <div
-          className="kb-menu-backdrop"
-          onClick={() => setMenuOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
       <div className="kb-top-bar py-2 mb-3">
         <div className="container position-relative" style={{ maxWidth: '900px' }}>
           <div className="d-flex align-items-center gap-2">
@@ -400,119 +729,16 @@ function HomePage() {
             )}
           </div>
 
-          {menuOpen && (
-            <div className="kb-dropdown-panel" role="menu">
-              <div className="px-2 py-1 border-bottom mb-1 d-flex justify-content-between align-items-center">
-                <div style={{ minWidth: 0 }}>
-                  <div className="fw-bold small text-truncate">
-                    {currentUser ? currentUser.fullName : 'Knowledge Base'}
-                  </div>
-                  <div className="text-muted text-truncate" style={{ fontSize: '11px' }}>
-                    {currentUser ? currentUser.email : 'Student & Teacher Hub'}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMenuOpen(false)}
-                  className="btn-close"
-                  style={{ fontSize: '10px' }}
-                  aria-label="Close Menu"
-                />
-              </div>
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => navigateFromMenu('/')}
-                className="kb-drop-item"
-              >
-                <span>🏠 Home</span>
-                <span className="text-muted">›</span>
-              </button>
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => navigateFromMenu('/dream-project')}
-                className="kb-drop-item"
-              >
-                <span>🚀 Knowledge Base Hub</span>
-                <span className="text-muted">›</span>
-              </button>
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
-                  scrollToWorksheets();
-                }}
-                className="kb-drop-item"
-              >
-                <span>📝 Worksheets ({visibleWorksheets.length})</span>
-                <span className="text-muted">›</span>
-              </button>
-
-              {currentUser ? (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setShowProfile(true);
-                  }}
-                  className="kb-drop-item"
-                >
-                  <span>👤 My Profile</span>
-                  <span className="text-muted">›</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setShowAuthModal(true);
-                  }}
-                  className="kb-drop-item"
-                >
-                  <span>🔐 Login / Sign Up</span>
-                  <span className="text-muted">›</span>
-                </button>
-              )}
-
-              {installPrompt && (
-                <button type="button" role="menuitem" onClick={handleInstall} className="kb-drop-item">
-                  <span>📲 Install App</span>
-                  <span className="badge bg-success-subtle text-success">App</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => navigateFromMenu('/admin')}
-                className="kb-drop-item"
-              >
-                <span>⚙️ Admin Panel</span>
-                <span className="text-muted">›</span>
-              </button>
-
-              {currentUser && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    logoutUser();
-                  }}
-                  className="btn btn-outline-danger btn-sm w-100 rounded-pill mt-2 fw-bold"
-                >
-                  Logout
-                </button>
-              )}
-            </div>
-          )}
+          <LeftDrawerMenu
+            open={menuOpen}
+            onClose={() => setMenuOpen(false)}
+            onNavigateRoute={(path) => navigate(path)}
+            onFocusWorksheets={scrollToWorksheets}
+            onOpenProfile={() => setShowProfile(true)}
+            onOpenLogin={() => setShowAuthModal(true)}
+            installPrompt={installPrompt}
+            onInstall={handleInstall}
+          />
         </div>
       </div>
 
