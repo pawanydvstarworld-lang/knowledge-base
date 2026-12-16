@@ -1,0 +1,42 @@
+{
+  "classId": "class-9",
+  "courseId": "ncert-class-9-maths-ganita-manjari",
+  "subjectId": "mathematics",
+  "chapterId": "ch-01-orienting-yourself-coordinates",
+  "sequenceOrder": 1,
+  "title": "Orienting Yourself: The Use of Coordinates — Doubt & SEO Metadata",
+  "slug": "class-9-maths-orienting-yourself-coordinates",
+  "isPublished": true,
+  "accessType": "free",
+  "price": 0,
+
+  "h1": "Class 9 Maths Chapter 1: Orienting Yourself: The Use of Coordinates — Notes, Practice & Solutions",
+  "metaDescription": "Study Class 9 Ganita Manjari Chapter 1 (Orienting Yourself: The Use of Coordinates) with structured notes, copy-pen tasks, interactive worksheet, and step-by-step model answers.",
+  "keywords": [
+    "orienting yourself the use of coordinates",
+    "class 9 coordinate geometry",
+    "cartesian plane quadrants",
+    "distance formula 2d plane",
+    "origin coordinates",
+    "point on x axis y axis"
+  ],
+  "conceptTags": [
+    "cartesian-plane",
+    "quadrants",
+    "ordered-pair",
+    "point-on-axis",
+    "distance-formula",
+    "reflection-in-axes",
+    "collinearity"
+  ],
+
+  "doubtMatching": {
+    "enabled": true,
+    "matchPriority": ["modelAnswers", "notes", "worksheet"],
+    "photoDoubtPrivacyScope": ["student", "assignedTeacher"]
+  },
+
+  "schemaType": "LearningResource",
+  "isThinPage": false,
+  "allowIndexing": true
+}
