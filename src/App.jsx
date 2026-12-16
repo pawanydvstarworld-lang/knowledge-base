@@ -136,7 +136,7 @@ function NavIcon({ name, size = 18 }) {
 
 const APP_STYLES = `
   body { background-color: #f8fafc; padding-bottom: 76px; }
-  .kb-top-bar { background: #ffffff; border-bottom: 1px solid #e2e8f0; }
+  .kb-top-bar { background: #ffffff; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; z-index: 1035; }
   .kb-hero-banner { background: linear-gradient(125deg, #3b0764 0%, #701a75 48%, #c2410c 100%); }
   .kb-btn-primary {
     background: linear-gradient(135deg, #581c87 0%, #be185d 100%);
@@ -155,6 +155,12 @@ const APP_STYLES = `
   .kb-role-card.selected { border-color: #be185d; background: #fdf2f8; color: #831843; }
   .kb-pill-scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
   .kb-pill-scroll::-webkit-scrollbar { display: none; }
+  .kb-menu-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.2);
+    z-index: 1040;
+  }
   .kb-dropdown-panel {
     position: absolute;
     top: calc(100% + 8px);
@@ -164,7 +170,7 @@ const APP_STYLES = `
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 16px;
-    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
     z-index: 1050;
     padding: 8px;
   }
@@ -173,9 +179,9 @@ const APP_STYLES = `
     border: none;
     background: transparent;
     border-radius: 10px;
-    padding: 8px 10px;
+    padding: 9px 12px;
     text-align: left;
-    font-size: 0.86rem;
+    font-size: 0.88rem;
     font-weight: 600;
     color: #1e293b;
     display: flex;
@@ -306,6 +312,11 @@ function HomePage() {
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const navigateFromMenu = (path) => {
+    setMenuOpen(false);
+    navigate(path);
+  };
+
   const filtered = visibleWorksheets.filter((ws) => {
     if (selectedGrade !== 'All' && ws.grade !== selectedGrade) return false;
     const q = searchQuery.trim().toLowerCase();
@@ -315,6 +326,14 @@ function HomePage() {
 
   return (
     <>
+      {menuOpen && (
+        <div
+          className="kb-menu-backdrop"
+          onClick={() => setMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       <div className="kb-top-bar py-2 mb-3">
         <div className="container position-relative" style={{ maxWidth: '900px' }}>
           <div className="d-flex align-items-center gap-2">
@@ -382,100 +401,107 @@ function HomePage() {
           </div>
 
           {menuOpen && (
-            <div className="kb-dropdown-panel">
-              <div className="px-2 py-1 border-bottom mb-1">
-                <div className="fw-bold small">
-                  {currentUser ? currentUser.fullName : 'Knowledge Base'}
+            <div className="kb-dropdown-panel" role="menu">
+              <div className="px-2 py-1 border-bottom mb-1 d-flex justify-content-between align-items-center">
+                <div style={{ minWidth: 0 }}>
+                  <div className="fw-bold small text-truncate">
+                    {currentUser ? currentUser.fullName : 'Knowledge Base'}
+                  </div>
+                  <div className="text-muted text-truncate" style={{ fontSize: '11px' }}>
+                    {currentUser ? currentUser.email : 'Student & Teacher Hub'}
+                  </div>
                 </div>
-                <div className="text-muted" style={{ fontSize: '11px' }}>
-                  {currentUser ? currentUser.email : 'Student & Teacher Hub'}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(false)}
+                  className="btn-close"
+                  style={{ fontSize: '10px' }}
+                  aria-label="Close Menu"
+                />
               </div>
 
               <button
                 type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigate('/');
-                }}
+                role="menuitem"
+                onClick={() => navigateFromMenu('/')}
                 className="kb-drop-item"
               >
-                <span>Home</span>
+                <span>🏠 Home</span>
                 <span className="text-muted">›</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigate('/dream-project');
-                }}
+                role="menuitem"
+                onClick={() => navigateFromMenu('/dream-project')}
                 className="kb-drop-item"
               >
-                <span>Knowledge Base Hub</span>
+                <span>🚀 Knowledge Base Hub</span>
                 <span className="text-muted">›</span>
               </button>
 
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setMenuOpen(false);
                   scrollToWorksheets();
                 }}
                 className="kb-drop-item"
               >
-                <span>Worksheets ({visibleWorksheets.length})</span>
+                <span>📝 Worksheets ({visibleWorksheets.length})</span>
                 <span className="text-muted">›</span>
               </button>
 
               {currentUser ? (
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => {
                     setMenuOpen(false);
                     setShowProfile(true);
                   }}
                   className="kb-drop-item"
                 >
-                  <span>My Profile</span>
+                  <span>👤 My Profile</span>
                   <span className="text-muted">›</span>
                 </button>
               ) : (
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => {
                     setMenuOpen(false);
                     setShowAuthModal(true);
                   }}
                   className="kb-drop-item"
                 >
-                  <span>Login / Sign Up</span>
+                  <span>🔐 Login / Sign Up</span>
                   <span className="text-muted">›</span>
                 </button>
               )}
 
               {installPrompt && (
-                <button type="button" onClick={handleInstall} className="kb-drop-item">
-                  <span>Install App</span>
+                <button type="button" role="menuitem" onClick={handleInstall} className="kb-drop-item">
+                  <span>📲 Install App</span>
                   <span className="badge bg-success-subtle text-success">App</span>
                 </button>
               )}
 
               <button
                 type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigate('/admin');
-                }}
+                role="menuitem"
+                onClick={() => navigateFromMenu('/admin')}
                 className="kb-drop-item"
               >
-                <span>Admin Panel</span>
+                <span>⚙️ Admin Panel</span>
                 <span className="text-muted">›</span>
               </button>
 
               {currentUser && (
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => {
                     setMenuOpen(false);
                     logoutUser();
