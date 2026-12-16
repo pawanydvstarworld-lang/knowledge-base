@@ -496,10 +496,14 @@ export default function StudentPanel({
 
   const persistCoursePatch = async (patch) => {
     if (!uid) return;
-    await update(ref(db, `dreamProject/studentPanels/${uid}/courses/${activeCourse.id}`), {
-      ...patch,
-      updatedAt: Date.now()
-    });
+    try {
+      await update(ref(db, `dreamProject/studentPanels/${uid}/courses/${activeCourse.id}`), {
+        ...patch,
+        updatedAt: Date.now()
+      });
+    } catch (err) {
+      setFeedbackMsg(err?.message || 'Could not save progress right now.');
+    }
   };
 
   const handleSelectCourse = (nextCourseId) => {
@@ -550,19 +554,27 @@ export default function StudentPanel({
     }
     const nextStars = currentScoped.stars + starReward;
     const nextTasks = { ...currentScoped.completedTasks, [compKey]: true };
-    await persistCoursePatch({
-      stars: nextStars,
-      completedTasks: nextTasks
-    });
-    playSoundAsset('starUnlock', soundOn);
-    setFeedbackMsg(`+${starReward} Star unlocked! Next step: continue milestone sequence or bonus practice.`);
+    try {
+      await persistCoursePatch({
+        stars: nextStars,
+        completedTasks: nextTasks
+      });
+      playSoundAsset('starUnlock', soundOn);
+      setFeedbackMsg(`+${starReward} Star unlocked! Next step: continue milestone sequence or bonus practice.`);
+    } catch (err) {
+      setFeedbackMsg(err?.message || 'Could not update milestone progress.');
+    }
   };
 
   const handleJoinTeacherFree = async (teacher) => {
     const nextJoined = { ...currentScoped.joinedTeachers, [teacher.id]: true };
-    await persistCoursePatch({ joinedTeachers: nextJoined });
-    playSoundAsset('taskComplete', soundOn);
-    setFeedbackMsg(`Joined ${teacher.name} (${teacher.subject}) for Free.`);
+    try {
+      await persistCoursePatch({ joinedTeachers: nextJoined });
+      playSoundAsset('taskComplete', soundOn);
+      setFeedbackMsg(`Joined ${teacher.name} (${teacher.subject}) for Free.`);
+    } catch (err) {
+      setFeedbackMsg(err?.message || 'Could not join teacher batch right now.');
+    }
   };
 
   const handleToggleAvailability = async () => {
@@ -761,10 +773,18 @@ export default function StudentPanel({
       .map(([peerUid, item]) => ({ uid: peerUid, ...(item || {}) }));
   }, [queueEntries, uid]);
 
-  const livePeersCount = Math.max(
-    searchingPeersList.length + (matchStatus === 'searching' ? 1 : 0),
-    liveRooms.length * 4
-  );
+  const activeLiveRoomParticipants = useMemo(() => {
+    return liveRooms.reduce(
+      (sum, room) => sum + Object.keys(room.participants || {}).length,
+      0
+    );
+  }, [liveRooms]);
+
+  const livePeersCount =
+    searchingPeersList.length +
+    (matchStatus === 'searching' ? 1 : 0) +
+    activeLiveRoomParticipants;
+
   const trophyAnim = ANIMATION_ASSETS.trophyUnlock;
   const radarAnim = ANIMATION_ASSETS.matchmakingRadar;
   const remainingSec = activeChallenge?.expiresAt
@@ -796,7 +816,7 @@ export default function StudentPanel({
             <input
               type="text"
               className="form-control rounded-pill border bg-white text-dark"
-              placeholder="Search batches, worksheets, classes, tea..."
+              placeholder="Search batches, worksheets, chapters, or teachers..."
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               style={{ height: '38px', paddingLeft: '34px', fontSize: '0.86rem' }}
@@ -1172,9 +1192,11 @@ export default function StudentPanel({
                           <div className="small fw-semibold mb-1">Task 3: Quiz / Worksheet</div>
                           <button
                             type="button"
-                            onClick={() => {
-                              handleCompleteMilestone(ch.id, 'quiz', 2);
-                              if (onOpenLibrary) onOpenLibrary();
+                            onClick={async () => {
+                              await handleCompleteMilestone(ch.id, 'quiz', 2);
+                              if (onOpenLibrary) {
+                                onOpenLibrary(currentStructuredChapter?.chapterId || ch.id);
+                              }
                             }}
                             className={`btn btn-sm rounded-pill w-100 ${
                               currentScoped.completedTasks[t3Key] ? 'btn-success' : 'btn-primary'
@@ -1192,8 +1214,20 @@ export default function StudentPanel({
 
             {currentStructuredChapter && (
               <div className="mt-3 p-3 rounded-3 border bg-white">
-                <div className="fw-bold small mb-2">
-                  Structured Chapter Bundle: {currentStructuredChapter.title}
+                <div className="d-flex justify-content-between align-items-center mb-2">
+                  <div className="fw-bold small">
+                    Structured Chapter Bundle: {currentStructuredChapter.title}
+                  </div>
+                  {currentStructuredChapter.notes?.lightPdfUrl && (
+                    <a
+                      href={currentStructuredChapter.notes.lightPdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-sm btn-link p-0 small"
+                    >
+                      Light PDF
+                    </a>
+                  )}
                 </div>
                 {currentStructuredChapter.notes?.summaryPoints?.length > 0 && (
                   <div className="small text-muted mb-2">
@@ -1202,7 +1236,10 @@ export default function StudentPanel({
                 )}
                 {currentStructuredChapter.copyPenTasks?.dailyTask?.title && (
                   <div className="small text-muted mb-2">
-                    <strong>Copy-Pen Daily Task:</strong> {currentStructuredChapter.copyPenTasks.dailyTask.title}
+                    <strong>Copy-Pen Daily Task:</strong> {currentStructuredChapter.copyPenTasks.dailyTask.title}{' '}
+                    <span className="badge bg-light text-dark border">
+                      {currentStructuredChapter.copyPenTasks.dailyTask.photoCheckIn?.status || 'Needs Check'}
+                    </span>
                   </div>
                 )}
                 {currentStructuredChapter.worksheet?.questions?.length > 0 && (
@@ -1465,7 +1502,7 @@ export default function StudentPanel({
               icon: 'library',
               onPress: () => {
                 setBottomTab('home');
-                if (onOpenLibrary) onOpenLibrary();
+                if (onOpenLibrary) onOpenLibrary(currentStructuredChapter?.chapterId);
               }
             },
             { key: 'profile', label: 'Profile', icon: 'profile', onPress: () => setBottomTab('profile') }
