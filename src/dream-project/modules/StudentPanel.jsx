@@ -1,8 +1,9 @@
-// StudentPanel.jsx — Student Panel Core Module (Scoped Course + Milestones + RTDB 2P/4P + Live Rooms)
+// StudentPanel.jsx — Student Panel Core Module (Scoped Course + Milestones + RTDB 2P/4P + Live Rooms + Content Data)
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ref, onValue, update, set, remove, push } from 'firebase/database';
 import { db, auth } from '../../firebase';
 import * as assetManager from '../services/assetManager';
+import { getPublishedChapters, calculateChapterProgress } from '../utils/contentLoader';
 
 const rawImages = assetManager.ASSET_PATHS?.images || assetManager.IMAGE_PATHS || {};
 const rawAnims = assetManager.ASSET_PATHS?.animations || assetManager.ANIMATION_PATHS || {};
@@ -166,9 +167,31 @@ function BottomTabIcon({ name, size = 18 }) {
 
 const COURSES_CATALOG = [
   {
+    id: 'class-9-maths',
+    classId: 'class-9',
+    classLabel: 'Class 9',
+    subject: 'Mathematics',
+    subjectId: 'mathematics',
+    title: 'Class 9 Maths — Ganita Manjari & Coordinate Geometry',
+    topTeachers: [
+      { id: 't-901', name: 'Siddharth Nair', subject: 'Mathematics', rating: '4.9', isPaid: false, planId: 'free_mvp' }
+    ],
+    subjects: [
+      {
+        id: 'mathematics',
+        name: 'Mathematics',
+        chapters: [
+          { id: 'ch-01-orienting-yourself-coordinates', title: 'Ch 1: Orienting Yourself: The Use of Coordinates', questionCount: 5 }
+        ]
+      }
+    ]
+  },
+  {
     id: 'class-10-science',
+    classId: 'class-10',
     classLabel: 'Class 10',
     subject: 'Science',
+    subjectId: 'science',
     title: 'Class 10 Science — Physics, Chem & Bio',
     topTeachers: [
       { id: 't-101', name: 'Ananya Verma', subject: 'Physics', rating: '4.9', isPaid: false, planId: 'free_mvp' },
@@ -195,8 +218,10 @@ const COURSES_CATALOG = [
   },
   {
     id: 'class-10-maths',
+    classId: 'class-10',
     classLabel: 'Class 10',
     subject: 'Mathematics',
+    subjectId: 'mathematics',
     title: 'Class 10 Maths — Algebra, Trig & Geometry',
     topTeachers: [
       { id: 't-201', name: 'Siddharth Nair', subject: 'Mathematics', rating: '4.9', isPaid: false, planId: 'free_mvp' }
@@ -278,9 +303,10 @@ export default function StudentPanel({
   const [activeCourseId, setActiveCourseId] = useState(COURSES_CATALOG[0].id);
   const [scopedMap, setScopedMap] = useState({});
   const [restoreBadge, setRestoreBadge] = useState('');
-  const [selectedSubjectId, setSelectedSubjectId] = useState('physics');
-  const [selectedChapterIds, setSelectedChapterIds] = useState(['ch-light']);
+  const [selectedSubjectId, setSelectedSubjectId] = useState('mathematics');
+  const [selectedChapterIds, setSelectedChapterIds] = useState(['ch-01-orienting-yourself-coordinates']);
   const [combinedMode, setCombinedMode] = useState(false);
+  const [activeStructuredChapterId, setActiveStructuredChapterId] = useState('ch-01-orienting-yourself-coordinates');
 
   const [searchText, setSearchText] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -390,6 +416,23 @@ export default function StudentPanel({
     [activeCourseId]
   );
 
+  const structuredChapters = useMemo(() => {
+    const bySubject = getPublishedChapters({
+      classId: activeCourse.classId,
+      subjectId: activeCourse.subjectId
+    });
+    if (bySubject.length > 0) return bySubject;
+    return getPublishedChapters({ classId: activeCourse.classId });
+  }, [activeCourse.classId, activeCourse.subjectId]);
+
+  const currentStructuredChapter = useMemo(() => {
+    return (
+      structuredChapters.find((c) => c.chapterId === activeStructuredChapterId) ||
+      structuredChapters[0] ||
+      null
+    );
+  }, [structuredChapters, activeStructuredChapterId]);
+
   const currentScoped = useMemo(() => {
     const saved = scopedMap[activeCourse.id] || {};
     return {
@@ -402,6 +445,17 @@ export default function StudentPanel({
     };
   }, [scopedMap, activeCourse.id]);
 
+  const chapterProgressSummary = useMemo(() => {
+    const stepMap = {};
+    if (currentStructuredChapter) {
+      const cid = currentStructuredChapter.chapterId;
+      if (currentScoped.completedTasks[`${cid}__notes`]) stepMap[`${cid}:notes`] = true;
+      if (currentScoped.completedTasks[`${cid}__copy_pen`]) stepMap[`${cid}:copyPen`] = true;
+      if (currentScoped.completedTasks[`${cid}__quiz`]) stepMap[`${cid}:worksheet`] = true;
+    }
+    return calculateChapterProgress(currentStructuredChapter, stepMap);
+  }, [currentStructuredChapter, currentScoped.completedTasks]);
+
   const activeSubject = useMemo(() => {
     return (
       activeCourse.subjects.find((s) => s.id === selectedSubjectId) ||
@@ -410,11 +464,23 @@ export default function StudentPanel({
   }, [activeCourse, selectedSubjectId]);
 
   const filteredChapters = useMemo(() => {
-    const list = activeSubject?.chapters || [];
+    const baseList = activeSubject?.chapters || [];
+    const mergedMap = new Map();
+    baseList.forEach((ch) => mergedMap.set(ch.id, ch));
+    structuredChapters.forEach((sc) => {
+      if (!mergedMap.has(sc.chapterId)) {
+        mergedMap.set(sc.chapterId, {
+          id: sc.chapterId,
+          title: `Ch ${sc.sequenceOrder}: ${sc.title}`,
+          questionCount: sc.worksheet?.questions?.length || 0
+        });
+      }
+    });
+    const list = Array.from(mergedMap.values());
     const q = searchText.trim().toLowerCase();
     if (!q) return list;
     return list.filter((ch) => ch.title.toLowerCase().includes(q));
-  }, [activeSubject, searchText]);
+  }, [activeSubject, structuredChapters, searchText]);
 
   const trophyProgress = useMemo(() => {
     const totalStars = currentScoped.stars;
@@ -441,12 +507,12 @@ export default function StudentPanel({
     setActiveCourseId(nextCourseId);
     const targetCourse = COURSES_CATALOG.find((c) => c.id === nextCourseId);
     const hasSaved = Boolean(scopedMap[nextCourseId]);
-    setSelectedSubjectId(targetCourse?.subjects?.[0]?.id || '');
+    const nextSub = targetCourse?.subjects?.[0];
+    setSelectedSubjectId(nextSub?.id || '');
     setSelectedChapterIds(
-      targetCourse?.subjects?.[0]?.chapters?.[0]?.id
-        ? [targetCourse.subjects[0].chapters[0].id]
-        : []
+      nextSub?.chapters?.[0]?.id ? [nextSub.chapters[0].id] : []
     );
+    setActiveStructuredChapterId(nextSub?.chapters?.[0]?.id || '');
     setCombinedMode(false);
     playSoundAsset('questionPop', soundOn);
     setRestoreBadge(
@@ -457,6 +523,7 @@ export default function StudentPanel({
   };
 
   const handleToggleChapterSelect = (chapterId) => {
+    setActiveStructuredChapterId(chapterId);
     setSelectedChapterIds((prev) => {
       const exists = prev.includes(chapterId);
       const next = exists ? prev.filter((id) => id !== chapterId) : [...prev, chapterId];
@@ -988,6 +1055,24 @@ export default function StudentPanel({
             )}
           </div>
         </div>
+
+        {currentStructuredChapter && (
+          <div className="mt-3 pt-3 border-top">
+            <div className="d-flex justify-content-between small mb-1">
+              <strong>
+                Chapter Progress: {currentStructuredChapter.title} ({chapterProgressSummary.percent}%)
+              </strong>
+              <span className="text-muted">Next: {chapterProgressSummary.nextStepLabel}</span>
+            </div>
+            <div className="progress rounded-pill" style={{ height: '7px' }}>
+              <div
+                className="progress-bar bg-success"
+                role="progressbar"
+                style={{ width: `${chapterProgressSummary.percent}%` }}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {bottomTab === 'home' && (
@@ -1104,6 +1189,29 @@ export default function StudentPanel({
                 );
               })}
             </div>
+
+            {currentStructuredChapter && (
+              <div className="mt-3 p-3 rounded-3 border bg-white">
+                <div className="fw-bold small mb-2">
+                  Structured Chapter Bundle: {currentStructuredChapter.title}
+                </div>
+                {currentStructuredChapter.notes?.summaryPoints?.length > 0 && (
+                  <div className="small text-muted mb-2">
+                    <strong>Key Note:</strong> {currentStructuredChapter.notes.summaryPoints[0]}
+                  </div>
+                )}
+                {currentStructuredChapter.copyPenTasks?.dailyTask?.title && (
+                  <div className="small text-muted mb-2">
+                    <strong>Copy-Pen Daily Task:</strong> {currentStructuredChapter.copyPenTasks.dailyTask.title}
+                  </div>
+                )}
+                {currentStructuredChapter.worksheet?.questions?.length > 0 && (
+                  <div className="small text-muted">
+                    <strong>Worksheet Questions:</strong> {currentStructuredChapter.worksheet.questions.length} ready with step-by-step model answers.
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="card border-0 shadow-sm rounded-4 p-3 bg-white">
