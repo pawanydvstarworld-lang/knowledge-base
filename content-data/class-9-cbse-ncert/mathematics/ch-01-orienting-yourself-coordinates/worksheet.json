@@ -1,0 +1,137 @@
+{
+  "classId": "class-9",
+  "courseId": "ncert-class-9-maths-ganita-manjari",
+  "subjectId": "mathematics",
+  "chapterId": "ch-01-orienting-yourself-coordinates",
+  "sequenceOrder": 1,
+  "step": 3,
+  "worksheetId": "ws-9m-ch01-01",
+  "title": "Orienting Yourself: The Use of Coordinates — Practice Worksheet",
+  "isPublished": true,
+  "accessType": "free",
+  "price": 0,
+  "pdfDownloadEnabled": true,
+
+  "checkMode": {
+    "studentChoiceAllowed": true,
+    "allowedModes": [
+      "end_check",
+      "per_question"
+    ],
+    "lockedByTeacher": false,
+    "lockedMode": null
+  },
+
+  "questions": [
+    {
+      "id": "q-9m-ch01-01",
+      "type": "mcq",
+      "question": "In which quadrant does the point (-4, 6) lie on the Cartesian plane?",
+      "options": [
+        "Quadrant I",
+        "Quadrant II",
+        "Quadrant III",
+        "Quadrant IV"
+      ],
+      "correctAnswer": "Quadrant II",
+      "conceptTags": [
+        "quadrants",
+        "sign-conventions",
+        "cartesian-plane"
+      ],
+      "modelAnswer": {
+        "finalAnswer": "Quadrant II",
+        "stepByStep": [
+          "Identify x-coordinate = -4 (negative, left of y-axis).",
+          "Identify y-coordinate = +6 (positive, above x-axis).",
+          "A point with (-, +) signs lies in Quadrant II."
+        ],
+        "commonMistake": "Confusing Quadrant II (-, +) with Quadrant IV (+, -) by checking y before x."
+      }
+    },
+    {
+      "id": "q-9m-ch01-02",
+      "type": "true_false",
+      "question": "The coordinates (2, 5) and (5, 2) represent the same point on the Cartesian plane.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correctAnswer": "False",
+      "conceptTags": [
+        "ordered-pair",
+        "coordinates"
+      ],
+      "modelAnswer": {
+        "finalAnswer": "False",
+        "stepByStep": [
+          "In (2, 5), x-coordinate is 2 and y-coordinate is 5.",
+          "In (5, 2), x-coordinate is 5 and y-coordinate is 2.",
+          "Since 2 is not equal to 5, the positions are different."
+        ],
+        "commonMistake": "Thinking order does not matter because both pairs contain the same numbers 2 and 5."
+      }
+    },
+    {
+      "id": "q-9m-ch01-03",
+      "type": "fill_in_the_blank",
+      "question": "Any point lying on the x-axis has its y-coordinate equal to ____.",
+      "correctAnswer": "0",
+      "conceptTags": [
+        "point-on-axis",
+        "x-axis"
+      ],
+      "modelAnswer": {
+        "finalAnswer": "0",
+        "stepByStep": [
+          "A point on the x-axis has zero perpendicular distance from the x-axis.",
+          "Therefore, its y-coordinate is 0 and its form is (x, 0)."
+        ],
+        "commonMistake": "Writing 0 as the x-coordinate instead of the y-coordinate for a point on the x-axis."
+      }
+    },
+    {
+      "id": "q-9m-ch01-04",
+      "type": "one_word",
+      "question": "What is the point of intersection of the x-axis and y-axis called?",
+      "correctAnswer": "Origin",
+      "conceptTags": [
+        "origin",
+        "axes"
+      ],
+      "modelAnswer": {
+        "finalAnswer": "Origin",
+        "stepByStep": [
+          "The horizontal x-axis and vertical y-axis intersect at right angles.",
+          "Their intersection point O(0, 0) is called the origin."
+        ],
+        "commonMistake": "Writing '(0, 0)' without naming the point 'Origin' when asked for the term."
+      }
+    },
+    {
+      "id": "q-9m-ch01-05",
+      "type": "mcq",
+      "question": "What is the distance between points A(2, 1) and B(5, 5) in the 2-D plane?",
+      "options": [
+        "3 units",
+        "4 units",
+        "5 units",
+        "7 units"
+      ],
+      "correctAnswer": "5 units",
+      "conceptTags": [
+        "distance-formula",
+        "2d-plane"
+      ],
+      "modelAnswer": {
+        "finalAnswer": "5 units",
+        "stepByStep": [
+          "Horizontal difference dx = 5 - 2 = 3.",
+          "Vertical difference dy = 5 - 1 = 4.",
+          "Distance AB = sqrt(3^2 + 4^2) = sqrt(9 + 16) = sqrt(25) = 5 units."
+        ],
+        "commonMistake": "Adding dx + dy directly (3 + 4 = 7) instead of squaring each difference and taking the square root."
+      }
+    }
+  ]
+}
