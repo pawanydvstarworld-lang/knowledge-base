@@ -261,17 +261,18 @@ function NavIcon({ name, size = 18 }) {
   }
 }
 
+// Single deduplicated drawer configuration (no repeated blocks)
 const LEFT_DRAWER_SECTIONS = [
   {
     heading: 'ACADEMIC & STUDY',
     items: [
       { id: 'dashboard', icon: 'dashboard', label: 'My Dashboard', action: 'home' },
       { id: 'batches', icon: 'calendar', label: 'My Batches & Schedule', pill: 'Live soon', pillClass: 'bg-danger-subtle text-danger', route: '/dream-project' },
-      { id: 'live-quiz', icon: 'live-cam', label: 'Live Classes & Quizzes', pill: 'LIVE', pillClass: 'bg-danger text-white', route: '/dream-project' },
+      { id: 'live-quiz', icon: 'live-cam', label: 'Live Classes & Quizzes', pill: 'LIVE', pillClass: 'bg-danger text-white', route: '/dream-project?tab=live' },
       { id: 'interactive-ws', icon: 'puzzle', label: 'Interactive Worksheets', trail: '✨', action: 'worksheets' },
       { id: 'pdf-ws', icon: 'pdf', label: 'PDF Worksheets & Tests', trail: '⬇️', action: 'worksheets' },
       { id: 'notes', icon: 'book-amber', label: 'Notes & Reference Material', action: 'worksheets' },
-      { id: 'open-lib', icon: 'library-bars', label: 'Open Library (All Subjects)', route: '/dream-project' }
+      { id: 'open-lib', icon: 'library-bars', label: 'Open Library (All Subjects)', route: '/dream-project?tab=worksheets' }
     ]
   },
   {
@@ -292,7 +293,7 @@ const LEFT_DRAWER_SECTIONS = [
   {
     heading: 'TEACHER CORNER',
     items: [
-      { id: 'teacher-studio', icon: 'studio', label: 'Teacher Studio (Switch View)', sub: 'Create Batch & Go Live', route: '/dream-project' }
+      { id: 'teacher-studio', icon: 'studio', label: 'Teacher Studio (Switch View)', sub: 'Create Batch & Go Live', route: '/dream-project?tab=teacher' }
     ]
   },
   {
@@ -314,17 +315,6 @@ const APP_STYLES = `
     background: linear-gradient(135deg, #581c87 0%, #be185d 100%);
     border: none; color: #fff; border-radius: 12px; padding: 10px 16px; font-weight: 700;
   }
-  .kb-google-btn {
-    background: #fff; border: 1.5px solid #e2e8f0; color: #1e293b;
-    border-radius: 12px; padding: 11px 16px; font-weight: 700;
-  }
-  .kb-segmented { background: #f1f5f9; padding: 4px; border-radius: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  .kb-seg-btn { border: none; background: transparent; padding: 9px 12px; border-radius: 9px; font-weight: 700; font-size: 0.9rem; color: #64748b; }
-  .kb-seg-btn.active { background: #fff; color: #6b21a8; }
-  .kb-input-group { border: 1.5px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #f8fafc; }
-  .kb-input-group .form-control { border: none; background: transparent; padding: 11px 12px; box-shadow: none !important; }
-  .kb-role-card { border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; cursor: pointer; background: #f8fafc; text-align: center; }
-  .kb-role-card.selected { border-color: #be185d; background: #fdf2f8; color: #831843; }
   .kb-pill-scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
   .kb-pill-scroll::-webkit-scrollbar { display: none; }
   .kb-drawer-backdrop {
@@ -389,6 +379,10 @@ function LeftDrawerMenu({
 
   if (!open) return null;
 
+  const uniqueSections = Array.from(
+    new Map(LEFT_DRAWER_SECTIONS.map((sec) => [sec.heading, sec])).values()
+  );
+
   const handleItem = (item) => {
     onClose();
     if (item.route) {
@@ -397,6 +391,10 @@ function LeftDrawerMenu({
     }
     if (item.action === 'worksheets') {
       onFocusWorksheets();
+      return;
+    }
+    if (item.action === 'home') {
+      onNavigateRoute('/');
       return;
     }
     if (item.action === 'profile_or_login') {
@@ -441,7 +439,7 @@ function LeftDrawerMenu({
                 {currentUser?.fullName || 'Student Learner'}
               </div>
               <div className="text-muted text-truncate" style={{ fontSize: '11px' }}>
-                {currentUser?.className || 'Class 10 • NCERT & CBSE'}
+                {currentUser?.className || 'Class 9 • NCERT & CBSE'}
               </div>
             </div>
           </div>
@@ -459,51 +457,56 @@ function LeftDrawerMenu({
           </button>
         </div>
 
-        {LEFT_DRAWER_SECTIONS.map((sec) => (
-          <div key={sec.heading} className="mb-3">
-            <div
-              className="text-muted fw-bold px-2 mb-1"
-              style={{ fontSize: '10px', letterSpacing: '0.5px' }}
-            >
-              {sec.heading}
+        {uniqueSections.map((sec) => {
+          const uniqueItems = Array.from(
+            new Map((sec.items || []).map((it) => [it.id, it])).values()
+          );
+          return (
+            <div key={sec.heading} className="mb-3">
+              <div
+                className="text-muted fw-bold px-2 mb-1"
+                style={{ fontSize: '10px', letterSpacing: '0.5px' }}
+              >
+                {sec.heading}
+              </div>
+              <div className="d-flex flex-column gap-1">
+                {uniqueItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleItem(item)}
+                    className="kb-drop-item"
+                  >
+                    <span className="d-flex align-items-start gap-2" style={{ minWidth: 0 }}>
+                      <span className="mt-1">
+                        <NavIcon name={item.icon} size={17} />
+                      </span>
+                      <span style={{ whiteSpace: 'normal' }}>
+                        <span className="d-block">{item.label}</span>
+                        {item.sub && (
+                          <span className="text-muted d-block" style={{ fontSize: '10.5px', fontWeight: 400 }}>
+                            {item.sub}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    {item.pill && (
+                      <span className={`badge rounded-pill flex-shrink-0 ${item.pillClass}`} style={{ fontSize: '10px' }}>
+                        {item.pill}
+                      </span>
+                    )}
+                    {item.trail && (
+                      <span className="flex-shrink-0" style={{ fontSize: '12px' }}>
+                        {item.trail}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="d-flex flex-column gap-1">
-              {sec.items.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => handleItem(item)}
-                  className="kb-drop-item"
-                >
-                  <span className="d-flex align-items-start gap-2" style={{ minWidth: 0 }}>
-                    <span className="mt-1">
-                      <NavIcon name={item.icon} size={17} />
-                    </span>
-                    <span style={{ whiteSpace: 'normal' }}>
-                      <span className="d-block">{item.label}</span>
-                      {item.sub && (
-                        <span className="text-muted d-block" style={{ fontSize: '10.5px', fontWeight: 400 }}>
-                          {item.sub}
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                  {item.pill && (
-                    <span className={`badge rounded-pill flex-shrink-0 ${item.pillClass}`} style={{ fontSize: '10px' }}>
-                      {item.pill}
-                    </span>
-                  )}
-                  {item.trail && (
-                    <span className="flex-shrink-0" style={{ fontSize: '12px' }}>
-                      {item.trail}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
+          );
+        })}
 
         {installPrompt && (
           <button type="button" role="menuitem" onClick={onInstall} className="kb-drop-item mb-1">
@@ -548,8 +551,14 @@ function BottomBar({ onOpenProfile, onOpenLogin, onFocusLibrary }) {
   const location = useLocation();
   const { currentUser } = useAuth();
 
+  const search = new URLSearchParams(location.search);
+  const tabParam = search.get('tab');
+
   const isHome = location.pathname === '/';
   const isDream = location.pathname.startsWith('/dream-project') || location.pathname === '/hub';
+  const isLive = isDream && tabParam === 'live';
+  const isLibrary = isDream && tabParam === 'worksheets';
+  const isBatches = isDream && !isLive && !isLibrary;
 
   const tabs = [
     {
@@ -563,24 +572,24 @@ function BottomBar({ onOpenProfile, onOpenLogin, onFocusLibrary }) {
       key: 'batches',
       label: 'Batches',
       icon: 'batches',
-      active: isDream,
+      active: isBatches,
       onClick: () => navigate('/dream-project')
     },
     {
       key: 'live',
       label: 'Live',
       icon: 'live',
-      active: false,
-      onClick: () => navigate('/dream-project')
+      active: isLive,
+      onClick: () => navigate('/dream-project?tab=live')
     },
     {
       key: 'library',
       label: 'Library',
       icon: 'library',
-      active: false,
+      active: isLibrary,
       onClick: () => {
-        if (!isHome) navigate('/');
-        if (onFocusLibrary) onFocusLibrary();
+        if (!isHome) navigate('/dream-project?tab=worksheets');
+        else if (onFocusLibrary) onFocusLibrary();
       }
     },
     {
