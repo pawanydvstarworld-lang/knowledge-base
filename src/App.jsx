@@ -6,6 +6,7 @@ import AuthCard from './components/AuthCard';
 import ProfileModal from './components/ProfileModal';
 import WorksheetPage from './components/WorksheetPage';
 import * as DreamProjectMod from './dream-project/DreamProject';
+import { resolveTeacherEntry } from './dream-project/services/dreamBackend';
 
 const DreamProject = DreamProjectMod.default || DreamProjectMod.DreamProject;
 const DEFAULT_AVATAR = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
@@ -261,14 +262,13 @@ function NavIcon({ name, size = 18 }) {
   }
 }
 
-// Single deduplicated drawer configuration (no repeated blocks)
 const LEFT_DRAWER_SECTIONS = [
   {
     heading: 'ACADEMIC & STUDY',
     items: [
       { id: 'dashboard', icon: 'dashboard', label: 'My Dashboard', action: 'home' },
       { id: 'batches', icon: 'calendar', label: 'My Batches & Schedule', pill: 'Live soon', pillClass: 'bg-danger-subtle text-danger', route: '/dream-project' },
-      { id: 'live-quiz', icon: 'live-cam', label: 'Live Classes & Quizzes', pill: 'LIVE', pillClass: 'bg-danger text-white', route: '/dream-project?tab=live' },
+      { id: 'live-quiz', icon: 'live-cam', label: 'Live Classes & Quizzes', pill: 'LIVE', pillClass: 'bg-danger text-white', intent: 'live' },
       { id: 'interactive-ws', icon: 'puzzle', label: 'Interactive Worksheets', trail: '✨', action: 'worksheets' },
       { id: 'pdf-ws', icon: 'pdf', label: 'PDF Worksheets & Tests', trail: '⬇️', action: 'worksheets' },
       { id: 'notes', icon: 'book-amber', label: 'Notes & Reference Material', action: 'worksheets' },
@@ -293,7 +293,7 @@ const LEFT_DRAWER_SECTIONS = [
   {
     heading: 'TEACHER CORNER',
     items: [
-      { id: 'teacher-studio', icon: 'studio', label: 'Teacher Studio (Switch View)', sub: 'Create Batch & Go Live', route: '/dream-project?tab=teacher' }
+      { id: 'teacher-studio', icon: 'studio', label: 'Teacher Studio (Switch View)', sub: 'Create Batch & Go Live', intent: 'studio' }
     ]
   },
   {
@@ -365,6 +365,36 @@ const APP_STYLES = `
   }
 `;
 
+function useIntentNavigator() {
+  const navigate = useNavigate();
+  const { currentUser } = useAuth();
+
+  return (intent) => {
+    const isAdminVerified =
+      typeof sessionStorage !== 'undefined' &&
+      sessionStorage.getItem('kb_admin_verified') === 'true';
+    const decision = resolveTeacherEntry({
+      user: currentUser,
+      intent,
+      isAdminVerified
+    });
+
+    if (decision.target === 'teacher_panel') {
+      navigate(`/dream-project?tab=teacher&section=${decision.section}`);
+      return;
+    }
+    if (decision.target === 'live_room') {
+      navigate('/dream-project?tab=live');
+      return;
+    }
+    if (decision.reason === 'blocked') {
+      navigate('/');
+      return;
+    }
+    navigate('/dream-project?tab=student');
+  };
+}
+
 function LeftDrawerMenu({
   open,
   onClose,
@@ -376,6 +406,7 @@ function LeftDrawerMenu({
   onInstall
 }) {
   const { currentUser, logoutUser } = useAuth();
+  const handleIntent = useIntentNavigator();
 
   if (!open) return null;
 
@@ -385,6 +416,10 @@ function LeftDrawerMenu({
 
   const handleItem = (item) => {
     onClose();
+    if (item.intent) {
+      handleIntent(item.intent);
+      return;
+    }
     if (item.route) {
       onNavigateRoute(item.route);
       return;
@@ -550,6 +585,7 @@ function BottomBar({ onOpenProfile, onOpenLogin, onFocusLibrary }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser } = useAuth();
+  const handleIntent = useIntentNavigator();
 
   const search = new URLSearchParams(location.search);
   const tabParam = search.get('tab');
@@ -580,7 +616,7 @@ function BottomBar({ onOpenProfile, onOpenLogin, onFocusLibrary }) {
       label: 'Live',
       icon: 'live',
       active: isLive,
-      onClick: () => navigate('/dream-project?tab=live')
+      onClick: () => handleIntent('live')
     },
     {
       key: 'library',
