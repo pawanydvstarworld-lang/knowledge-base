@@ -6,7 +6,7 @@ import { auth, db } from '../firebase';
 import { subscribeDreamAuth, syncDreamUser, loginWithDreamGoogle } from './services/dreamBackend';
 import { parseMarkdownFile, renderSimpleMarkdown } from './utils/markdownHelper';
 import StudentPanel from './modules/StudentPanel';
-import TeacherPanel from './modules/TeacherPanel';
+import TeacherPanel from './modules/teacher/TeacherPanel';
 import LiveRoom from './modules/LiveRoom';
 
 const phaseFiles = import.meta.glob('./phases/*.md', {
@@ -15,6 +15,8 @@ const phaseFiles = import.meta.glob('./phases/*.md', {
   eager: true
 });
 const existingWorksheetFiles = import.meta.glob('../worksheets/*.jsx', { eager: true });
+
+const VALID_TABS = new Set(['student', 'teacher', 'worksheets', 'live', 'phases']);
 
 function formatWorksheetSlug(slug = '') {
   return String(slug)
@@ -27,10 +29,17 @@ function formatWorksheetSlug(slug = '') {
 function DreamProject({ openForAll = true }) {
   const [searchParams] = useSearchParams();
   const invitedRoomId = searchParams.get('room') || '';
+  const requestedTab = (searchParams.get('tab') || '').toLowerCase();
+
+  const resolveInitialTab = () => {
+    if (invitedRoomId) return 'live';
+    if (VALID_TABS.has(requestedTab)) return requestedTab;
+    return 'student';
+  };
 
   const [dreamUser, setDreamUser] = useState(null);
   const [authUser, setAuthUser] = useState(() => auth?.currentUser || null);
-  const [activeTab, setActiveTab] = useState(invitedRoomId ? 'live' : 'student');
+  const [activeTab, setActiveTab] = useState(resolveInitialTab);
   const [heroMenuOpen, setHeroMenuOpen] = useState(false);
   const [launchedRoomId, setLaunchedRoomId] = useState('');
   const [activeWorksheetSlug, setActiveWorksheetSlug] = useState('');
@@ -40,11 +49,20 @@ function DreamProject({ openForAll = true }) {
   const [authErr, setAuthErr] = useState('');
 
   useEffect(() => {
-    const unsubAuth = subscribeDreamAuth(async (user) => {
-      setAuthUser(user || null);
-      if (user) {
+    if (invitedRoomId) {
+      setActiveTab('live');
+    } else if (VALID_TABS.has(requestedTab)) {
+      setActiveTab(requestedTab);
+    }
+  }, [invitedRoomId, requestedTab]);
+
+  useEffect(() => {
+    const unsubAuth = subscribeDreamAuth(async (payload) => {
+      const user = payload?.user || payload || null;
+      setAuthUser(user);
+      if (user?.uid) {
         try {
-          const synced = await syncDreamUser(user);
+          const synced = payload?.profile || (await syncDreamUser(user));
           setDreamUser(
             synced || {
               uid: user.uid,
@@ -84,7 +102,7 @@ function DreamProject({ openForAll = true }) {
 
   const effectiveUser = useMemo(() => {
     if (dreamUser) return dreamUser;
-    if (authUser) {
+    if (authUser?.uid) {
       return {
         uid: authUser.uid,
         name: authUser.displayName || 'Student',
@@ -129,24 +147,21 @@ function DreamProject({ openForAll = true }) {
 
   const phases = useMemo(() => {
     return Object.entries(phaseFiles).map(([filePath, raw]) =>
-      parseMarkdownFile(filePath, raw)
+      parseMarkdownFile(raw)
     );
   }, []);
 
-  const [selectedPhaseId, setSelectedPhaseId] = useState(() => phases[0]?.id || '');
-
-  const activePhase = useMemo(
-    () => phases.find((p) => p.id === selectedPhaseId) || phases[0] || null,
-    [phases, selectedPhaseId]
-  );
+  const [selectedPhaseIdx, setSelectedPhaseIdx] = useState(0);
+  const activePhase = phases[selectedPhaseIdx] || phases[0] || null;
 
   const handleQuickGoogleSignIn = async () => {
     setAuthErr('');
     setAuthBusy(true);
     try {
-      const user = await loginWithDreamGoogle();
-      if (user) {
-        const synced = await syncDreamUser(user);
+      const result = await loginWithDreamGoogle();
+      const user = result?.user || result;
+      if (user?.uid) {
+        const synced = result?.profile || (await syncDreamUser(user));
         if (synced) setDreamUser(synced);
       }
     } catch (err) {
@@ -282,7 +297,7 @@ function DreamProject({ openForAll = true }) {
         />
       )}
 
-      {/* Tab 2: Teacher Panel */}
+      {/* Tab 2: Teacher Panel (from modules/teacher/TeacherPanel.jsx) */}
       {activeTab === 'teacher' && (
         <TeacherPanel
           currentUser={effectiveUser}
@@ -373,22 +388,22 @@ function DreamProject({ openForAll = true }) {
       {activeTab === 'phases' && activePhase && (
         <div className="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white">
           <div className="d-flex flex-wrap gap-2 mb-3">
-            {phases.map((ph) => (
+            {phases.map((ph, idx) => (
               <button
-                key={ph.id}
+                key={ph.title || idx}
                 type="button"
-                onClick={() => setSelectedPhaseId(ph.id)}
+                onClick={() => setSelectedPhaseIdx(idx)}
                 className={`btn btn-sm rounded-pill px-3 ${
-                  activePhase.id === ph.id ? 'btn-dark fw-bold' : 'btn-light border'
+                  selectedPhaseIdx === idx ? 'btn-dark fw-bold' : 'btn-light border'
                 }`}
               >
-                {ph.meta?.title || ph.id}
+                {ph.title || `Guide ${idx + 1}`}
               </button>
             ))}
           </div>
           <div className="border-top pt-3">
-            <h5 className="fw-bold mb-2">{activePhase.meta?.title || activePhase.id}</h5>
-            {renderSimpleMarkdown(activePhase.body)}
+            <h5 className="fw-bold mb-2">{activePhase.title}</h5>
+            <div dangerouslySetInnerHTML={{ __html: renderSimpleMarkdown(activePhase.body) }} />
           </div>
         </div>
       )}
