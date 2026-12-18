@@ -15,6 +15,62 @@ import { db, auth, googleProvider } from '../../firebase';
 const ROOT = 'dreamProject';
 
 // ==========================================
+// 0. ROLE / INTENT RESOLVER (STUDIO & LIVE)
+// ==========================================
+export function resolveTeacherEntry({ user, intent = 'studio', isAdminVerified = false } = {}) {
+  const role = String(user?.role || '').toLowerCase();
+  const isBlocked = Boolean(user?.blocked);
+  const isApprovedTeacher = role === 'teacher' && Boolean(user?.approved) && !isBlocked;
+  const isPendingTeacher = role === 'teacher' && !user?.approved && !isBlocked;
+  const canAccessTeacherPanel = Boolean(isApprovedTeacher || isAdminVerified);
+
+  if (isBlocked) {
+    return { allowed: false, reason: 'blocked', target: 'blocked', section: 'curriculum', badge: 'Blocked' };
+  }
+
+  if (intent === 'live') {
+    if (canAccessTeacherPanel) {
+      return {
+        allowed: true,
+        reason: isAdminVerified ? 'admin_verified' : 'approved_teacher',
+        target: 'teacher_panel',
+        section: 'live',
+        badge: 'Host / Teach Live'
+      };
+    }
+    return {
+      allowed: true,
+      reason: isPendingTeacher ? 'pending_teacher_participant' : 'learner_participant',
+      target: 'live_room',
+      section: 'live',
+      badge: 'Participant View'
+    };
+  }
+
+  if (canAccessTeacherPanel) {
+    return {
+      allowed: true,
+      reason: isAdminVerified ? 'admin_verified' : 'approved_teacher',
+      target: 'teacher_panel',
+      section: 'curriculum',
+      badge: 'Teacher Panel'
+    };
+  }
+
+  if (isPendingTeacher) {
+    return {
+      allowed: false,
+      reason: 'pending_approval',
+      target: 'pending_verification',
+      section: 'curriculum',
+      badge: 'Pending Approval'
+    };
+  }
+
+  return { allowed: false, reason: 'role_required', target: 'auth_or_hub', section: 'curriculum', badge: 'Teacher Only' };
+}
+
+// ==========================================
 // 1. HELPER: AUTO-TAGS & MINOR CHAT SAFETY
 // ==========================================
 export function extractDerivedTags(title = '', keywords = '', extra = {}) {
@@ -27,11 +83,8 @@ export function extractDerivedTags(title = '', keywords = '', extra = {}) {
 
 export function sanitizeChatText(text = '', isMinor = false) {
   let clean = String(text).trim().slice(0, 500);
-  // 10-digit mobile numbers mask karna
   clean = clean.replace(/\b\d{10}\b/g, '[Phone Hidden]');
-  // Email addresses mask karna
   clean = clean.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '[Email Hidden]');
-  // Minors ke liye external links block karna
   if (isMinor) {
     clean = clean.replace(/(https?:\/\/|www\.)\S+/gi, '[Link Blocked for Safety]');
   }
@@ -96,8 +149,8 @@ export async function syncDreamUser(user, extra = {}) {
       email: user.email || '',
       photoURL: user.photoURL || '',
       username,
-      role: 'student', // student | teacher | moderator | super_admin
-      mentorTier: 'none', // none | contributor | full_mentor
+      role: 'student',
+      mentorTier: 'none',
       isVerifiedEducator: false,
       isMinor: extra.isMinor ?? true,
       routineEnabled: true,
@@ -166,23 +219,16 @@ export async function publishDreamContent(uid, creatorInfo, metadata, assessment
     language: metadata.language || 'English',
     board: metadata.board || 'CBSE',
     description: metadata.description || '',
-    visibility: metadata.visibility || 'public', // public | private | restricted
+    visibility: metadata.visibility || 'public',
     allowedBatches: metadata.allowedBatches || [],
-    status: 'published', // draft | published | archived | trash | hold
+    status: 'published',
     version: 1,
     originalCreatorId: uid,
     originalCreatorName: creatorInfo?.name || 'Educator',
     isVerifiedEducator: Boolean(creatorInfo?.isVerifiedEducator),
     fileUrl: metadata.fileUrl || '',
     sha256Hash: metadata.sha256Hash || '',
-    stats: {
-      views: 0,
-      likes: 0,
-      dislikes: 0,
-      saves: 0,
-      downloads: 0,
-      attempts: 0
-    },
+    stats: { views: 0, likes: 0, dislikes: 0, saves: 0, downloads: 0, attempts: 0 },
     createdAt: Date.now(),
     updatedAt: Date.now()
   };
@@ -216,12 +262,7 @@ export async function trackDistributorReach(studentUid, contentId, distributorUi
   const reachRef = ref(db, `${ROOT}/distributorReach/${studentUid}_${contentId}`);
   await runTransaction(reachRef, (current) => {
     if (current !== null) return current;
-    return {
-      studentUid,
-      contentId,
-      firstDistributorId: distributorUid,
-      createdAt: Date.now()
-    };
+    return { studentUid, contentId, firstDistributorId: distributorUid, createdAt: Date.now() };
   });
 }
 
@@ -231,11 +272,7 @@ export async function saveToMyLearning(uid, contentId, folderName = 'General') {
   const snap = await get(savedRef);
   if (snap.exists()) return { saved: true };
 
-  await set(savedRef, {
-    contentId,
-    folderName,
-    savedAt: Date.now()
-  });
+  await set(savedRef, { contentId, folderName, savedAt: Date.now() });
   await runTransaction(ref(db, `${ROOT}/content/${contentId}/stats/saves`), (c) => (c || 0) + 1);
   return { saved: true };
 }
@@ -252,11 +289,7 @@ export async function toggleMyLearningSave(uid, contentId, folderName = 'General
     return { saved: false };
   }
 
-  await set(savedRef, {
-    contentId,
-    folderName,
-    savedAt: Date.now()
-  });
+  await set(savedRef, { contentId, folderName, savedAt: Date.now() });
   await runTransaction(statsSavesRef, (c) => (c || 0) + 1);
   return { saved: true };
 }
@@ -275,12 +308,8 @@ export async function createDreamCourse(teacherUid, teacherName, courseData) {
     subject: courseData.subject || '',
     classGrade: courseData.classGrade || '',
     visibility: courseData.visibility || 'public',
-    joinMode: courseData.joinMode || 'open', // open | approval | invite
-    starIncludedCategories: {
-      quiz: true,
-      mock: true,
-      worksheet: true
-    },
+    joinMode: courseData.joinMode || 'open',
+    starIncludedCategories: { quiz: true, mock: true, worksheet: true },
     createdAt: Date.now()
   };
   await set(courseRef, course);
@@ -336,14 +365,7 @@ export async function recordAssessmentResult(uid, { assessmentId, subject = 'Gen
   const earnedStars = percentageToStars(percentage);
 
   const attemptRef = push(ref(db, `${ROOT}/userProgress/${uid}/attempts/${assessmentId}`));
-  await set(attemptRef, {
-    subject,
-    category,
-    percentage,
-    earnedStars,
-    isOfficial,
-    completedAt: Date.now()
-  });
+  await set(attemptRef, { subject, category, percentage, earnedStars, isOfficial, completedAt: Date.now() });
 
   if (!isOfficial) return { earnedStars };
 
@@ -353,10 +375,7 @@ export async function recordAssessmentResult(uid, { assessmentId, subject = 'Gen
   const catStats = data.categoryTotals || {};
 
   const prevCat = catStats[category] || { sum: 0, count: 0 };
-  catStats[category] = {
-    sum: prevCat.sum + earnedStars,
-    count: prevCat.count + 1
-  };
+  catStats[category] = { sum: prevCat.sum + earnedStars, count: prevCat.count + 1 };
 
   const attemptedCategories = ['quiz', 'mock', 'worksheet'].filter((c) => (catStats[c]?.count || 0) > 0);
   const catAverages = {};
@@ -374,11 +393,7 @@ export async function recordAssessmentResult(uid, { assessmentId, subject = 'Gen
 
   await update(progressRef, {
     categoryTotals: catStats,
-    stars: {
-      overall: overallStars,
-      byCategory: catAverages,
-      updatedAt: Date.now()
-    }
+    stars: { overall: overallStars, byCategory: catAverages, updatedAt: Date.now() }
   });
 
   return { earnedStars, overallStars, byCategory: catAverages };
@@ -399,29 +414,25 @@ export async function createLiveRoom(hostUid, hostName, config) {
       hostName: hostName || 'Educator',
       title: config.title || 'Live Quiz Session',
       activityId: config.activityId || '',
-      accessMode: config.accessMode || 'open', // open | private
+      accessMode: config.accessMode || 'open',
       courseId: config.courseId || '',
       youtubeUrl: config.youtubeUrl || '',
       showVideo: Boolean(config.youtubeUrl),
-      delaySyncSec: Number(config.delaySyncSec || 0), // 0 | 3 | 5 | 8
+      delaySyncSec: Number(config.delaySyncSec || 0),
       leaderboardEnabled: config.leaderboardEnabled !== false,
       chatEnabled: config.chatEnabled !== false,
       createdAt: Date.now()
     },
     state: {
-      status: 'waiting', // waiting | active | paused | ended
-      pacingMode: config.pacingMode || 'teacher', // teacher | self
+      status: 'waiting',
+      pacingMode: config.pacingMode || 'teacher',
       currentQ: 0,
       questionActivatedAt: serverTimestamp(),
       isLocked: false,
       isRevealed: false
     },
     questions: config.questions || [],
-    leaderboardSummary: {
-      top10: [],
-      fastestTop3: [],
-      participantCount: 0
-    }
+    leaderboardSummary: { top10: [], fastestTop3: [], participantCount: 0 }
   };
 
   await set(roomRef, roomData);
