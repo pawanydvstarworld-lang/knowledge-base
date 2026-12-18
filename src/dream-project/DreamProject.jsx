@@ -7,6 +7,7 @@ import { subscribeDreamAuth, syncDreamUser, loginWithDreamGoogle } from './servi
 import { parseMarkdownFile, renderSimpleMarkdown } from './utils/markdownHelper';
 import StudentPanel from './modules/StudentPanel';
 import TeacherPanel from './modules/teacher/TeacherPanel';
+import TeacherDesktopFrame from './modules/teacher/TeacherDesktopFrame';
 import LiveRoom from './modules/LiveRoom';
 
 const phaseFiles = import.meta.glob('./phases/*.md', {
@@ -30,6 +31,7 @@ function DreamProject({ openForAll = true }) {
   const [searchParams] = useSearchParams();
   const invitedRoomId = searchParams.get('room') || '';
   const requestedTab = (searchParams.get('tab') || '').toLowerCase();
+  const requestedSection = (searchParams.get('section') || 'curriculum').toLowerCase();
 
   const resolveInitialTab = () => {
     if (invitedRoomId) return 'live';
@@ -146,9 +148,7 @@ function DreamProject({ openForAll = true }) {
   }, [mergedWorksheets, searchQuery]);
 
   const phases = useMemo(() => {
-    return Object.entries(phaseFiles).map(([filePath, raw]) =>
-      parseMarkdownFile(raw)
-    );
+    return Object.entries(phaseFiles).map(([, raw]) => parseMarkdownFile(raw));
   }, []);
 
   const [selectedPhaseIdx, setSelectedPhaseIdx] = useState(0);
@@ -198,7 +198,6 @@ function DreamProject({ openForAll = true }) {
 
   return (
     <div className="container py-3 pb-5" style={{ maxWidth: '1080px' }}>
-      {/* Hero Banner with Dropdown Menu */}
       <section
         className="p-3 p-md-4 mb-3 text-white rounded-4 shadow-sm"
         style={{
@@ -288,7 +287,6 @@ function DreamProject({ openForAll = true }) {
         <div className="alert alert-danger py-2 px-3 small rounded-3">⚠️ {authErr}</div>
       )}
 
-      {/* Tab 1: Student Panel */}
       {activeTab === 'student' && (
         <StudentPanel
           currentUser={effectiveUser}
@@ -297,15 +295,16 @@ function DreamProject({ openForAll = true }) {
         />
       )}
 
-      {/* Tab 2: Teacher Panel (from modules/teacher/TeacherPanel.jsx) */}
       {activeTab === 'teacher' && (
-        <TeacherPanel
-          currentUser={effectiveUser}
-          onLaunchLiveRoom={handleLaunchLiveRoom}
-        />
+        <TeacherDesktopFrame>
+          <TeacherPanel
+            currentUser={effectiveUser}
+            onLaunchLiveRoom={handleLaunchLiveRoom}
+            initialSection={requestedSection}
+          />
+        </TeacherDesktopFrame>
       )}
 
-      {/* Tab 3: Merged Worksheets */}
       {activeTab === 'worksheets' && (
         <div className="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white">
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -373,7 +372,6 @@ function DreamProject({ openForAll = true }) {
         </div>
       )}
 
-      {/* Tab 4: Live Room */}
       {activeTab === 'live' && (
         <div className="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white">
           <LiveRoom
@@ -384,7 +382,6 @@ function DreamProject({ openForAll = true }) {
         </div>
       )}
 
-      {/* Tab 5: Guides / Phases */}
       {activeTab === 'phases' && activePhase && (
         <div className="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white">
           <div className="d-flex flex-wrap gap-2 mb-3">
