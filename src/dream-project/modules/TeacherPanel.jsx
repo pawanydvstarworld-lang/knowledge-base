@@ -1,5 +1,5 @@
 // src/dream-project/modules/TeacherPanel.jsx — Desktop-First Teacher Panel (Dream Project)
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ref, onValue, set } from 'firebase/database';
 import { db, auth } from '../../firebase';
 import * as assetManager from '../services/assetManager';
@@ -234,17 +234,20 @@ const DEFAULT_BATCHES = [
   }
 ];
 
-export default function TeacherPanel({ currentUser, onLaunchLiveRoom }) {
+export default function TeacherPanel({ currentUser, onLaunchLiveRoom, initialSection = 'curriculum' }) {
   const uid = currentUser?.uid || auth?.currentUser?.uid || 'teacher-local';
   const teacherName = currentUser?.name || auth?.currentUser?.displayName || 'Teacher';
   const teacherPhoto = currentUser?.photoURL || auth?.currentUser?.photoURL || '';
 
   const [batches, setBatches] = useState(DEFAULT_BATCHES);
   const [activeBatchId, setActiveBatchId] = useState(DEFAULT_BATCHES[0].id);
-  const [activeSection, setActiveSection] = useState('curriculum'); // curriculum | roster | assistants | live | worksheets | copybox
+  const [activeSection, setActiveSection] = useState(initialSection); // curriculum | roster | assistants | live | worksheets | copybox
   const [banner, setBanner] = useState('');
   const [errorBanner, setErrorBanner] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(() => getSoundEnabled());
+
+  const batchesRef = useRef(batches);
+  batchesRef.current = batches;
 
   // + Create Batch Modal State
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -307,6 +310,10 @@ export default function TeacherPanel({ currentUser, onLaunchLiveRoom }) {
   const [feedbackInputs, setFeedbackInputs] = useState({});
 
   useEffect(() => {
+    setActiveSection(initialSection || 'curriculum');
+  }, [initialSection]);
+
+  useEffect(() => {
     setSoundEnabled(getSoundEnabled());
     if (!uid || uid === 'teacher-local') return;
     const unsub = onValue(ref(db, `dreamProject/teacherPanels/${uid}/batches`), (snap) => {
@@ -334,15 +341,14 @@ export default function TeacherPanel({ currentUser, onLaunchLiveRoom }) {
     } catch (_) {}
   };
 
+  // Explicit state + DB persistence (avoids duplicate writes in React StrictMode)
   const mutateBatch = (fn) => {
-    setBatches((prev) =>
-      prev.map((item) => {
-        if (item.id !== batch?.id) return item;
-        const updated = fn(item);
-        persistBatch(updated);
-        return updated;
-      })
-    );
+    const current = batchesRef.current.find((item) => item.id === batch?.id);
+    if (!current) return;
+    const updated = fn(current);
+    batchesRef.current = batchesRef.current.map((item) => (item.id === updated.id ? updated : item));
+    setBatches(batchesRef.current);
+    void persistBatch(updated);
   };
 
   const notifyInfo = (msg, cue = 'batchActionSuccess') => {
@@ -408,7 +414,9 @@ export default function TeacherPanel({ currentUser, onLaunchLiveRoom }) {
       copySubmissions: []
     };
 
-    setBatches((prev) => [created, ...prev]);
+    const nextBatches = [created, ...batchesRef.current];
+    batchesRef.current = nextBatches;
+    setBatches(nextBatches);
     setActiveBatchId(id);
     await persistBatch(created);
     setShowCreateModal(false);
@@ -589,7 +597,7 @@ export default function TeacherPanel({ currentUser, onLaunchLiveRoom }) {
           name: assistantForm.name.trim(),
           className: assistantForm.className.trim() || b.className,
           subject: assistantForm.subject.trim(),
-          scope: assistantForm.scope.trim() || 'Subject & Doubt Support'
+          scope: assistantForm.scope.trim() || 'Doubts & Copy Check'
         }
       ]
     }));
@@ -634,7 +642,10 @@ export default function TeacherPanel({ currentUser, onLaunchLiveRoom }) {
           : 'Returned to normal class view.'
       }
     }));
-    notifyInfo(active ? 'Teach Live session started.' : 'Teach Live session ended.', active ? 'teacherQuizLaunch' : null);
+    notifyInfo(
+      active ? 'Teach Live session started.' : 'Teach Live session ended.',
+      active ? 'teacherQuizLaunch' : null
+    );
   };
 
   const handleLaunchInstantQuiz = () => {
@@ -713,6 +724,7 @@ export default function TeacherPanel({ currentUser, onLaunchLiveRoom }) {
       title: wsForm.title.trim() || 'Manual Worksheet',
       chapter: wsForm.chapter.trim(),
       status: publish ? 'published' : 'draft',
+      monetization: { isPaid: false, tier: 'free' },
       questions: wsQuestions,
       updatedAt: new Date().toLocaleString()
     };
@@ -720,7 +732,11 @@ export default function TeacherPanel({ currentUser, onLaunchLiveRoom }) {
       ...b,
       worksheets: [entry, ...(b.worksheets || [])]
     }));
-    notifyInfo(publish ? `Worksheet "${entry.title}" published.` : `Worksheet "${entry.title}" saved as draft.`);
+    notifyInfo(
+      publish
+        ? `Worksheet "${entry.title}" published.`
+        : `Worksheet "${entry.title}" saved as draft.`
+    );
     if (publish) {
       setWsForm({
         title: '',
@@ -780,6 +796,11 @@ export default function TeacherPanel({ currentUser, onLaunchLiveRoom }) {
     }));
     notifyInfo('Copy marked as Checked with feedback.', 'batchActionSuccess');
   };
+
+  const pendingCopyCount = useMemo(
+    () => (batch?.copySubmissions || []).filter((c) => c.status === 'Needs Check').length,
+    [batch]
+  );
 
   const filteredCopySubmissions = useMemo(() => {
     const list = batch?.copySubmissions || [];
@@ -942,7 +963,7 @@ export default function TeacherPanel({ currentUser, onLaunchLiveRoom }) {
           ['assistants', `🛡️ Assistant Teachers (${batch?.assistantTeachers?.length || 0})`],
           ['live', '🎥 Live / Teach Live & Schedule'],
           ['worksheets', '📝 Manual Worksheet'],
-          ['copybox', `📷 Copy Photo Chat Box (${filteredCopySubmissions.length})`]
+          ['copybox', `📷 Copy Photo Chat Box (${pendingCopyCount} Pending)`]
         ].map(([key, label]) => (
           <button
             key={key}
